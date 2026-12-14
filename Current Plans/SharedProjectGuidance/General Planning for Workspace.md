@@ -15,7 +15,7 @@ release-tool tests pass (209, 171 and 32 assertions). The MAS/addon interface
 is written ([AddonInterface.md](../../Processes/AddonInterface.md)). IC and
 NOM have a Debug Key release suite that writes the common result line. The
 workspace holds only `_DEV` folders: `InventoryCompanion_DEV`,
-`AutoNomNom_DEV` and `LibTimsUtilities_DEV`. The live `AutoNomNom` is
+`AutoNomNom_DEV`, `LibTimsUtilities_DEV`, `FlobotsBlameGame_DEV` and `TimCollectibles_DEV`. The live `AutoNomNom` is
 restored to its original state. Details are in the
 [implementation plan](<002 SharedProjectGuidance - Implementation Plan.md>).
 
@@ -28,9 +28,18 @@ Still to do before this work can be accepted:
 - [ ] **AC11 load without MAS and a staged release run.** Confirm each addon
   loads with MAS absent, and run the MAS release tools end to end at IC's next
   release.
-- [ ] **TimCollectibles.** Decide whether it is in scope. If so, create
-  `TimCollectibles_DEV` and move the workspace root to it, as with NOM;
-  otherwise remove it from the workspace.
+- [x] **TimCollectibles.** In scope; `TimCollectibles_DEV` created and in the
+  workspace. Still open: its licence and public repository (see below), and
+  how it fits the interface without SavedVariables.
+- [ ] **TimCollectibles licence.** It forks tralce's Collectibles
+  (github.com/tralce/tralceCollectibles, no licence file), itself a fork of
+  code65536's addon, so MIT cannot simply be applied. Tim to decide: seek
+  permission, publish with upstream attribution and no licence, or keep it
+  private.
+- [ ] **Flobot's Blame Game gaps.** `FlobotsBlameGame_DEV` is in the workspace
+  and public at [timparr/FlobotsBlameGame](https://github.com/timparr/FlobotsBlameGame)
+  (MIT). Still needs a diagnostics SavedVariable and Debug Key release suite,
+  then a profile, packaging and ESOUI ID; retire the old folder when ready.
 - [ ] **AutoNomNom gaps.** Reconcile manifest version `1.01` with runtime `1.00`;
   set up packaging (load check, release working area, version handling);
   record the ESOUI ID; decide whether it needs an offline suite. Retire the old
@@ -43,15 +52,15 @@ Still to do before this work can be accepted:
 - [ ] **Empty IC folders.** `Project\Processes`, `Tasks` and `Resources` in IC
   DEV contain only empty subfolders that Windows refused to delete; remove
   them when unlocked.
-- [x] **Q5.** MIT for all: MAS, InventoryCompanion, LibTimsUtilities and
-  AutoNomNom each have an MIT `LICENSE`, confirmed by Tim 2026-12-14 ("mit for
-  all!"). IC's is pushed on `feature/debug-panel` (`989e80ab`); LIB's and NOM's
-  wait for those repositories' first commits.
-- [x] **MAS version control.** Public repository
-  [timparr/ESOAddonDevelopment](https://github.com/timparr/ESOAddonDevelopment)
-  created and pushed (`dc0b6a0`). IC's side of the move is commit `ee5d7f04`
-  on `feature/debug-panel`, pushed to `origin`. LibTimsUtilities_DEV and
-  AutoNomNom_DEV are not yet committed.
+- [x] **Q5.** MIT for all: MAS, InventoryCompanion, LibTimsUtilities,
+  AutoNomNom and Flobot's Blame Game each have an MIT `LICENSE`, confirmed by
+  Tim 2026-12-14 ("mit for all!"). TimCollectibles is excluded until its
+  upstream licence question is settled.
+- [x] **Version control.** All public: MAS, IC (`feature/debug-panel`),
+  [LibTimsUtilities](https://github.com/timparr/LibTimsUtilities),
+  [AutoNomNom](https://github.com/timparr/AutoNomNom) and
+  [FlobotsBlameGame](https://github.com/timparr/FlobotsBlameGame). Each local
+  repository commits with the GitHub no-reply email.
 - [ ] **Acceptance.** Tim reviews the evidence against AC1–AC13 and accepts.
 
 ## Overview / proposed changelog text
