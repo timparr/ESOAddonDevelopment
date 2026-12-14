@@ -1,0 +1,435 @@
+PASS Item editor leaves AutoCategory participation to its dedicated editor
+PASS Item editor omits inactive groups and restores them without changing settings
+PASS Item editor untracked filter evaluates marker groups by slot
+PASS Item editor toggles absent Show from its effective true default
+PASS Item editor group flags save sparse overrides and prune defaults
+PASS Item editor untracked promotion preserves other values
+PASS Item editor recycled row rejects old actions without writes
+PASS Item editor profile switch rejects old toggles and removal
+PASS Item editor hidden and removed targets reject callbacks
+PASS Item editor reads current flags rather than retained entry data
+PASS Item editor popups dismiss without writes and invalidate checkbox callbacks
+PASS Item editor shows all display and notification summaries in existing colors
+PASS Item editor checkbox labels apply once and retarget popup after refresh
+PASS Item editor Undo changes follows visit lifecycle and detects manual reversal
+PASS Item editor removal updates notification listeners
+PASS Installation load check still detects duplicate copies without a mode bootstrap
+PASS Feature acceptance runs actual scenarios without touching live settings or diagnostics
+PASS Feature acceptance reports injected mutation failure and restores profile/cache/hooks
+PASS Feature acceptance validates enabled live metadata and read-only slot agreement
+PASS Feature acceptance rejects missing result groups and counts PASS but not WARN
+PASS Feature acceptance completed report routes to real logger with logging disabled
+PASS Acceptance evidence checks restore logger on success and injected failure
+PASS Explicit error events persist complete chunked details with logging off
+PASS Explicit error events report unavailable saved diagnostics without modifying them
+PASS Manifest loads existing settings and persists both saved globals using ESO tokenization
+PASS Oversized test report lines survive ESO serialization without losing text or UTF-8 boundaries
+PASS Diagnostic formats 1 and 2 migrate atomically and retain unrelated evidence
+PASS Malformed diagnostics remain untouched and report recording fails explicitly
+PASS Preserved diagnostic format-1, format-2 and format-3 readers refuse protected format unchanged
+PASS Diagnostic format-3 migration preserves reports, history and unrelated data atomically
+PASS Protected tracker evidence survives rollover independently while logging continues
+PASS Quiet tracker resync stays rolling without arming or replacing protected evidence
+PASS Protected tracker evidence follows committed early events and disabled logging
+PASS Clear removes protected tracker evidence and rearms capture without changing settings
+PASS Malformed protected tracker evidence is reported without modifying saved data
+PASS Early diagnostic failures follow the session marker only when enabled
+PASS Background logging stays bounded and does not evict complete test reports
+PASS Test reports save with logging off and retain exactly the latest ten completions
+PASS Report ownership and Clear preserve unrelated diagnostic data
+PASS Logging revisions expose off-on transitions without coupling to AC
+PASS Malformed report inputs fail at the API boundary without partial history writes
+PASS Copy and verbose finalization saves full failures instead of raising report errors
+PASS Unavailable-store finalization visibly distinguishes unsaved reports
+PASS Transfer layout shares snapping and Shift drops and restores separate bank chest positions
+PASS Transfer drags canceled by storage or profile changes never save
+PASS Transfer saved coordinates survive temporary bank avoidance without automatic writes
+PASS Transfer layout anchors bank and chest bottom-left before displacing HUD panels without saving
+PASS Transfer layout respects backdrop and footer and follows geometry with HUD panels disabled
+PASS Transfer layout uses existing placement fallback when the bank has no left-side space
+PASS Panel layout requests the visibility ticker only while a HUD consumer needs it
+PASS Panel layout default drop docks and aligns while Shift preserves the exact scene drop
+PASS Panel layout snapping ignores hidden and distant targets and rejects ZOS overlap
+PASS Panel layout full-width bars dock side by side or clear overlap beyond the usual range
+PASS Panel layout resource registration preserves scene anchors across bar refresh and setting changes
+PASS Panel layout deterministic side stacks, spacing and rollback
+PASS Panel layout fallback reserves retained panels without sacrificing ZOS avoidance
+PASS Panel layout constrained fallback staggers 20 pixels and clamps oversized panels
+PASS Panel layout startup placeholder visibility drag and normal restoration
+PASS Panel layout bank and vault deposit withdrawal share visibility and saved positions
+PASS Panel layout hides the HUD in other settings and restores it after closing the menu
+PASS Panel layout inventory avoids equipment, stats, and the top header as well as the backpack
+PASS Panel layout leaves a gap to the shared right backdrop throughout inventory interactions
+PASS Panel layout lifts resource bars clear of the visible keybind footer
+PASS Panel layout settings geometry corrects saved positions without writes or drag interruption
+PASS Panel layout panel growth preserves IC overlap and corrects screen edges only during scenes
+PASS Panel layout saved overlapping bars survive reentry and IC size changes
+PASS Panel layout ZOS edge contact and small gaps do not trigger padding correction
+PASS Capacity transfer quieting cancels delayed output and preserves notification baselines
+PASS Currency grid columns startup maximum groups locations and retains above-cap selection
+PASS Currency grid columns settings slider definition validates and writes active panel
+PASS Currency grid columns rendering preserves anchor and lays out occupied variable-width columns
+PASS Item destination limiter never redirects chat-only or HUD-only bursts
+PASS Item destination duplicates preserve selected outputs and other callers
+PASS Shared warning burst window includes messages two seconds apart
+PASS FCO baseline identities register only when saved profile metadata exists
+PASS FCO enable creates no groups while Suspend and removal do not require the dependency
+PASS FCO test groups preserve repeat edits and prepend all seven AutoCategory contexts
+PASS FCO overlap actions create normal reusable groups and report unavailable markers
+PASS FCO test actions report name collisions and preserve the unrelated group
+PASS FCO removal clears only owned current-profile groups and references
+PASS FCO turn-off clears groups and references from every profile and backup
+PASS FCO turn-off removes custom marker groups and restores built-ins without losing their AC positions
+PASS FCO icon-only markup preserves configured color and explicitly reports unavailable external icons
+PASS FCO marker choices expose enabled available names and report malformed metadata
+PASS FCO marker collection uses changed custom conditions instead of legacy key identity
+PASS FCO availability monitoring detects marker changes without any groups
+PASS FCO turn-off preserves AC templates when another profile retains the same group key
+PASS FCO turn-off stages every profile and backup before deleting from any of them
+PASS FCO turn-off skips absent optional collections only after validating all profiles
+PASS FCO turn-off validates retained backups before mutating any profile
+PASS Prepared and single-slot scans share mixed positive and negative marker matching
+PASS Prepared scan keeps empty marker keys for Craft Bag while checking backpack answers
+PASS Delta patterns follow the sequential specification
+PASS Extended flags inherit legacy settings and retain independent sparse overrides
+PASS Malformed extended saved and imported flags fail before writes
+PASS Notification destinations union matching groups and individual requests once
+PASS Delta patterns are unique and support empty lists and custom groups
+PASS Pattern kind changes are represented as sparse string deltas
+PASS Rule setters write only selected fields and prune restored defaults
+PASS Legacy rules convert to sparse overrides without altering the baseline
+PASS Invalid rule mutations fail without writing saved state
+PASS Saved rule boundary rejects malformed data without discarding it
+PASS Initialization validates inactive saved profiles and optional absence
+PASS Internal mutation contracts reject sparse lists and invalid list switches
+PASS Broken maintained baselines fail before normalization or writes
+PASS Scans require compiled rules instead of silently compiling raw input
+PASS Runtime cache rebuilds lazily and keeps editor views isolated
+PASS Hidden groups stay cached and list switching invalidates immediately
+PASS Failed runtime rebuilds do not publish partial caches
+PASS Profile copy preserves sparse deltas and never aliases its source
+PASS Malformed imported rules fail before clearing the destination
+PASS Scanning and notifications use current compiled rules
+PASS Group-first scanning counts matching stacks independently by rule and location
+PASS Exclusion suffix narrows only its own group
+PASS Empty patterns do not match every item
+PASS Group lifecycle mutations invalidate and clear only the active profile
+PASS Untouched defaults allocate no saved rule data
+PASS Reconciled pattern deltas obey set invariants across repeated edits
+PASS Cached synthetic scans and inventory bursts stay within thresholds
+  20 scans: 59/500 ms; 100 matches: 0/100 ms; 100 updates: 1/200 ms
+PASS Group transfer toggle saves sparse profile-owned state and participates in undo
+PASS Group transfer filters remove the selected row and details without selecting a replacement
+PASS Group editor marker draft survives redraw and is discarded on leaving
+PASS Group editor marker selection moves and replaces without duplicating markers
+PASS Group editor marker rows preserve cross-side duplicates and section order
+PASS Group editor marker availability and marker-only reset
+PASS Group editor keeps saved marker identity when dropdown metadata is unavailable
+PASS Group editor marker edits refresh matching and support undo and profile isolation
+PASS Group editor rejects unavailable marker selection without saving
+PASS Group editor preserves unsaved pattern text across marker redraws and undo discards it
+PASS Group editor undo updates on focus-loss without rebuilding rows and resets its visit
+PASS Group filter searches trimmed left-pane names rather than patterns
+PASS Group editor hides inactive selection and restores it without changing settings
+PASS Group editor selects a visible group when selected group becomes inactive
+PASS Group editor rename writes only the name and pattern editing preserves it
+PASS Pattern focus-loss preserves rows while refreshing HUD and Reset
+PASS Pattern kind toggle persists encoded exclusion and retains row text
+PASS Empty pattern rows retain their kind but compile to no match
+PASS Excluded patterns appear below includes with a section divider
+PASS Group editor pattern add and delete reconcile deltas
+PASS Group editor reset preserves display settings and hidden state
+PASS Group editor creates and deletes sparse custom groups
+PASS Missing maintained editor functions and controls fail at their use
+PASS Production baseline definitions satisfy strict rule contracts
+PASS Serialized rule deltas survive database reinitialization
+PASS Imported item and rule independent flags preserve explicit false and source isolation
+PASS Actual clear-overrides command invalidates only the selected profile
+PASS Transfer saved fields survive released reader initialization undo backup and profile copying
+PASS Transfer malformed flags and panel states stop before constructors without mutation
+PASS Transfer account-owned panel state and malformed retained backup flags are rejected before mutation
+PASS Transfer position saves restore after reader reconstruction and reject invalid coordinates without mutation
+PASS Actual prior schema 15 reader preserves edited built-in and custom marker conditions
+PASS Actual schema 14 DEV reader refuses schema 15 in all profile locations
+PASS FCO turn-off validates complete retained backups before changing any profile
+PASS Schema 14 FCO groups migrate to custom marker conditions with edits and backups
+PASS DEV saved-global isolation preserves settings without touching the released global
+PASS Actual released schema 11 refuses schemas 14 and 15 in all profile locations without mutation
+PASS Released schema 10 rejects schema 11 profiles before initialization without mutation
+PASS Released schema 10 profile copy does not copy unknown feature fields
+PASS Full profile copy replaces every preference map and preserves destination metadata and account controls
+PASS Schema 11 profile preparation defaults missing columns and rejects explicit invalid values
+PASS Schema 10 migration maps panel fields and preserves sparse resource state
+PASS Schema 11 panel layout helpers preserve sparse scenes and reset only known layouts
+PASS Malformed schema-11 scenes abort every account migration without mutation
+PASS Schema boundary rejects overlapping old and new panel fields without mutation
+PASS Built-in names colliding with current or future virtual groups stop before saved data changes
+PASS Schema 11 repairs exact-name collisions in all initialized profiles and account backup
+PASS Collision promotion keeps the custom order position when the built-in reference comes first
+PASS Ambiguous exact-name collisions fail before publishing any profile migration
+PASS Guild-bank partial withdrawal setting defaults on and validates saved booleans before constructors
+PASS Schema 11 upgrades every supported source and preserves settings on unused character stubs
+PASS Full profile first-use copy and later resume preserve account-only controls and isolation
+PASS Malformed inactive full-profile preferences abort every migration before constructors
+PASS Actual schema-9 build rejects schema-10 full profiles in every location without mutation
+PASS Schema 9 migrates all profiles and backups non-destructively and preserves moved Other on reload
+PASS Actual schema 4 through 8 builds reject schema 9 before constructors or migration
+PASS Schema 9 migration validates exclusions and remembered positions in every saved profile
+PASS First-time IC scope switches copy complete profiles once and preserve initialized destinations
+PASS AutoCategory saved-data slash test requests confirmation for mutations and verifies directly
+PASS Fresh logging defaults off and explicit enabled settings survive initialization
+PASS Actual packaging transform selects release settings without touching DEV data
+PASS Schema 5 migration preserves configured profiles and leaves unused profiles ready for setup
+PASS Malformed AutoCategory recovery log is rejected before SavedVariables constructors
+PASS Actual schema-6 build rejects schema-7 list backups without mutation
+PASS Actual schema-5 build rejects schema-6 setup data before any mutation
+PASS Version 2 upgrades every profile without rewriting saved settings before ZOS loading
+PASS Schema-4 build rejects schema 5 ordering before constructors without mutation
+PASS Schema 3 migration initializes independent context orders without completing setup
+PASS Schema 4 AutoCategory errors preserve integration data and allow core startup
+PASS AutoCategory cleanup command is account-restricted and removes only integration data
+PASS Malformed AutoCategory fields disable only integration and preserve every profile
+PASS Incompatible AutoCategory at load warns while core modules finish initializing
+PASS Fresh installations initialize schema version 15
+PASS Account-wide list backup survives reload and restores only account-wide list settings
+PASS Invalid account-wide list backup refuses recovery without changing live lists
+PASS Startup migrates all version 1 profiles before destructive ZOS loading
+PASS Already converted development deltas and empty custom groups survive version migration
+PASS Higher saved versions refuse loading even in inactive characters or other accounts
+PASS Throw-away schemas 12 and 13 are rejected before mutating any profile
+PASS Downgrade guard uses the addon's expected version rather than a fixed threshold
+PASS Increasing the expected version cannot silently skip an unimplemented migration
+PASS Malformed saved versions and namespace containers fail without reset
+PASS Failed migration validates every profile before publishing changes
+PASS Malformed maintained baselines abort migration without writes
+PASS Missing optional legacy rules are initialized without losing unrelated settings
+PASS Scene placement experiment matches exhaustive nearest-position search around multiple rectangles
+PASS Scene placement experiment preserves fractional clear anchors and distinguishes impossible fits
+PASS Currency discovery reinitialization finds added currencies without changing saved preferences
+PASS Crafted item transfer queues execute without HUD percentage milestones
+PASS Transfer hotkeys allow a listed drop without relaxing other creator restrictions
+PASS Craft Bag and Furniture Vault context menus offer 1 and N-1
+PASS Large Craft Bag and Furniture Vault stacks offer 1, 200, and batched N-1
+PASS New partial withdrawals work with a bank open but not a guild bank
+PASS Eligible backpack stacks offer Stow 1, N-1, and N
+PASS Existing standard-bank deposits remain unchanged
+PASS Stow excludes unavailable items and confirms gemmable items
+PASS Single-item Craft Bag and Furniture Vault stacks have no partial choices
+PASS Partial storage withdrawals request the exact amount into the backpack
+PASS Full-stack storage withdrawals succeed when the source slot empties
+PASS Large storage withdrawals request successive batches of at most 200
+PASS Large storage withdrawal stops if the source item changes between batches
+PASS Large withdrawal reports a stopped partial transfer when backpack space runs out
+PASS A partial backpack stack is skipped when it cannot fit an exact withdrawal
+PASS Partial Craft Bag stow splits the requested amount into the virtual bag
+PASS Full-stack Craft Bag stow transfers the entire stack
+PASS Gemmable partial Stow requires confirmation in the transfer helper
+PASS Virtual-storage withdrawal rejects a changed source item
+PASS Virtual-storage withdrawal rejects a changed source count
+PASS Craft Bag Stow rejects a changed item after confirmation
+PASS Bank-only source guards and guild-bank suppression remain
+PASS Partial storage withdrawal reports a full backpack without a move
+PASS Group candidates count quantities and ignore visibility
+PASS Group transfers confirm whole stacks and success without visible panel
+PASS Group rejects clear owned cursor and issue one summary
+PASS Group partial and uncertain results stop pending work
+PASS Group requires destination increase of the exact variant
+PASS Group never clears or places unrelated cursor contents
+PASS Group stops when a rejected cursor cannot be returned
+PASS Group validates slot identity and membership before each move
+PASS Group uses exact chest context and excludes guild and virtual bags
+PASS Group withdrawal includes both normal-bank bags
+PASS Chest merge shared work retains existing notifications
+PASS Group cancellation and shared crafted exclusion
+PASS Item transfer mirrored rows keep full quantities and fixed location colours independent of capacity preferences
+PASS Item transfer header swaps help and progress without moving the list
+PASS Item transfer active group stays bright while other groups dim and all actions remain blocked
+PASS Item transfer usable and unusable sections have one conditional gap with correct scroll height
+PASS Item transfer action tooltips refresh quantities and clear only owned tooltips
+PASS Item transfer title icons prefer Include markers and deterministically represent matching items
+PASS Item transfer missing active marker icons report one warning and use item fallback
+PASS Item transfer panel remembers each storage visit and dismissal without canceling
+PASS Item transfer cards use separate eligible counts and crafted actions
+PASS Item transfer panel sorts empty and inactive groups last and omits disabled and virtual rules
+PASS Item transfer inventory refresh is coalesced and cannot reopen or retarget
+PASS Item transfer panel refreshes changed rules and profiles without idle scans or reopening
+PASS Item transfer panel excludes unsupported storage and reports progress without moving items
+PASS Item and group transfer notifications advance muted count caches and resume accurately
+PASS Acceptance F16 checks restore pending live tracker work on success and injected failure
+PASS Tracker opens preferred categories at the exact row budget without saving layout decisions
+PASS Tracker manual collapse survives content, settings, reintroduction, and UI reload
+PASS Tracker saved closed categories stay closed on initial layout even when everything fits
+PASS Tracker explicit expansion preserves others when it fits and collapses all others on overflow
+PASS Tracker single-line fallback precedes collapse and preserves wrapping preference
+PASS Tracker reserves count space before first-frame text measurement
+PASS Tracker counts two and three wrapped lines as row equivalents
+PASS Tracker keeps a fixed panel width and narrows rows only while scrolling
+PASS Tracker passive overflow retains only the uniquely growing already-open category
+PASS Tracker multi-category growth burst collapses all on overflow
+PASS Tracker clicks toggle the rendered state of automatically collapsed categories
+PASS Tracker does not open a collapsed receiving category on overflow
+PASS Tracker configuration reintroduction restores only preferred groups without displacing others
+PASS Tracker edited manually closed categories cannot reopen into spare space
+PASS Tracker oversized category scrolls with a fixed header and clamps after shrinking
+PASS Tracker groups over 200 show overflow instead of members and retain full totals
+PASS Tracker group cap applies after zero-stock filtering
+PASS Tracker large-group expansion and refresh stay within synthetic limits
+  5000 matches, overflow message only: expand 152/1000 ms; 5 refreshes 656/1500 ms
+PASS Tracker overflow clears when eligible membership drops to 200
+PASS Tracker excessive headers and flat lists remain accessible within the viewport
+PASS Tracker empty state and small-screen bounds remain valid
+PASS Tracker keeps Miscellaneous and zero-stock filtering in the row policy
+PASS Tracker preserves singleton headers and labels differing ungrouped sources
+PASS Tracker compares hidden-location and individually tracked source counts before flattening
+PASS Tracker preserves ungrouped-rule precedence over the tracked-item fallback
+PASS Tracker uses a strict threshold boundary for equal source counts
+PASS Tracker builds a scaled synthetic set of duplicate source rows
+  100 same-ID source pairs, 5 display-list builds: 9 ms (no timing limit)
+PASS Tracker trials never create member controls for collapsed categories
+PASS Tracker trials reuse a warmed pool with bounded measurement and layout work
+PASS Tracker context switches reset comparisons and scroll offsets
+PASS Tracker context revision changes only at profile and reset boundaries
+PASS Tracker context reinitialization discards temporary collapses but preserves manual choices
+PASS Tracker uses the actual inventory debounce queue for a multi-category burst
+PASS Tracker FCO notifications preserve withdrawal updates without another action
+PASS Tracker FCO notifications preserve split updates without another action
+PASS Tracker throttles redraws to 333 ms with immediate first and final updates
+PASS Tracker slot updates preserve a completed full scan's 333 ms redraw deadline
+PASS Tracker full updates share the incremental redraw throttle without restarting it
+PASS Tracker updates during sliced jobs retain redraw cadence without an extra quiet wait
+PASS Tracker explicit refresh resets the interval for the next inventory update
+PASS Tracker synchronous render callbacks retain a reentrant slot update
+PASS Tracker cancels obsolete pending inventory renders after inventory changes
+PASS Tracker cancels obsolete pending inventory renders after settings changes
+PASS Tracker cancels obsolete pending inventory renders after hidden changes
+PASS Tracker cancels obsolete pending inventory renders after rules changes
+PASS Tracker cancels obsolete pending inventory renders after profile changes
+PASS Tracker cancels obsolete pending inventory renders after index changes
+PASS Full inventory update listener is registered, coalesces sliced refreshes, and preserves tracker layout
+PASS Event listeners retain shared consumers, apply distinct bag filters, and cancel stale delayed refreshes
+PASS Sliced prepared scan yields repeatedly and renders the synchronous scan result
+PASS Sparse virtual bag reads yield through production scanner and preserve occupied slots
+PASS Incremental slot index matches fresh scans after dirty replay and completion flush
+PASS Tracker mismatch log identifies the differing slots with live state and replay membership
+PASS Tracker mismatch includes bounded event queue and index-write history
+PASS Tracker inventory trace gates raw reads and resets after logging changes
+PASS Tracker bulk resync logs differences quietly and rearms unexpected drift alerts
+PASS Tracker bulk resync logs a clean baseline and respects disabled logging
+PASS Tracker cancelled bulk resync retains invalidation until a clean scan completes
+PASS Tracker synchronous refresh records a pending bulk resync before replacing its baseline
+PASS Tracker full update during a yielded scan keeps its rerun quiet then restores the canary
+PASS Cancelling a yielded tracker scan removes its delayed continuation and suppresses stale rendering
+PASS FCO marker poll timer follows lifecycle, profile, readiness, and tracker visibility transitions
+PASS FCO marker polling is non-HUD visible-only, bounded to eight slots, and cancels stale passes
+PASS FCO Suspend, unavailable dependency and Turn Off make mixed groups wholly inactive with no marker queries
+PASS FCO priority watcher gates on logging, deduplicates, and resets after a logging toggle
+PASS Tracker visibility ticker registers once on demand, unregisters, and restarts
+PASS Tracker row preference validates defaults and malformed external input
+PASS Tracker title uses adjustable regular font and matching icon without changing rows
+PASS Tracker warmed synthetic refresh workloads stay within explicit limits
+  100 x 20 items: 0/250 ms; 20 x 1000 items: 0/1500 ms
+PASS Tracker keybinding changes saved visibility and updates inventory listeners immediately
+PASS Debug key runs tests without the long tracker performance benchmark
+PASS Main addon settings expose AutoCategory recovery navigation and open the item editor
+PASS AutoCategory recovery panel opens and reopens through editor navigation while writes are disabled
+PASS Tracker independent locations render exact backpack bank-only and combined counts
+PASS AutoCategory test mutations require confirmation and reject either profile changing
+PASS AutoCategory debug report identifies duplicate saved and runtime group names
+PASS AutoCategory debug report never reports a clear collision preflight before initialization
+PASS Group undo removes newly generated definitions without changing native assignments
+PASS AutoCategory undo restores current page and shared inclusion without rewinding other pages
+PASS Undo rejects externally deleted categories without partially restoring saved or native state
+PASS Reset preserves per-area IC inclusion while replacing native exclusions and saved positions
+PASS Context inclusion retains assignments and classifies Rare Mats in Craft Bag but not Bank after reload
+PASS Other moves independently survives reload and copy and brackets new groups in every context
+PASS Area summaries honor precedence exact rendered width prefix and word fallback for every inclusion mask
+PASS AutoCategory numbered injections replace prior scenarios and exercise few repeated many and cutoff rows
+PASS AutoCategory scenario replacement does not delete genuine mismatches
+PASS AutoCategory recovery scrollable lists every escaped row and confirmation bounds its preview
+PASS AutoCategory failures automatically record safe trace details only with logging enabled
+PASS AutoCategory Log error records the fault traceback and reports an unavailable log
+PASS AutoCategory verification reports real mismatches separately and throws a copyable read-only report
+PASS AutoCategory saved-data verification distinguishes repair from confirmed reset and setup again
+PASS AutoCategory reset rolls back assignments and settings if cache refresh fails
+PASS AutoCategory reset refuses sparse assignment lists instead of silently dropping unidentified rows
+PASS AutoCategory reset refuses profile changes after confirmation without deleting assignments
+PASS AutoCategory orphan survives plugin startup again and can be repaired from reloaded saved tables
+PASS AutoCategory injected saved assignment is removed by confirmed repair without touching other data
+PASS AutoCategory saved-data test cleanup removes only its own row and retries recovery
+PASS AutoCategory assignment repair rolls back when synchronization fails and refuses incomplete runtime
+PASS AutoCategory assignment repair restores data when post-projection UI refresh fails
+PASS AutoCategory assignment repair refuses a changed profile or candidate after confirmation
+PASS AutoCategory recovery invalidates shared bank records absent from UI slot tables
+PASS AutoCategory retry clears visible and hidden item caches before refresh without changing priorities
+PASS AutoCategory failed state preserves boolean enablement and blocks writes until retry succeeds
+PASS AutoCategory retry retains recovery UI and data when validation still fails
+PASS AutoCategory stale assignments synchronize automatically and restore AC-side settings on return
+PASS AutoCategory bulk movement preserves contiguous blocks and separated selections
+PASS AutoCategory bulk jumps equal repeated single steps for every selection including merging and boundaries
+PASS AutoCategory bulk operations apply immediately once and isolate context and mode
+PASS Renaming a participating group updates its AutoCategory heading
+PASS AutoCategory timing reports a slow move with phases without disabling integration
+PASS AutoCategory timing reports an integration failure caught during a slow action
+PASS AutoCategory timing raises integration failures with a traceback next frame only in Debug Mode
+PASS AutoCategory profile boundary validation runs at load, not on every matcher rule read
+PASS First enable prompts with IC first and cancellation leaves all saved choices unchanged
+PASS Prefer IC seeds all Show and Notify destinations once and places groups after New in seven contexts
+PASS Prefer AutoCategory puts IC groups last in both orders without copying between native orders
+PASS Fresh AutoCategory projection preserves the saved order without a runtime snapshot
+PASS Prefer IC uses the top when New is hidden or missing
+PASS Setup with no participating groups is remembered across re-enable
+PASS Setup preflight failure leaves participation enablement and order untouched
+PASS Changing profile while setup is open cancels without applying to either profile
+PASS Legacy Show and Notify flags seed participation during setup
+PASS Missing or empty AutoCategory New string fails setup without publishing anything
+PASS Setup contract violations and projection failures fail explicitly without completing setup
+PASS Startup imports the native fractional display key independently from matching priority
+PASS Display and matching moves update only their own context sequence
+PASS Synchronized moves skip registry rebuilds and refresh only the changed bag
+PASS Cross-context copy preserves destination-only slots and never changes participation
+PASS Legacy all-area inclusion changes retain excluded assignments behind Other
+PASS Projection round-trip is idempotent and disabling preserves native assignments
+PASS FCO availability refresh clears AutoCategory item caches and refreshes all contexts
+PASS FCO cleanup removes only deleted group templates and assignments in both AC profiles
+PASS Saved-data cleanup removes only explicitly IC-owned assignments in both AC profiles
+PASS Reconciliation removes deleted native rows and imports newly assigned categories
+PASS Integer projection reserves one of 999 assignments for Other and rejects overflow without writes
+PASS AutoCategory marker predicates receive the current bank bag and slot without faulting
+PASS AutoCategory classifier failure disables the predicate and preserves core rules
+PASS AutoCategory startup errors disable integration without escaping to core startup
+PASS Mismatched profile assignments are replaced without changing source profiles
+PASS Legacy global flags no longer remove account-wide assignments
+PASS Historical AutoCategory recovery archives remain intact without being replayed into the active profile
+PASS Failed AutoCategory projection rolls assignment lists and priorities back
+PASS Plugin registration leaves AutoCategory collision assignments and templates unchanged
+PASS AutoCategory collision checking examines later sources after omitted optional sources
+PASS AutoCategory plugin registers before assignments initialize and projects after activation
+PASS Synchronization covers all four IC AC scopes and A B A with distinct identities and saved orders
+PASS Synchronization applies Maps order across both mode switches without losing dormant native references
+PASS Native exclusion uses an enablement-gated Other predicate without deleting native Other or settings
+PASS Re-inclusion restores display insertion and initializes matching from the restored display number
+PASS Failed exclusion rolls back assignments templates and proposed profile state
+PASS Synchronization rejects incomplete runtime malformed templates and ownership collisions before deleting stale rows
+PASS Missing AutoCategory preserves editable source participation without projecting or faulting IC
+PASS Explicit profile copying includes exclusions restoration references and complete item preferences by value
+PASS Cold startup and reload-equivalent deferred projection use IC saved order and remove stale assignments
+PASS Synthetic inventory-style burst coalesces 100 pattern updates across 128 groups and seven contexts
+  Synthetic only: 100 updates, 128 groups, seven contexts; 5.00 ms CPU; seven refreshes, zero cache rebuilds.
+PASS Group additions renames and deletions reconcile active output and preserve inactive profiles
+PASS AutoCategory operations omit global FCO baselines from profiles without created test groups
+PASS AutoCategory context-aware explanation and selection guidance fit three measured lines
+PASS AutoCategory explanation uses concise equivalent copy when native wrapping exceeds three lines
+PASS AutoCategory editor Undo changes keeps opening baselines across mode changes
+PASS AutoCategory editor shares Included Excluded state across modes with labels colours divider and tooltips
+PASS AutoCategory editor failure view avoids rule resolution and keeps recovery controls available
+PASS AutoCategory editor clicks start a new selection and shift-clicks toggle membership
+PASS AutoCategory editor highlights and moves the whole block from every selected row
+PASS AutoCategory editor Select block expands every same-type seed and disables mixed selections
+PASS AutoCategory editor flood-fills separate IC runs without selecting the intervening AC heading
+PASS AutoCategory editor clears selection on profile switches even when references are shared
+PASS AutoCategory editor toolbar handles separated selections, boundaries and stable top-bottom gathering
+PASS AutoCategory editor exposes independent modes, all assignments, and full-list move semantics
+PASS AutoCategory editor shows enablement instead of leaving when integration is off
+PASS AutoCategory editor timing reports slow clicks with start state and phases without disabling integration
+PASS AutoCategory editor timing reports slow next frames and does nothing when Debug Mode is off
+429/429 isolated addon tests passed; addon Lua syntax checked (Lua 5.1).

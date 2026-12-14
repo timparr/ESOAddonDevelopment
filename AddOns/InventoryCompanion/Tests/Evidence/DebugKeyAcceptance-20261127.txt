@@ -1,0 +1,38 @@
+Debug Key acceptance evidence, 27 November 2026
+Read-only inspection of persisted DEV diagnostic test report #1.
+Report Unix UTC timestamp: 1795808636
+Runtime: DEV 1.8.2; API 101051; bank closed.
+Overall: 106/106 PASS. No FAIL or WARN report results.
+Acceptance: 17/17 PASS.
+
+PASS Acceptance FCO: live enabled marker names and icon labels
+PASS Acceptance FCO: live slot adapter and matcher agree
+PASS Acceptance FCO: pattern OR markers, exclusions and changing answers
+PASS Acceptance FCO: reset preserves display and restores patterns
+PASS Acceptance FCO: Suspend Resume and unavailable dependency retain saved data
+PASS Acceptance FCO: character copy and profile import preserve values without aliasing
+PASS Acceptance FCO: Turn Off cleans all profiles/backups and preserves built-in AC positions
+PASS Acceptance editor: add, replace, deduplicate, move and delete markers
+PASS Acceptance editor: drafts stay unsaved and clear on group/profile departure and close
+PASS Acceptance F16: bulk differences quiet then drift alerts
+PASS Acceptance F16: zero difference bulk resync
+PASS Acceptance F16: cancel and synchronous replacement
+PASS Acceptance F16: yielded bulk rerun rearms canary
+PASS Acceptance F16: disabled logging still corrects baseline
+PASS Acceptance evidence: quiet resync never protects or overwrites
+PASS Acceptance evidence: rolling retention preserves first incident
+PASS Acceptance evidence: clear rearms and disabled logging suppresses
+
+Boundary: only the first two checks use live FCO metadata/read-only slot queries.
+The other checks use isolated synthetic state inside the ESO client.
+This proves the report reached disk; it does not independently prove saved
+marker edits across logout, actual mark-change event delivery, UI rendering,
+or normal crafting/banking event behavior. No raw settings or identities retained.
+
+Separate real-use observations reported by Tim, 27 November 2026:
+PASS Real mark/unmark updates the visible tracker without moving the item.
+PASS Configured marker conditions survive reload/logout.
+PASS Suspend/Resume editor filtering retains AutoCategory positions.
+PASS Live Turn Off permanently deletes the FCO groups.
+Source: "1,2,3 all pass. also verified that turning fco off deletes the groups permanently"
+Normal crafting/merchant/banker F16 observation remains unreported.

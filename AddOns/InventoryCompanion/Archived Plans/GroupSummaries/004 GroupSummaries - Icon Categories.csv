@@ -1,0 +1,291 @@
+number,category,texture
+001,Combat,esoui/art/armory/buildicons/buildicon_1.dds
+002,Magic,esoui/art/armory/buildicons/buildicon_2.dds
+003,Combat,esoui/art/armory/buildicons/buildicon_3.dds
+003,Roles,esoui/art/armory/buildicons/buildicon_3.dds
+004,Crafting,esoui/art/armory/buildicons/buildicon_4.dds
+005,Combat,esoui/art/armory/buildicons/buildicon_5.dds
+006,Items and Equipment,esoui/art/armory/buildicons/buildicon_6.dds
+007,Roles,esoui/art/armory/buildicons/buildicon_7.dds
+008,Roles,esoui/art/armory/buildicons/buildicon_8.dds
+009,Other,esoui/art/armory/buildicons/buildicon_9.dds
+010,Magic,esoui/art/armory/buildicons/buildicon_10.dds
+011,Magic,esoui/art/armory/buildicons/buildicon_11.dds
+012,Roles,esoui/art/armory/buildicons/buildicon_12.dds
+013,Roles,esoui/art/armory/buildicons/buildicon_13.dds
+014,Magic,esoui/art/armory/buildicons/buildicon_14.dds
+015,Roles,esoui/art/armory/buildicons/buildicon_15.dds
+016,Roles,esoui/art/armory/buildicons/buildicon_16.dds
+017,Roles,esoui/art/armory/buildicons/buildicon_17.dds
+018,Roles,esoui/art/armory/buildicons/buildicon_18.dds
+019,Magic,esoui/art/armory/buildicons/buildicon_19.dds
+020,Magic,esoui/art/armory/buildicons/buildicon_20.dds
+021,Magic,esoui/art/armory/buildicons/buildicon_21.dds
+022,Magic,esoui/art/armory/buildicons/buildicon_22.dds
+023,Magic,esoui/art/armory/buildicons/buildicon_23.dds
+024,Magic,esoui/art/armory/buildicons/buildicon_24.dds
+025,Magic,esoui/art/armory/buildicons/buildicon_25.dds
+026,Magic,esoui/art/armory/buildicons/buildicon_26.dds
+027,Magic,esoui/art/armory/buildicons/buildicon_27.dds
+028,Roles,esoui/art/armory/buildicons/buildicon_28.dds
+029,Roles,esoui/art/armory/buildicons/buildicon_29.dds
+030,Magic,esoui/art/armory/buildicons/buildicon_30.dds
+031,Items and Equipment,esoui/art/armory/buildicons/buildicon_31.dds
+032,Magic,esoui/art/armory/buildicons/buildicon_32.dds
+033,Activities,esoui/art/armory/buildicons/buildicon_33.dds
+034,Items and Equipment,esoui/art/armory/buildicons/buildicon_34.dds
+035,Activities,esoui/art/armory/buildicons/buildicon_35.dds
+036,Items and Equipment,esoui/art/armory/buildicons/buildicon_36.dds
+037,Combat,esoui/art/armory/buildicons/buildicon_37.dds
+038,Guilds and Alliances,esoui/art/armory/buildicons/buildicon_38.dds
+039,Combat,esoui/art/armory/buildicons/buildicon_39.dds
+040,Magic,esoui/art/armory/buildicons/buildicon_40.dds
+041,Magic,esoui/art/armory/buildicons/buildicon_41.dds
+042,Magic,esoui/art/armory/buildicons/buildicon_42.dds
+043,Roles,esoui/art/armory/buildicons/buildicon_43.dds
+044,Roles,esoui/art/armory/buildicons/buildicon_44.dds
+045,Roles,esoui/art/armory/buildicons/buildicon_45.dds
+046,Roles,esoui/art/armory/buildicons/buildicon_46.dds
+047,Magic,esoui/art/armory/buildicons/buildicon_47.dds
+048,Items and Equipment,esoui/art/armory/buildicons/buildicon_48.dds
+049,Other,esoui/art/armory/buildicons/buildicon_49.dds
+050,Other,esoui/art/armory/buildicons/buildicon_50.dds
+051,Roles,esoui/art/armory/buildicons/buildicon_51.dds
+052,Items and Equipment,esoui/art/armory/buildicons/buildicon_52.dds
+053,Combat,esoui/art/armory/buildicons/buildicon_53.dds
+054,Items and Equipment,esoui/art/armory/buildicons/buildicon_54.dds
+055,Items and Equipment,esoui/art/armory/buildicons/buildicon_55.dds
+056,Items and Equipment,esoui/art/armory/buildicons/buildicon_56.dds
+057,Combat,esoui/art/armory/buildicons/buildicon_57.dds
+058,Items and Equipment,esoui/art/armory/buildicons/buildicon_58.dds
+059,Magic,esoui/art/armory/buildicons/buildicon_59.dds
+060,Roles,esoui/art/armory/buildicons/buildicon_60.dds
+061,Other,esoui/art/armory/buildicons/buildicon_61.dds
+062,Services,esoui/art/armory/buildicons/buildicon_62.dds
+063,Items and Equipment,esoui/art/armory/buildicons/buildicon_63.dds
+064,Items and Equipment,esoui/art/armory/buildicons/buildicon_64.dds
+065,Other,esoui/art/armory/buildicons/buildicon_65.dds
+066,Items and Equipment,esoui/art/armory/buildicons/buildicon_66.dds
+067,Crafting,esoui/art/armory/buildicons/buildicon_67.dds
+068,Crafting,esoui/art/armory/buildicons/buildicon_68.dds
+069,Crafting,esoui/art/armory/buildicons/buildicon_69.dds
+070,Crafting,esoui/art/armory/buildicons/buildicon_70.dds
+071,Other,esoui/art/armory/buildicons/buildicon_71.dds
+072,Items and Equipment,esoui/art/armory/buildicons/buildicon_72.dds
+073,Items and Equipment,esoui/art/armory/buildicons/buildicon_73.dds
+074,Items and Equipment,esoui/art/armory/buildicons/buildicon_74.dds
+075,Magic,esoui/art/armory/buildicons/buildicon_75.dds
+076,Other,esoui/art/armory/buildicons/buildicon_76.dds
+077,Magic,esoui/art/armory/buildicons/buildicon_77.dds
+078,Magic,esoui/art/armory/buildicons/buildicon_78.dds
+079,Currency and Trading,esoui/art/currency/currency_writvoucher_64.dds
+080,Items and Equipment,esoui/art/campaign/gamepad/gp_bonusicon_scrolls.dds
+081,Items and Equipment,esoui/art/crafting/provisioner_indexicon_meat_up.dds
+082,Items and Equipment,esoui/art/inventory/gamepad/gp_inventory_icon_consumables.dds
+083,Items and Equipment,esoui/art/inventory/gamepad/gp_inventory_icon_weapons.dds
+084,Items and Equipment,esoui/art/inventory/inventory_stolenitem_icon.dds
+085,Crafting,esoui/art/inventory/inventory_tabicon_craftbag_up.dds
+086,Items and Equipment,esoui/art/inventory/inventory_tabicon_junk_up.dds
+087,Crafting,esoui/art/tradinghouse/tradinghouse_potions_potionsolvent_up.dds
+087,Items and Equipment,esoui/art/tradinghouse/tradinghouse_potions_potionsolvent_up.dds
+088,Items and Equipment,esoui/art/tradinghouse/tradinghouse_trophy_treasure_map_up.dds
+089,Currency and Trading,esoui/art/vendor/vendor_tabicon_fence_up.dds
+090,Currency and Trading,esoui/art/vendor/vendor_tabicon_sell_up.dds
+091,Items and Equipment,esoui/art/writadvisor/advisor_tabicon_equip_up.dds
+092,Controls and Interface,esoui/art/campaign/campaignbrowser_fullpop.dds
+093,Items and Equipment,esoui/art/inventory/inventory_tabicon_armor_disabled.dds
+094,Crafting,esoui/art/crafting/smithing_tabicon_research_disabled.dds
+095,Currency and Trading,esoui/art/tradinghouse/tradinghouse_sell_tabicon_disabled.dds
+096,Combat,esoui/art/progression/icon_dualwield.dds
+097,Combat,esoui/art/progression/icon_firestaff.dds
+098,Combat,esoui/art/progression/icon_bows.dds
+099,Combat,esoui/art/progression/icon_2handed.dds
+101,Other,esoui/art/progression/progression_tabicon_backup_inactive.dds
+102,Items and Equipment,esoui/art/repair/inventory_tabicon_repair_disabled.dds
+103,Other,esoui/art/worldmap/selectedquesthighlight.dds
+105,Crafting,esoui/art/crafting/enchantment_tabicon_deconstruction_disabled.dds
+106,Controls and Interface,esoui/art/crafting/smithing_tabicon_improve_disabled.dds
+108,Guilds and Alliances,esoui/art/progression/progression_indexicon_guilds_up.dds
+109,Currency and Trading,esoui/art/icons/item_generic_coinbag.dds
+110,Magic,esoui/art/campaign/overview_indexicon_bonus_disabled.dds
+112,Other,esoui/art/guild/guild_rankicon_leader_large.dds
+113,Roles,esoui/art/lfg/lfg_healer_up.dds
+114,Other,esoui/art/miscellaneous/timer_32.dds
+116,Controls and Interface,esoui/art/buttons/cancel_up.dds
+117,Controls and Interface,esoui/art/buttons/info_up.dds
+118,Controls and Interface,esoui/art/buttons/pinned_normal.dds
+119,Other,esoui/art/cadwell/cadwell_indexicon_gold_up.dds
+120,Other,esoui/art/cadwell/cadwell_indexicon_silver_up.dds
+121,Guilds and Alliances,esoui/art/campaign/campaignbonus_keepicon.dds
+122,Items and Equipment,esoui/art/icons/scroll_005.dds
+123,Guilds and Alliances,esoui/art/campaign/campaignbrowser_columnheader_ad.dds
+124,Guilds and Alliances,esoui/art/campaign/campaignbrowser_columnheader_dc.dds
+125,Guilds and Alliances,esoui/art/campaign/campaignbrowser_columnheader_ep.dds
+126,Guilds and Alliances,esoui/art/campaign/campaignbrowser_guild.dds
+127,Combat,esoui/art/campaign/campaignbrowser_indexicon_normal_up.dds
+128,Combat,esoui/art/campaign/overview_indexicon_scoring_up.dds
+129,Other,esoui/art/charactercreate/charactercreate_bodyicon_up.dds
+130,Items and Equipment,esoui/art/characterwindow/gearslot_offhand.dds
+131,Items and Equipment,esoui/art/characterwindow/gearslot_mainhand.dds
+132,Items and Equipment,esoui/art/characterwindow/gearslot_costume.dds
+133,Controls and Interface,esoui/art/chatwindow/chat_mail_up.dds
+134,Controls and Interface,esoui/art/chatwindow/chat_notification_up.dds
+135,Crafting,esoui/art/crafting/alchemy_tabicon_reagent_up.dds
+136,Crafting,esoui/art/crafting/smithing_tabicon_refine_up.dds
+137,Combat,esoui/art/deathrecap/deathrecap_killingblow_icon.dds
+138,Activities,esoui/art/fishing/bait_emptyslot.dds
+138,Crafting,esoui/art/fishing/bait_emptyslot.dds
+140,Other,esoui/art/guild/guild_indexicon_member_up.dds
+141,Items and Equipment,esoui/art/guild/tabicon_roster_up.dds
+142,Activities,esoui/art/icons/poi/poi_dungeon_complete.dds
+143,Activities,esoui/art/icons/poi/poi_groupinstance_complete.dds
+144,Guilds and Alliances,esoui/art/icons/servicemappins/servicepin_magesguild.dds
+146,Roles,esoui/art/lfg/lfg_dps_up.dds
+147,Combat,esoui/art/lfg/lfg_leader_icon.dds
+149,Combat,esoui/art/lfg/lfg_veterandungeon_up.dds
+150,Combat,esoui/art/lfg/lfg_normaldungeon_up.dds
+151,Currency and Trading,esoui/art/bank/bank_tabicon_deposit_up.dds
+151,Services,esoui/art/bank/bank_tabicon_deposit_up.dds
+152,Items and Equipment,esoui/art/guild/guild_bankaccess.dds
+153,Controls and Interface,esoui/art/buttons/accept_up.dds
+154,Controls and Interface,esoui/art/buttons/checkbox_checked.dds
+155,Controls and Interface,esoui/art/buttons/checkbox_indeterminate.dds
+156,Controls and Interface,esoui/art/buttons/dropbox_arrow_normal.dds
+157,Controls and Interface,esoui/art/buttons/decline_up.dds
+158,Controls and Interface,esoui/art/buttons/edit_cancel_up.dds
+159,Controls and Interface,esoui/art/buttons/edit_up.dds
+160,Controls and Interface,esoui/art/buttons/edit_save_up.dds
+161,Controls and Interface,esoui/art/buttons/gamepad/console-widget-slider.dds
+162,Controls and Interface,esoui/art/buttons/gamepad/console-widget-stepper.dds
+163,Controls and Interface,esoui/art/buttons/gamepad/gp_checkbox_down.dds
+164,Controls and Interface,esoui/art/buttons/gamepad/gp_checkbox_up.dds
+165,Controls and Interface,esoui/art/buttons/gamepad/gp_downarrow.dds
+166,Controls and Interface,esoui/art/buttons/gamepad/gp_menu_rightarrow.dds
+167,Controls and Interface,esoui/art/buttons/gamepad/gp_uparrow.dds
+168,Controls and Interface,esoui/art/buttons/gamepad/gp_spinnerlr.dds
+169,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_circle.dds
+170,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_ls.dds
+171,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_rs.dds
+172,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_share.dds
+173,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_square.dds
+174,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_trackpad_circle.dds
+175,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_trackpad_leftright.dds
+176,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_trackpad_lefttoright.dds
+177,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_triangle.dds
+178,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_trackpad_updown.dds
+179,Controls and Interface,esoui/art/buttons/gamepad/ps4/nav_ps4_x.dds
+180,Controls and Interface,esoui/art/buttons/gamepad/xbox/leftarrow_down.dds
+181,Controls and Interface,esoui/art/buttons/gamepad/xbox/nav_xbone_a.dds
+182,Controls and Interface,esoui/art/buttons/gamepad/xbox/nav_xbone_b.dds
+183,Controls and Interface,esoui/art/buttons/gamepad/xbox/nav_xbone_dpadright.dds
+184,Controls and Interface,esoui/art/buttons/gamepad/xbox/nav_xbone_rs_menu.dds
+185,Controls and Interface,esoui/art/buttons/gamepad/xbox/nav_xbone_x.dds
+186,Controls and Interface,esoui/art/buttons/gamepad/xbox/nav_xbone_y.dds
+187,Controls and Interface,esoui/art/buttons/radiobuttonup.dds
+188,Controls and Interface,esoui/art/buttons/radiobuttondown.dds
+189,Controls and Interface,esoui/art/buttons/smoothsliderbutton_up.dds
+190,Controls and Interface,esoui/art/buttons/swatchframe_selected.dds
+191,Controls and Interface,esoui/art/buttons/switch_disabled.dds
+192,Controls and Interface,esoui/art/buttons/unpinned_normal.dds
+193,Activities,esoui/art/mounts/tabicon_mounts_disabled.dds
+194,Services,esoui/art/mounts/tabicon_ridingskills_disabled.dds
+195,Other,esoui/art/mounts/ridingskill_stamina.dds
+196,Other,esoui/art/mounts/ridingskill_speed.dds
+197,Controls and Interface,esoui/art/mounts/ridingskill_ready.dds
+198,Other,esoui/art/mounts/ridingskill_capacity.dds
+199,Other,esoui/art/mounts/feed_icon.dds
+200,Other,esoui/art/mounts/activemount_icon.dds
+201,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_communications.dds
+202,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_collections.dds
+203,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_character.dds
+205,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_achievements.dds
+206,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_contacts.dds
+207,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_crowncrates.dds
+208,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_emotes.dds
+209,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_groups.dds
+210,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_journal.dds
+211,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_logout.dds
+212,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_lorelibrary.dds
+213,Combat,esoui/art/menubar/gamepad/gp_playermenu_icon_multiplayer.dds
+214,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_settings.dds
+215,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_store.dds
+216,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_submitfeedback.dds
+217,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_terms.dds
+218,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_textchat.dds
+219,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_icon_unstuck.dds
+220,Controls and Interface,esoui/art/menubar/gamepad/gp_playermenu_statusicon_pointstospend.dds
+222,Currency and Trading,esoui/art/bank/bank_tabicon_gold_up.dds
+223,Currency and Trading,esoui/art/bank/bank_tabicon_telvar_up.dds
+224,Currency and Trading,esoui/art/tutorial/bank_tabicon_withdraw_up.dds
+224,Services,esoui/art/tutorial/bank_tabicon_withdraw_up.dds
+225,Currency and Trading,esoui/art/tutorial/guild_indexicon_misc09_up.dds
+226,Currency and Trading,esoui/art/icons/store_upgrade_bank.dds
+226,Services,esoui/art/icons/store_upgrade_bank.dds
+227,Currency and Trading,esoui/art/currency/currency_fightersguild.dds
+228,Currency and Trading,esoui/art/currency/currency_magesguild.dds
+229,Currency and Trading,esoui/art/currency/currency_thievesguild.dds
+230,Guilds and Alliances,esoui/art/guild/gamepad/gp_guild_heraldryaccess.dds
+231,Controls and Interface,esoui/art/guild/gamepad/gp_guild_menuicon_customization.dds
+232,Controls and Interface,esoui/art/guild/gamepad/gp_guild_menuicon_leaveguild.dds
+233,Guilds and Alliances,esoui/art/guild/gamepad/gp_guild_menuicon_ownership.dds
+234,Currency and Trading,esoui/art/guild/gamepad/gp_guild_menuicon_purchases.dds
+235,Guilds and Alliances,esoui/art/guild/gamepad/gp_guild_menuicon_releaseownership.dds
+236,Services,esoui/art/guild/gamepad/gp_guild_menuicon_trader.dds
+237,Controls and Interface,esoui/art/guild/gamepad/gp_guild_menuicon_unlocks.dds
+238,Controls and Interface,esoui/art/guild/gamepad/gp_guild_options_changeicon.dds
+239,Activities,esoui/art/guild/gamepad/gp_guild_options_permissions.dds
+240,Controls and Interface,esoui/art/guild/gamepad/gp_guild_options_rename.dds
+242,Guilds and Alliances,esoui/art/treeicons/gamepad/gp_tutorial_idexicon_thievesguild.dds
+243,Guilds and Alliances,esoui/art/tutorial/guild-tabicon_heraldry_up.dds
+244,Other,esoui/art/tutorial/guild-tabicon_home_up.dds
+246,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_recruit_up.dds
+247,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_officer_up.dds
+248,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc01_up.dds
+249,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc02_up.dds
+250,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc03_up.dds
+251,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc04_up.dds
+252,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc05_up.dds
+253,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc06_up.dds
+254,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc07_up.dds
+255,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc08_up.dds
+256,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc10_up.dds
+257,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc11_up.dds
+258,Guilds and Alliances,esoui/art/tutorial/guild_indexicon_misc12_up.dds
+259,Guilds and Alliances,esoui/art/guild/guildbanner_icon_aldmeri.dds
+260,Guilds and Alliances,esoui/art/guild/guildbanner_icon_daggerfall.dds
+261,Guilds and Alliances,esoui/art/guild/guildbanner_icon_ebonheart.dds
+262,Other,esoui/art/tutorial/guildheraldry_indexicon_background_up.dds
+263,Guilds and Alliances,esoui/art/guild/guildheraldry_indexicon_crest_up.dds
+264,Controls and Interface,esoui/art/tutorial/guildstore-tradinghouse_listings_tabicon_up.dds
+265,Guilds and Alliances,esoui/art/tutorial/progression_tabicon_fightersguild_up.dds
+266,Guilds and Alliances,esoui/art/tutorial/progression_tabicon_magesguild_up.dds
+267,Guilds and Alliances,esoui/art/icons/store_thievesguilddlc_collectable.dds
+268,Guilds and Alliances,esoui/art/tutorial/tabicon_createguild_up.dds
+269,Guilds and Alliances,esoui/art/voip/voip-guild.dds
+270,Controls and Interface,esoui/art/death/death_timer_fill.dds
+271,Combat,esoui/art/death/death_soulreservoir_icon.dds
+272,Currency and Trading,esoui/art/currency/alliancepoints_32.dds
+273,Other,esoui/art/tutorial/inventory_trait_retrait_icon.dds
+274,Currency and Trading,esoui/art/currency/currency_gold_32.dds
+275,Currency and Trading,esoui/art/currency/currency_inspiration_32.dds
+276,Currency and Trading,esoui/art/currency/currency_seedcrystal_32.dds
+277,Currency and Trading,esoui/art/currency/currency_seedcrystals_multi_mipmap.dds
+278,Currency and Trading,esoui/art/currency/currency_telvar_32.dds
+280,Items and Equipment,esoui/art/dye/dye_hat.dds
+281,Controls and Interface,esoui/art/dye/dye_swatch_highlight.dds
+282,Items and Equipment,esoui/art/dye/dyes_categoryicon_up.dds
+283,Items and Equipment,esoui/art/dye/dyes_tabicon_outfitstyledye_up.dds
+284,Items and Equipment,esoui/art/dye/outfitslot_staff.dds
+285,Items and Equipment,esoui/art/dye/outfitslot_twohanded.dds
+286,Combat,esoui/art/armory/builditem_icon.dds
+287,Combat,esoui/art/armory/newbuild_icon.dds
+288,Roles,esoui/art/unitframes/groupicon_leader.dds
+289,Other,esoui/art/companion/keyboard/category_u30_companions_up.dds
+290,Guilds and Alliances,esoui/art/battlegrounds/battlegroundscapturebar_teambadge_green.dds
+291,Guilds and Alliances,esoui/art/battlegrounds/battlegroundscapturebar_teambadge_orange.dds
+292,Guilds and Alliances,esoui/art/battlegrounds/battlegroundscapturebar_teambadge_purple.dds
+293,Combat,esoui/art/icons/store_battleground.dds
+295,Items and Equipment,esoui/art/collections/collections_tabicon_itemsets_up.dds
+296,Items and Equipment,esoui/art/inventory/gamepad/gp_inventory_icon_companionitems.dds
+297,Controls and Interface,esoui/art/ava/tabicon_bg_score_inactive.dds
+297,Guilds and Alliances,esoui/art/ava/tabicon_bg_score_inactive.dds

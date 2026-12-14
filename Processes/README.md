@@ -1,0 +1,29 @@
+# Common development process
+
+Use the shared [feature development process](FeatureDevelopment.md) for
+discussion, specification, planning, review, implementation, and acceptance.
+The [master TODO](../Tasks/TODO.md) is the shared work list. Each addon meets the
+[MAS and addon interface](AddonInterface.md), covering its profile, Debug Key
+release suite and result line.
+
+Copy the [feature specification](../Templates/FeatureSpec.md),
+[implementation plan](../Templates/ImplementationPlan.md), and
+[post-implementation wash-up](../Templates/PostImplementationWashUp.md)
+templates into the selected project's `Current Plans\<FeatureName>` folder.
+Completed feature folders belong in that project's `Archived Plans` folder.
+
+## Review findings
+
+For any review, verify a suspected finding before acting. Fix a confirmed
+issue without stopping when the correction is obvious and needs no decision;
+record the finding and fix, run relevant checks, and repeat the appropriate
+review of the change. Stop for Tim if there is disagreement, uncertainty, or a
+product, design, scope, or other decision to make. Do not silently change agreed
+behavior or bypass independent-review, acceptance, staging, or publication
+gates. Present the review results and fixes at the applicable approval gate.
+Tim may overrule a review finding or recommendation. Record the finding,
+Tim's decision and rationale, and the actual evidence. Warn about the
+consequences before asking for the decision. An explicit acceptance resolves
+the finding for the review gate without claiming the issue was fixed or an
+unperformed check was passed. Review decisions do not replace the applicable
+acceptance, staging, or publication approvals.
