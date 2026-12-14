@@ -29,13 +29,12 @@ Still to do before this work can be accepted:
   loads with MAS absent, and run the MAS release tools end to end at IC's next
   release.
 - [x] **TimCollectibles.** In scope; `TimCollectibles_DEV` created and in the
-  workspace. Still open: its licence and public repository (see below), and
-  how it fits the interface without SavedVariables.
-- [ ] **TimCollectibles licence.** It forks tralce's Collectibles
-  (github.com/tralce/tralceCollectibles, no licence file), itself a fork of
-  code65536's addon, so MIT cannot simply be applied. Tim to decide: seek
-  permission, publish with upstream attribution and no licence, or keep it
-  private.
+  workspace. Still open: how it fits the interface without SavedVariables.
+- [x] **TimCollectibles licence.** Tim's decision: no licence, public
+  repository. It forks tralce's unlicensed tralceCollectibles (itself a fork
+  of code65536's addon), already credits tralce, and its source is already
+  published on ESOUI. Public at
+  [timparr/TimCollectibles](https://github.com/timparr/TimCollectibles).
 - [ ] **Flobot's Blame Game gaps.** `FlobotsBlameGame_DEV` is in the workspace
   and public at [timparr/FlobotsBlameGame](https://github.com/timparr/FlobotsBlameGame)
   (MIT). Still needs a diagnostics SavedVariable and Debug Key release suite,
