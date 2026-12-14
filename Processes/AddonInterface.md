@@ -24,6 +24,13 @@ installation is a separate folder outside the workspace; enable only one of
 the two in game. For an older addon, create `<Addon>_DEV` from it, develop
 there, and retire the old folder when the DEV copy is ready to release.
 
+Workspace files live in `C:\Git`. Each addon has `ESO-<short name>.code-workspace`
+(`ESO-IC`, `ESO-NOM`, `ESO-Flo`, `ESO-TC`, `ESO-LIB`) containing MAS and that
+addon's DEV folder; add LibTimsUtilities to an addon's workspace once that
+addon depends on it. `InventoryCompanion-Libraries.code-workspace` contains
+every DEV folder for cross-addon work. Every workspace must include MAS so
+the shared rules and tools apply.
+
 The standard MAS addon folder contains `Current Plans`, `Archived Plans`,
 `DevDocs`, `Resources`, `Tests` (with `Fixtures` and `Evidence`), `Publish`
 and `Saved Variable Backups`. Folders without content may be absent.
