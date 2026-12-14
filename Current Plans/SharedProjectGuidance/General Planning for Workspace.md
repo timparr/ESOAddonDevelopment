@@ -43,9 +43,10 @@ Still to do before this work can be accepted:
 - [ ] **Empty IC folders.** `Project\Processes`, `Tasks` and `Resources` in IC
   DEV contain only empty subfolders that Windows refused to delete; remove
   them when unlocked.
-- [x] **Q5.** MAS is public under the MIT licence (`LICENSE`), confirmed by
-  Tim 2026-12-14. InventoryCompanion and LibTimsUtilities have no licence file
-  yet; add one only when Tim asks.
+- [x] **Q5.** MIT for all: MAS, InventoryCompanion, LibTimsUtilities and
+  AutoNomNom each have an MIT `LICENSE`, confirmed by Tim 2026-12-14 ("mit for
+  all!"). IC's is pushed on `feature/debug-panel` (`989e80ab`); LIB's and NOM's
+  wait for those repositories' first commits.
 - [x] **MAS version control.** Public repository
   [timparr/ESOAddonDevelopment](https://github.com/timparr/ESOAddonDevelopment)
   created and pushed (`dc0b6a0`). IC's side of the move is commit `ee5d7f04`
@@ -74,7 +75,7 @@ This revision does not imply that the migration or generic tools are complete.
 
 | ID | Question | Blocking phase and why |
 |---|---|---|
-| Q5 | RESOLVED 2026-12-14: MAS is public under MIT ("mit is fine"). Licences for individual addon repositories are decided separately. | None. |
+| Q5 | RESOLVED 2026-12-14: MIT for MAS and every addon ("mit for all!"). | None. |
 
 Preserve uncertain material and bring a genuine change or unresolved
 disposition to Tim rather than assuming it is approved.
