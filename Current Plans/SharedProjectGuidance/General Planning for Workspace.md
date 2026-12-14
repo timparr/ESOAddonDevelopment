@@ -43,8 +43,13 @@ Still to do before this work can be accepted:
 - [ ] **Empty IC folders.** `Project\Processes`, `Tasks` and `Resources` in IC
   DEV contain only empty subfolders that Windows refused to delete; remove
   them when unlocked.
-- [ ] **Q5.** Licence coverage and when to create licence files or a remote.
-- [ ] **MAS version control.** MAS has no commits yet; commit when Tim asks.
+- [ ] **Q5.** Tim: MAS is public and "the licence is going to be open". Confirm
+  the exact licence (MIT was previously selected), then add licence files.
+- [x] **MAS version control.** Public repository
+  [timparr/ESOAddonDevelopment](https://github.com/timparr/ESOAddonDevelopment)
+  created and pushed (`dc0b6a0`). IC's side of the move is commit `ee5d7f04`
+  on `feature/debug-panel`, pushed to `origin`. LibTimsUtilities_DEV and
+  AutoNomNom_DEV are not yet committed.
 - [ ] **Acceptance.** Tim reviews the evidence against AC1–AC13 and accepts.
 
 ## Overview / proposed changelog text
