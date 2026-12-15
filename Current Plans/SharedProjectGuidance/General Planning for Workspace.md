@@ -7,6 +7,32 @@ Updated: 2026-12-14
 Related: [implementation plan](<002 SharedProjectGuidance - Implementation Plan.md>)
 Process: [feature development](../../Processes/FeatureDevelopment.md)
 
+## Release process redesign
+
+Current steps summarised from [Release.md](../../Processes/Release.md).
+**[split]** marks parts that exist only because of the separate DEV and
+release installations. The New column is for the single-installation design.
+
+| Current step | Purpose | New |
+|---|---|---|
+| 0. **Outline and wait.** Outline the release steps to Tim; wait for a go. | Tim controls when a release starts and knows what's coming. | No change |
+| 1. **Agree the version.** Find the last published baseline (latest `v<version>` tag), update the `[current version]` changelog from cumulative changes, check the DEV manifest/runtime version and staging tool **[split: Stage packages the DEV version then advances DEV a patch, so never recommend below DEV]**, recommend a version, wait for agreement. | Version reflects what actually changed since the last real release; Tim decides. | As current, but check the version in the addon folder's manifest and init file. It is already one patch past the last release (step 13), so never recommend a version below it. |
+| 2. **Finalize release documents.** Agree wording, replace the changelog placeholder, sync `Version`/`AddOnVersion`/init version. Prepare `Publishing\Current release` (after confirming the previous ZIP is on GitHub), create `ReleaseReview.md` (or an authorized hotfix waiver), build `ReadMe.bbcode` from header + body, copy `Changelog.bbcode`. | Freeze what users will read before review, so the review covers the real text; don't lose the previous package. | As current, except the publishing documents (ReadMe header/body and `Changelog.bbcode`) are authoritative in the addon folder; the MAS `Publishing\Source Documents` copies are dropped. `Current release` in MAS still holds the review draft and, later, the ZIP. |
+| 3. **Diff the baseline and agree the change summary.** Committed DEV source vs the last approved review; draft **Changes reviewed**; stop for agreement. | Agree exactly what is being reviewed before judging it. | As current, using the committed source in the addon folder instead of "committed DEV source". |
+| 4. **Review the code against the standards.** Fill the standards grid; fix obvious confirmed findings. | Catch defects and rule breaches before anything reaches users. | No change |
+| 5. **Run synthetic/offline tests.** Record the pass rate only. | Cheap, safe regression check without touching live data. | No change |
+| 6. **Review documentation** (header, body, changelog) and complete the report. | Listing and changelog are accurate for this version. | No change |
+| 7. **Present findings; GO for UAT.** | Tim sees the evidence and authorizes in-game testing. | No change |
+| 8. **DEV test round [split].** `-Action Backup` of release and DEV SavedVariables, `-Action RuntimeIdentity` of DEV, Debug Key autotests in DEV, Tim's DEV functionality report (UAT transfer prompt). Failure blocks staging. | Last check before staging: catch failures early so we don't have to backtrack (cancel the stage, fix, re-stage) later. Backup in case testing damages settings. | **Test round (the real test).** In the addon folder: back up its SavedVariables, record its runtime identity, run the Debug Key autotests, reload and check with `Read-ReleaseSuiteResult.ps1 -ExpectedVersion <version>`, get Tim's functionality report. If the schema changed, run the older-schema migration UAT here with a real backup. Failure: fix, commit, retest. |
+| 8a. *(new step)* | Settle every document that ships before the freeze, so the frozen ZIP is final and never rebuilt. | Complete the review report with the step 8 test results and Tim's report. Put `ReleaseReview.md`, `ReadMe.bbcode` and `Changelog.bbcode` in the addon folder and commit. Present the commit, report, documents, ESOUI ID and compatibility target for **Tim's single release approval**; it authorizes steps 9 and 12 for that exact commit. |
+| 9. **Stage [split]. GO to stage.** `-Action Stage` copies program files + `ReadMe.bbcode` into the release folder, substitutes `Name`/`SettingsName` and manifest identity, checks the runtime matches tested DEV, records the candidate identity, advances DEV's patch version. | Produce the release-named copy users will get, and prove it is the code that was tested. | **Freeze** (runs under the 8a approval; no separate GO). The tool assembles the exact file set from the 8a commit (runtime files, ReadMe, Changelog, review), refusing if the runtime differs from the identity tested in step 8. It runs the ESOUI package checks on that set, writes the results into the review's package rows (so the ESOUI reviewer sees them), commits that review update, builds the ZIP into MAS `Publishing\Current release`, verifies it byte for byte against the set, and records its SHA-256 for the tag and GitHub Release. No copy into another folder, no renaming, no version advance. |
+| 10. **Test the staged candidate [split].** Enable only the release copy; confirm version, identity and SavedVariables name; Debug Key suite again in release; reload; `Read-ReleaseSuiteResult.ps1 -Installation Release`; second backup; release-only checks; older-schema migration UAT using the release SavedVariables only. A defect means fix in DEV, retest, cancel stage, restore the agreed version, stage again. | Prove the renamed copy loads and works with release names and real release data, including migration from users' older settings. | **Removed.** No renamed copy to check; the freeze proves the ZIP runtime equals what step 8 tested. Result check and migration UAT moved to step 8. |
+| 11. **Finalize the package.** Verify ReadMe/Changelog, complete the report (only the three package checks may stay pending), `-Action Finalize` (validates report, verifies candidate and ZIP, records SHA-256). Present links, ZIP name, hash, ESOUI ID and compatibility; one explicit final approval. | The ZIP contains exactly the tested files and approved documents; Tim approves one exact, identifiable package. | **Removed.** Docs settled at 6/8a, report completed at 8a, ZIP built and verified at 9, approval given once at 8a. |
+| 12. **Upload.** `Publish-ESOUI.ps1 -Action Publish` (non-saving test, then live); confirm ESOUI reports the version. | Publish safely, and know for certain it went live with the right version. | Runs straight after a successful freeze, under the 8a approval: non-saving test upload, then live; report the ZIP name and SHA-256; confirm ESOUI reports the version. Any freeze or upload failure stops; a changed commit needs a new approval. |
+| 13. **Clean up, commit, tag.** Archive completed plans, release commit **[split: keep DEV's advanced version]**, annotated `v<version>` tag with ZIP name and hash. | Permanent record of what was released, and the baseline for the next release. | No release commit needed: the 8a commit **is** the release. Tag it `v<version>` (annotated, with ZIP name and SHA-256). Then advance `Version`, `AddOnVersion` and the init version to the next patch (so development code never reports a released version), start a new `[current version]` changelog section, and archive completed plans in MAS, each as ordinary commits. |
+| 14. **Push and GitHub Release (separate approval).** Push commit and tag; publish the verified ZIP as the GitHub Release asset. | Durable public copy of source and package; frees the working folder for next time. | Covered by the 8a approval (no separate GO): push the addon repo and tag, push MAS, publish the verified ZIP and the review as the GitHub Release assets. |
+| Other split-only items: the DEV/release naming table, backups labelled DEV/RELEASE, the "don't enable both copies" rule, the hotfix waiver's DEV UAT evidence, the `AGENTS.md` DEV rules. | Keep two installations of the same addon from interfering. | |
+
 ## Current progress (2026-12-14)
 
 Done: MAS holds the shared processes, templates, release tools and addon
@@ -21,6 +47,23 @@ restored to its original state. Details are in the
 
 Still to do before this work can be accepted:
 
+- [ ] **Switch to single installations.** For each addon (with ESO closed, a
+  verified backup and Tim's go): move the repository into the release-named
+  folder, commit the release names in the manifest and init file, update the
+  workspaces. Settings: NOM, FBG and TC keep their release settings (their
+  `_DEV` folders are new, so their `_dev` data is only test data). IC keeps
+  Tim's `_dev` settings: with ESO closed and both files backed up, copy
+  `SavedVariables\InventoryCompanion_DEV.lua` to `InventoryCompanion.lua`,
+  renaming the `InventoryCompanion_SavedVariables_dev` table to
+  `InventoryCompanion_SavedVariables` (`InventoryCompanion_Diagnostics` keeps
+  its name); keep the replaced release file as a backup. Move IC's git-ignored
+  `generated-eso-api` folder (the editor's ESO function reference) into MAS,
+  git-ignored there too, and point the update script, its setup doc and every
+  addon's editor settings at it, which also fixes LIB's link through
+  `InventoryCompanion_DEV`. Drop the Python project entry from IC's editor
+  settings (it created an empty `.venv`, since deleted). Then turn the
+  redesigned release process above into `Release.md` and rework the release
+  tools, review template, AddonInterface and the `AGENTS.md` DEV rules to match.
 - [ ] **In-game Debug Key runs (Tim).** Press the Debug Key in IC DEV and in
   `AutoNomNom [DEV]` (with AutoCategory, FCO and TTC loaded for IC, because
   warnings count as failures), reload, then check the saved result with
@@ -48,9 +91,9 @@ Still to do before this work can be accepted:
   and plan before any code. Decide how dependents' `DependsOn` names the
   library while its DEV copy is installed as `LibTimsUtilities_DEV`. Add a
   profile, Debug Key suite and result line once code exists.
-- [ ] **Empty IC folders.** `Project\Processes`, `Tasks` and `Resources` in IC
-  DEV contain only empty subfolders that Windows refused to delete; remove
-  them when unlocked.
+- [x] **Empty IC folders.** `Project\Processes`, `Tasks` and `Resources`
+  removed 2026-12-15. `Project\Publishing` stays: it holds IC's authoritative
+  publishing sources.
 - [x] **Q5.** MIT for all: MAS, InventoryCompanion, LibTimsUtilities,
   AutoNomNom and Flobot's Blame Game each have an MIT `LICENSE`, confirmed by
   Tim 2026-12-14 ("mit for all!"). TimCollectibles is excluded until its
