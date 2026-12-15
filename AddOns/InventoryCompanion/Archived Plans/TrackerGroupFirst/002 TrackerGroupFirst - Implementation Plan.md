@@ -41,7 +41,7 @@ Follow the [feature development process](../../../../Processes/FeatureDevelopmen
 - `/ictest` includes synthetic scan timing and a live read-only
   `Scanning.GetBagContents` timing. The live timing alone does not measure
   group matching, tracker row construction or rendering.
-- `InventoryCompanion_DEV.txt` loads `Tracking/ItemDatabase.lua` and
+- `InventoryCompanion.txt` loads `Tracking/ItemDatabase.lua` and
   `Tracking/ItemTrackerPanel.lua` before `Core/Tests.lua`; all modules share
   the global `InventoryCompanion` table. `GetTrackerDisplayList()` and
   `BuildDisplayList()` construct data only and do not touch UI controls.

@@ -20,7 +20,7 @@ before independent plan review; retain separate plan approval and GO-to-code gat
 Historical planning baseline: `e6d71f68` on main, plus the separate uncommitted
 changelog editorial revision. At that point no runtime changes for D9 had been made.
 
-- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>):
+- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>):
   `ValidateSavedRules` (line 346), `ValidateSavedRuleProfiles` (441),
   `NormalizeRule` (577), `PrepareSavedVariables` (1409),
   `GetRuntimeRules` (1708), `GetActiveTrackedRules` (1849),
@@ -34,24 +34,24 @@ changelog editorial revision. At that point no runtime changes for D9 had been m
   master records by item ID while matching individual slots. Carry filters through
   both projections and test same-ID items with different slot metadata and
   incremental cache updates.
-- [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>):
+- [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>):
   `SaveMarkerChange` (484) demonstrates draft-safe row mutation, saved-rule updates,
   editor/tracker refresh and marker-poll lifecycle. Reuse the pattern, not its
   FCO-specific payload.
-- [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>):
+- [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>):
   `TransferRuleMembership` (900) snapshots matching fields;
   `GroupTransferStillValid` (912) compares them. New conditions must participate
   or an edit could leave a running queue using stale membership.
   Crafted collection around 1127 establishes current-character creator feasibility.
   Tim explicitly included Crafting: Created by me on 2026-11-29. Integration and regression
   tests remain required; basic feasibility is no longer an open investigation.
-- [AutoCategoryIntegration.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/AutoCategoryIntegration.lua>):
+- [AutoCategoryIntegration.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/AutoCategoryIntegration.lua>):
   registered `MatchesRule` around 1107 calls `ItemMatchesRuntimeRule` with the
   checking item link, bag and slot. Extend the shared matcher, not AC expressions
   with a second filter implementation.
-- [Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>): Miscellaneous is virtual with
+- [Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>): Miscellaneous is virtual with
   empty patterns. Preserve this presentation helper rather than repurposing it.
-- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>): `SettingsVersion = 15`.
+- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>): `SettingsVersion = 15`.
   The [AutoCategory master spec](../FeatureSpecs/AutoCategoryIntegration.md)
   defines integration invariants; its schema-10/dependency notes are dated history.
 
@@ -72,7 +72,7 @@ persistence, editor controls, FCO marker reads, or event registration.
 `Tracking\ItemDatabase.lua` remains responsible for combining Include and
 Exclude results with existing patterns and marker answers. All consumers use
 that shared matcher, not separate filter implementations. Add the module to
-`InventoryCompanion_DEV.txt` before `Tracking\ItemDatabase.lua`.
+`InventoryCompanion.txt` before `Tracking\ItemDatabase.lua`.
 
 Each predicate returns true, false or unknown. A true Include joins the
 existing Include OR; false or unknown contributes no Include match. A true
@@ -243,7 +243,7 @@ trackedRules = {
 - Depends on: Tasks 1-2.
 - Spec coverage: AC1-AC4, AC8-AC10, AC12.
 - Files/methods: create `Tracking\ItemFilters.lua`, add it before
-  `Tracking\ItemDatabase.lua` in `InventoryCompanion_DEV.txt`, and modify
+  `Tracking\ItemDatabase.lua` in `InventoryCompanion.txt`, and modify
   `Tracking\ItemDatabase.lua`'s shared matcher.
 - Proposed methods:
   - `ItemFilters.GetDefinitions()`: expose the UI catalogue/parameter

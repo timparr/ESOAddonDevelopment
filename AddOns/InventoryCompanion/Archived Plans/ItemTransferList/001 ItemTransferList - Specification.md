@@ -491,7 +491,7 @@ validated boundaries and existing Lua 5.1/load-order conventions.
 
 - CraftedItems.lua (removed in IC commit b82871ca; see IC git history) is currently a static
   name-to-policy table; the helm uses an `anyCreator` exception.
-- [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>) `ProcessBags` scans
+- [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>) `ProcessBags` scans
   sources and queues listed creator-eligible slots. Reuse its existing movement
   mechanics; the new feature adds group selection, current-storage routing and
   lifecycle/result bookkeeping, not a replacement transfer engine. Existing
@@ -499,15 +499,15 @@ validated boundaries and existing Lua 5.1/load-order conventions.
   actual-outcome observation.
 - Furniture Vault has an existing storage-specific withdrawal path in that
   module, but integration with this feature is deferred and requires no changes now.
-- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) already resolves
+- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) already resolves
   compiled normal groups and matches item links with bag/slot-aware marker
   conditions. Reuse that path rather than introducing a second pattern engine.
-- [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>) and its
+- [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>) and its
   XML own familiar group editing. Membership remains their responsibility;
   add only the agreed left-list transfer toggle and filters. Clear selection
   and right-hand details when the selected group becomes filtered out, rather
   than letting the existing first-group auto-selection choose another group.
-- [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) currently gates bank-open handling on
+- [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) currently gates bank-open handling on
   chest auto-merge; transfer-panel lifecycle must be independent of that option.
 - The locally installed Unboxer provides bottom-strip registration/lifecycle
   prior art, recorded in the technical plan. It uses a declared keybinding,

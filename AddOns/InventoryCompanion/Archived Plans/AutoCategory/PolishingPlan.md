@@ -430,10 +430,10 @@ full profiles.
 | `autoCategorySetupComplete`, `autoCategoryOrder` | Unreleased DEV-only setup state and per-area Display/Priority/inclusion configuration, currently owned by the selected list profile. Orders/inclusion remain profile content after enablement moves account-wide. |
 | `itemListInitialized` | Profile initialization metadata, not a user preference. It controls existing first-use seeding and must not be confused with an intentionally empty initialized list. |
 
-The defaults are in [Constants](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>); selection, item/rule
+The defaults are in [Constants](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>); selection, item/rule
 formats and initialization behavior are in
-[ItemDatabase](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>); current filter readers/writers
-are in [the Items editor](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.lua>).
+[ItemDatabase](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>); current filter readers/writers
+are in [the Items editor](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.lua>).
 
 **Example A - account list selected, but editor filters still character-owned
 today**
@@ -552,14 +552,14 @@ saves and does not justify a public AC-to-AC migration project.
   `currencyOffsetY`, `currencyPreferences` (keyed by currency ID, then
   `locations`, then location) and `capacityPreferences` (keyed by resource).
   These preference maps are created by the
-  [currency panel](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>), not listed in the
+  [currency panel](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>), not listed in the
   static defaults.
 - Standalone resource bars: `progressBarPreferences` and
   `progressBarAlertColors`, including nested resource preferences.
 - `houseBankNames` is populated from externally reported chest names by
-  [bank transfers](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>), not a user preference.
+  [bank transfers](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>), not a user preference.
   `currencyNamesById` is maintained for diagnostics by
-  [Tests](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Tests.lua>), not the currency panel's preference map.
+  [Tests](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Tests.lua>), not the currency panel's preference map.
   Neither belongs in profile-content copying.
 - TTC thresholds and FCO group configuration are planned additions, not existing
   character saved-variable fields.
@@ -792,20 +792,20 @@ offline results do not replace ESO visual or dependency acceptance.
 
 ## Expected implementation surfaces
 
-- [Constants](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>), [initialization](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>)
-  and [item database/profile lifecycle](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>):
+- [Constants](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>), [initialization](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>)
+  and [item database/profile lifecycle](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>):
   field ownership, defaults, boundary validation, all-profile schema migration,
   first-use copying and retained-profile switching.
-- [Main settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>): layout and relocated profile tools.
-- [Tab manager](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelTabManager.lua>) and all three editor
+- [Main settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>): layout and relocated profile tools.
+- [Tab manager](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelTabManager.lua>) and all three editor
   Lua/XML pairs: navigation, item summaries, group search and AC view controls.
-- [AutoCategory adapter](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/AutoCategoryIntegration.lua>):
+- [AutoCategory adapter](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/AutoCategoryIntegration.lua>):
   account enablement, validated runtime undo through existing publication,
   existing group/profile synchronization and dedicated simulation removal.
-- [Tracker](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>),
-  [currency panel](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>),
-  [resource progress bars](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ResourceProgressBars.lua>) and
-  [events](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>): every reader/writer affected by scope.
+- [Tracker](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>),
+  [currency panel](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>),
+  [resource progress bars](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ResourceProgressBars.lua>) and
+  [events](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>): every reader/writer affected by scope.
 - Relevant tests, manifests only if this implementation changes load requirements,
   and directly related feature/user documentation.
 

@@ -4,13 +4,7 @@ $generatorRoot = Join-Path $HOME "Documents\ESO-LuaLS-Generator"
 $generatorScript = Join-Path $generatorRoot "generate_all.py"
 $generatorOutput = Join-Path $generatorRoot "generated-eso-api\luals"
 $masRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
-. (Join-Path $masRoot "Release Tools\AddonProfile.ps1")
-$p = Get-AddonProfile -Name InventoryCompanion
-$repoRoot = $p.CheckoutPath
-if (-not (Test-Path -LiteralPath $repoRoot -PathType Container)) {
-    throw "InventoryCompanion DEV checkout was not found at $repoRoot."
-}
-$libraryOutput = Join-Path $repoRoot "generated-eso-api\luals"
+$libraryOutput = Join-Path $masRoot "generated-eso-api\luals"
 $python = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"
 
 if (-not (Test-Path $generatorScript -PathType Leaf)) {

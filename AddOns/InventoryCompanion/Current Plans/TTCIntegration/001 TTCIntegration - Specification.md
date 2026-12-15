@@ -343,12 +343,12 @@ are claimed.
   propose minimum-price bands and tracker/AutoCategory groups; the
   [polishing plan](<../../Archived Plans/AutoCategory/PolishingPlan.md>) explicitly
   deferred TTC functionality, API choices, price bands, and group behavior.
-- [Settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>) currently has a disabled
+- [Settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>) currently has a disabled
   `TTC (planned)` submenu with disabled example thresholds; it does not
   implement the integration.
-- [Group matching](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) combines Include and
+- [Group matching](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) combines Include and
   Exclude conditions and treats unevaluable Exclude filters conservatively.
-  The [user manual](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/UserManual.bbcode>)
+  The [user manual](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>)
   describes group editing, FCO lifecycle, and per-area AutoCategory ordering.
 - [TTC's addon page](https://www.esoui.com/downloads/info1245-TamrielTradeCentre.html)
   documents `TamrielTradeCentrePrice:GetPriceInfo(itemLink)` and price fields

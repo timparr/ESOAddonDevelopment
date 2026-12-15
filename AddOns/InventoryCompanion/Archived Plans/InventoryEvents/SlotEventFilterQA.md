@@ -7,7 +7,7 @@ observations, not an outstanding unit-test specification. Results below reflect
 what was recorded during that investigation; "Not run" entries are historical,
 not current release blockers.
 
-Automated coverage in [Core/Tests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Tests.lua>), under
+Automated coverage in [Core/Tests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Tests.lua>), under
 **Event listener transitions and refresh debounce**, checks registration and bag
 filters, feature transitions, shared consumers, duplicate prevention, and
 debounce behavior. Current release verification follows the

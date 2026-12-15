@@ -268,9 +268,9 @@ preservation in both offline and in-game tests.
 
 ## Feasibility notes
 
-The [Item Tracker](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>) already builds
+The [Item Tracker](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>) already builds
 group headers and totals. The
-[Currency Summary Panel](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>) currently
+[Currency Summary Panel](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>) currently
 builds entries for currencies and capacity, so group selection and updates
 would need investigation. These observations are not an implementation plan.
 

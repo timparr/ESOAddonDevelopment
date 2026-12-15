@@ -29,7 +29,7 @@ def resolve_addon_root(script_path: Path, supplied_root: Path | None) -> Path:
     else:
         root = supplied_root.expanduser()
     root = root.resolve()
-    if not root.is_dir() or not (root / "InventoryCompanion_DEV.txt").is_file():
+    if not root.is_dir() or not (root / "InventoryCompanion.txt").is_file():
         raise SystemExit(f"InventoryCompanion DEV checkout or manifest was not found: {root}")
     return root
 

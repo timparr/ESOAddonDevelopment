@@ -130,15 +130,15 @@ specifications may also be retained with their archived records. Active work liv
   Untracked filter scans backpack, bank, subscriber bank, and optionally the
   ESO Plus craft bag, deduplicating items and excluding individually tracked
   items and matches to tracked rules. See
-  [CollectUntrackedItems](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.lua>).
+  [CollectUntrackedItems](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.lua>).
   This does not establish list sharing or coverage of every owned storage;
   those remaining questions stay in the master TODO.
 - **Compiled production rule matching (implemented portion of E3):**
-  [GetRuntimeRules and matching](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) compile
+  [GetRuntimeRules and matching](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) compile
   Include/Exclude patterns when rebuilding the shared runtime cache. Production
   scans, notifications, editor filtering, and AutoCategory consume compiled
   rules instead of recompiling on every item. Existing
-  [regression cases](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/RuleTests.lua>) cover lazy rebuilds, compiled
+  [regression cases](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/RuleTests.lua>) cover lazy rebuilds, compiled
   scan contracts, and current notification matching. Standalone raw-pattern
   helpers retain their separate contract; potential changes remain in E3.
 

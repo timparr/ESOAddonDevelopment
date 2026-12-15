@@ -3,7 +3,7 @@
 Preserved from the former IC `Project\DevDocs\DeveloperSetup.md`; the rest of
 that guide was obsolete and was intentionally removed.
 
-The workspace configures Lua Language Server for Lua 5.1 and loads local ESO API definitions from the ignored `generated-eso-api/luals` directory. These generated files are editor-only and must not be added to either add-on manifest.
+The workspace configures Lua Language Server for Lua 5.1 and loads local ESO API definitions from the ignored `generated-eso-api/luals` directory in the MAS root (`C:\Git\ESOAddonDevelopment`). Each add-on's `.vscode/settings.json` points `Lua.workspace.library` at that folder. These generated files are editor-only and must never be added to an add-on manifest.
 
 The API definitions are generated with the community [ESO-LuaLS-Generator](https://github.com/Hydra9268/ESO-LuaLS-Generator) from [UESP ESO API exports](https://esoapi.uesp.net/current/index.html). For a new development machine:
 

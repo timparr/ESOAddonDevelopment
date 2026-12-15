@@ -309,13 +309,13 @@ AND NOT (any Exclude pattern OR any Exclude filter OR any Exclude marker)
 
 ## Feasibility notes
 
-- [Shared matching](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) currently combines
+- [Shared matching](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) currently combines
   Include names/markers with OR, then applies Exclude vetoes.
 - The former creator collection compared `GetItemCreatorName` with
   `GetUnitName("player")`; this is prior art for current-character checks, not
   verification of selected-alt/account ownership.
 - The removed legacy item list contained static names and an `anyCreator` helm exception.
-- [Miscellaneous](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>) is a virtual group with empty
+- [Miscellaneous](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>) is a virtual group with empty
   patterns, not an existing general item-filter implementation to duplicate.
 - Consult the [AutoCategory master specification](../FeatureSpecs/AutoCategoryIntegration.md)
   for integration invariants; its dated schema/dependency status is historical.

@@ -1,8 +1,8 @@
 @{
     SchemaVersion = 2
     Name = 'AutoNomNom'
-    CheckoutPath = 'C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\AutoNomNom_DEV'
-    ManifestFileName = 'AutoNomNom_DEV.txt'
+    CheckoutPath = 'C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\AutoNomNom'
+    ManifestFileName = 'AutoNomNom.txt'
     InitPath = 'AutoNomNom.lua'
     ManifestIdentity = @{
         Title = 'AutoNomNom'

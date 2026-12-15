@@ -38,19 +38,19 @@ Inspected baseline: DEV after the helm exception, not a frozen release candidate
 
 - CraftedItems.lua (removed in IC commit b82871ca; see IC git history): static list with
   boolean eligibility and the named creator exception.
-- [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>): `ProcessBags`,
+- [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>): `ProcessBags`,
   local transfer instructions and queued execution; source-slot identity is not
   revalidated against a group snapshot before every move.
-- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>): existing Deposit/Withdraw endpoints.
-- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>): normal runtime
+- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>): existing Deposit/Withdraw endpoints.
+- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>): normal runtime
   groups, marker-aware matching and the all-profile saved-data boundary.
-- [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>):
+- [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>):
   existing group-editing and inactive-group behavior.
 - Scanning.lua (removed in IC commit d18c7faa; see IC git history): reusable occupied-slot item
   shape and bag scanning for backpack, normal/subscriber banks and chests.
-- [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>): current bank-open handling is gated
+- [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>): current bank-open handling is gated
   by `autoMergeChests`; do not make transfer-panel access depend on that setting.
-- [PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/PanelLayout.lua>): existing keyboard
+- [PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/PanelLayout.lua>): existing keyboard
   storage scene/window identities; use bank and house bank for this feature.
 
 ### Resolved source findings, 2026-11-28
@@ -121,11 +121,11 @@ are the new responsibilities.
 Agreed during technical discussion, 2026-11-28:
 
 - Keep selection/routing entry points and shared movement helpers in
-  [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>).
+  [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>).
 - Rename `ProcessBags(sourceBags, targetBag)` to
   `QueueCraftedItemTransfers(sourceBags, targetBag)`. This is a naming refactor,
   not a change to its crafted eligibility or movement behavior. Update
-  [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>)'s `Deposit`/`Withdraw` calls and directly
+  [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>)'s `Deposit`/`Withdraw` calls and directly
   dependent tests; the `Deposit`/`Withdraw` transfer endpoints remain intact.
   Redirect the two existing binding callbacks to the shared panel opener instead.
 - Add `QueueGroupItemTransfers` accepting the stable rule key and profile
@@ -149,7 +149,7 @@ Agreed during technical discussion, 2026-11-28:
 
 Agreed during technical discussion, 2026-11-28: keep one shared normal-group
 candidate-selection helper in
-[BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>), alongside the queue
+[BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>), alongside the queue
 entry points. It consumes group/profile identity, direction and current storage
 context, reuses the existing matcher, and returns eligible source-stack candidates
 plus their total item quantity. Final helper name and exact return shape remain
@@ -230,7 +230,7 @@ exercise actual older-backup migration during UAT.
 
 ### Group-flag wiring
 
-Planned changes in [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>):
+Planned changes in [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>):
 
 - Extend `ValidateSavedRules` to require `transferEnabled` to be nil or boolean
   and restrict transfer participation to normal groups, not the special
@@ -249,7 +249,7 @@ Planned changes in [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Do
   verification rather than a separate transfer undo system.
 
 The left-list callback in
-[EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>) calls the
+[EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>) calls the
 setter, refreshes transfer-filtered rows/details and refreshes any visible
 Item Transfers panel. Exact panel-refresh ownership is still to be finalized.
 
@@ -383,7 +383,7 @@ in-game acceptance and release remain separate.
    Covers AC1/AC2/AC4/AC7/AC8.
 3. **Add selection/routing around existing transfers.** Depends on validated configuration
    from task 2. Implement the entry-point split above in
-   [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>), including the
+   [BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>), including the
    behavior-preserving `QueueCraftedItemTransfers` rename and its dependent
    callers/tests. `QueueGroupItemTransfers` resolves candidates from its group,
    profile, direction and storage inputs at action time, then passes instructions
@@ -405,7 +405,7 @@ in-game acceptance and release remain separate.
    - Include a fixed virtual **My Crafted Writ Items** row only in contexts
      supported by the crafted transfer endpoints, independently of enabled normal groups.
      Its Deposit/Withdraw callbacks
-     directly call [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>)'s existing `Deposit` and
+     directly call [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>)'s existing `Deposit` and
      `Withdraw` endpoints. Do not replace their transfer implementation,
      create a saved compatibility group or add creator-policy controls.
    - Compute this row's direction-specific counts using the existing
@@ -439,11 +439,11 @@ in-game acceptance and release remain separate.
      Its callback opens the panel without invoking transfer execution.
      Add a shared `OpenItemTransfers` access endpoint in the panel's owning Lua
      module (file/load order to be finalized). The strip and both existing
-     [Bindings.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Bindings.xml>) action callbacks call it:
+     [Bindings.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Bindings.xml>) action callbacks call it:
      `InventoryCompanion_Deposit_Crafted_Items` and
      `InventoryCompanion_Withdraw_Crafted_Items`. Preserve these action names
      and assigned keys; update the two Controls display strings in
-     [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>) to describe opening Item Transfers.
+     [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>) to describe opening Item Transfers.
      In supported storage, opening records remembered-open true and refreshes/
      raises the panel; repeated keys do not close it or transfer items.
      Outside supported storage, report unavailable access without opening the
@@ -475,7 +475,7 @@ in-game acceptance and release remain separate.
      name above aligned action tiles. Verify short/long names and tile labels
      at the chosen dimensions; the author may request refinement after trying it.
      Reuse the deposit/withdraw textures already used by
-     [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>)'s
+     [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>)'s
      Include/Exclude lists: `EsoUI/Art/Bank/bank_tabicon_deposit_up.dds` and
      `EsoUI/Art/Bank/bank_tabicon_withdraw_up.dds`. Show the appropriate icon
      alongside each button's action/count label and include it in sizing/alignment

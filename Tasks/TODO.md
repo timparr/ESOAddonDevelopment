@@ -13,8 +13,8 @@ with supporting plans and evidence in the
 [AutoCategory archive](<../AddOns/InventoryCompanion/Archived Plans/AutoCategory>). It is no longer a
 pending roadmap item.
 
-Unapproved designs are kept in [IC Proposals](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Tasks/Proposals>), including the
-[settings/editor UI mockup](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Tasks/Proposals/SettingsUIUXMockup.md>). They are discussion
+Unapproved designs are kept in [IC Proposals](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Tasks/Proposals>), including the
+[settings/editor UI mockup](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Tasks/Proposals/SettingsUIUXMockup.md>). They are discussion
 material, not approved implementation scope.
 
 ## Section A: 🛠️ In Progress & Immediate Tasks
@@ -181,7 +181,7 @@ They may be refined or discarded during future triage.
 
 - **IC033 (F16). Tracker Drift Verification (Idea):** Two linked options arising from the
   unexplained 25 November tracker mismatch (see the Scanning Refactor plan).
-  Start with [Find this file when Tim reports an F16 error](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Tasks/Find this file when Tim reports an F16 error.md>)
+  Start with [Find this file when Tim reports an F16 error](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Tasks/Find this file when Tim reports an F16 error.md>)
   when presented with `Tracker mismatch logged - see TODO F16` or a
   `trackerMismatch` event; it records repeat evidence, diagnostic limits and
   the next-recurrence procedure.

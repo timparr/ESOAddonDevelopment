@@ -1,9 +1,9 @@
 # Developer tools: Summary icon textures
 
 The Group icon picker uses ESO texture paths from
-[`Tracking\IconPickerCatalog.lua`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/IconPickerCatalog.lua>).
+[`Tracking\IconPickerCatalog.lua`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/IconPickerCatalog.lua>).
 Group and currency icons in the Summary Panel and the picker preview use
-[`Tracking\IconTextureBounds.lua`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/IconTextureBounds.lua>) to
+[`Tracking\IconTextureBounds.lua`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/IconTextureBounds.lua>) to
 remove transparent padding. Saved selections remain texture paths. This does
 not apply automatically to unrelated UI textures or bank/bag location icons.
 

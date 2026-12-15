@@ -28,20 +28,20 @@ settings-overlay-only assumptions do not override the spec.
 
 ## Current implementation and prior art
 
-- [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>) uses a fixed
+- [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>) uses a fixed
   `COLUMN_COUNT = 3`. `RefreshCurrencyPanel()` measures variable-width columns,
   anchors cells row-major, sizes the panel, and preserves its top-left anchor.
   `GetCurrencyPanelSettingsControls()` and `ResetCurrencyPanelPreferences()`
   provide the existing settings and reset path.
-- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) owns the profile
+- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) owns the profile
   preference inventory, preparation, selection, and copying.
   `CopyItemListProfile()` is also used to initialize a character profile.
-- [Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>) registers the settings controls
-  and LAM callbacks. [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) includes the
+- [Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>) registers the settings controls
+  and LAM callbacks. [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) includes the
   `InitCutsceneTicker()` scene-transition behavior.
-- [ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>) contains
+- [ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>) contains
   tracker-specific interaction positioning and restoration. Standalone-bar
-  behavior is in [ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ResourceProgressBars.lua>).
+  behavior is in [ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ResourceProgressBars.lua>).
   These are starting points, not a complete scene-lifecycle design.
 - The previous settings-overlay work was reviewed provisionally, but the newer
   scene visibility, placement, persistence, transition, and reset requirements
@@ -633,7 +633,7 @@ RefreshCurrencyPanel():
 #### Create one shared HUD layout controller
 
 Create `Tracking\PanelLayout.lua`, owning `InventoryCompanion.PanelLayout`.
-Add it to `InventoryCompanion_DEV.txt` after `Tracking\ItemDatabase.lua` and
+Add it to `InventoryCompanion.txt` after `Tracking\ItemDatabase.lua` and
 before editor/panel Lua callers. It defines methods at load time; it does not
 access controls or saved profiles until initialization. No XML change is needed.
 
@@ -1179,9 +1179,9 @@ design choices remain open.
 
 ### Saved data and profile copying
 
-- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>) sets schema 10 and calls
+- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>) sets schema 10 and calls
   `PrepareSavedVariables()` before either ZOS SavedVariables constructor.
-  [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) checks every stored
+  [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) checks every stored
   profile's version before conversion, builds candidate profiles, and publishes
   their selected fields only after validation and conversion complete. Its
   migration whitelist explicitly stops at schema 10, so a newer schema also
@@ -1244,12 +1244,12 @@ design choices remain open.
 
 ### Scene identity, visibility, and UI boundaries
 
-- [Utils.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Utils.lua>) identifies keyboard/gamepad inventory,
+- [Utils.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Utils.lua>) identifies keyboard/gamepad inventory,
   bank and store through interaction APIs and scene checks. The tracker helper's
   separate list covers keyboard inventory, bank, house bank, guild bank, store
   and fence controls; it has no gamepad entries. Visibility and positioning
   therefore do not share one authoritative scene mapping.
-- [EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelTabManager.lua>) uses
+- [EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelTabManager.lua>) uses
   three distinct editor scenes, copies window geometry when switching tabs, and
   separately calls the tracker adjustment/restore helper. The 100-ms ticker is
   another caller of that helper. A scene coordinator must account for both
@@ -1274,12 +1274,12 @@ design choices remain open.
 
 ### Currency grid and discovery
 
-- [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>) builds resource
+- [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>) builds resource
   entries per currency location plus two capacity entries. Its visible-grid
   pass combines character and bank locations by currency type before layout.
   The future slider maximum must count grouped available cells rather than raw
   location entries, without applying the visible-grid pass's filters.
-- [CurrencyHelper.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/CurrencyHelper.lua>) builds its currency
+- [CurrencyHelper.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/CurrencyHelper.lua>) builds its currency
   list in `InitializeCurrencyHelper()`, whose only runtime caller is startup.
   Capped-resource rediscovery rebuilds the progress-bar list separately.
   Tim confirmed initialization-only roster discovery is sufficient; the

@@ -41,11 +41,11 @@ quantity entry, settings, saved data, or other transfer directions are added.
 
 ## Current implementation and prior art
 
-- [`Core/ContextMenus.lua`](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/ContextMenus.lua>), `AddContextMenuItems`,
+- [`Core/ContextMenus.lua`](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/ContextMenus.lua>), `AddContextMenuItems`,
   currently adds partial-transfer choices for bank and guild-bank contexts.
   The choices already calculate 1 and N-1 and route ordinary transfers through
   `TransferContextItem`.
-- [`Banking/BankTransfers.lua`](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>),
+- [`Banking/BankTransfers.lua`](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>),
   `TransferContextItem`, chooses a backpack target and submits
   `RequestMoveItem`. Virtual-storage requests are capped at 200 and large
   withdrawals proceed sequentially without weakening the standard-bank guard

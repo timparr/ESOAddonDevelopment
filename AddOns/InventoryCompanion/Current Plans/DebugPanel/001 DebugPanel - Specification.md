@@ -525,13 +525,13 @@ must not be bumped again casually.
 
 ## Feasibility notes
 
-The checkpointed [Debug Key handler](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>) first advances
+The checkpointed [Debug Key handler](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>) first advances
 the TTC guide, otherwise runs diagnostics. The new panel replaces that routing,
-not the underlying tests. The existing [Debugging submenu](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>)
+not the underlying tests. The existing [Debugging submenu](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>)
 provides the controls to move.
 
-[DiagnosticLog.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/DiagnosticLog.lua>) already retains bounded
-reports/events. [Utils.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Utils.lua>) owns common message
+[DiagnosticLog.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/DiagnosticLog.lua>) already retains bounded
+reports/events. [Utils.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Utils.lua>) owns common message
 delivery and temporary capture; reuse those paths rather than adding competing
 loggers. Direct diagnostic chat/HUD output also needs explicit panel routing.
 

@@ -18,30 +18,6 @@ end
 function GetFeatureAcceptanceTests()
     local tests = {}
     local function Add(name, run) tests[#tests + 1] = { name = name, run = run } end
-    Add("Installation load check still detects duplicate copies without a mode bootstrap", function()
-        local messages, shown, registered = {}, 0, nil
-        local environment = setmetatable({
-            GAMEPAD_DIALOGS = { BASIC = 1 }, EVENT_PLAYER_ACTIVATED = 1,
-            ZO_Dialogs_RegisterCustomDialog = function() end,
-            ZO_Dialogs_ShowDialog = function() shown = shown + 1 end,
-            d = function(message) messages[#messages + 1] = message end,
-            EVENT_MANAGER = {
-                RegisterForEvent = function(_, _, _, callback) registered = callback end,
-                UnregisterForEvent = function() end,
-            },
-        }, { __index = function(_, key)
-            if key ~= "InventoryCompanion" then return _G[key] end
-        end })
-        local chunk = assert(loadstring(AcceptanceLoadCheckSource))
-        setfenv(chunk, environment)
-        chunk()
-        assert(#messages == 0 and registered == nil, "First installation must not warn")
-        environment.InventoryCompanion = {}
-        chunk()
-        assert(#messages == 1 and registered)
-        registered()
-        assert(shown == 1 and #messages == 2, "Second installation must show duplicate warning")
-    end)
     Add("Feature acceptance runs actual scenarios without touching live settings or diagnostics", function()
         Setup()
         local account, character, baseline, saved, logger =

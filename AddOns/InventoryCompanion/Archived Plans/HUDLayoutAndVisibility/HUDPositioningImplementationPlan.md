@@ -16,20 +16,20 @@ grid-column behavior into these controls.
 
 ## Current implementation and prior art
 
-- [Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>) owns the LAM tracker and bar
+- [Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>) owns the LAM tracker and bar
   controls, plus settings navigation. Its callbacks write preferences directly.
-- [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>) owns currency and
+- [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>) owns currency and
   capacity selection, ordering, notifications, location toggles, the custom
   resource list, and Reset Panel. Reset currently writes preferences directly.
-- [ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>) owns tracker
+- [ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>) owns tracker
   rendering and `trackerOffsetX/Y` position saves. The tracker settings are
   currently defined in Settings.lua.
-- [ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ResourceProgressBars.lua>) owns
+- [ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ResourceProgressBars.lua>) owns
   standalone bar rendering and `offsetX/offsetY` saves for each resource.
-- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>), [Bindings.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Bindings.xml>), and
-  [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) provide initialization, keybinding and
+- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>), [Bindings.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Bindings.xml>), and
+  [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) provide initialization, keybinding and
   slash-command registration patterns, plus cutscene/interaction refresh logic.
-- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) owns profile defaults,
+- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) owns profile defaults,
   preference copying, and profile validation. The DEV manifest controls load
   order; XML templates must load before their Lua consumers.
 
@@ -93,19 +93,19 @@ remain inert. Verify exact reset coverage against `preferenceDefaults`,
 
 Source inspection, not a dump of live saved data:
 
-- [PrepareSavedVariables](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua#L772>) validates
+- [PrepareSavedVariables](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua#L772>) validates
   profiles under `InventoryCompanion_SavedVariables.Default[account][profile]`.
   `$AccountWide` and character-ID profiles share this outer namespace.
-- [GetSettingsProfile](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua#L563>) selects the
+- [GetSettingsProfile](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua#L563>) selects the
   character profile when `character.useCharacterItemList` is true, otherwise
   the account-wide profile. It returns a profile, not a HUD-specific section.
-- [Profile preference fields/defaults](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua#L548>)
-  and [account defaults](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua#L209>) place HUD fields
+- [Profile preference fields/defaults](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua#L548>)
+  and [account defaults](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua#L209>) place HUD fields
   alongside tracking/editor data. The groups in the sketch below are conceptual;
   they are not existing container tables. Current schema version is 10.
-- [Currency preferences](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua#L79>) have nested
+- [Currency preferences](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua#L79>) have nested
   location tables, and currency/capacity preferences also hold notification
-  choices. [Bar settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ProgressBarResources.lua#L204>)
+  choices. [Bar settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ProgressBarResources.lua#L204>)
   resolve defaults from per-resource preference deviations.
 
 Legend: `*` identifies existing fields involved in the HUD work; `+` identifies

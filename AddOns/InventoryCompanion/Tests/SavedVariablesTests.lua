@@ -611,37 +611,6 @@ function GetSavedVariablesTests()
             end,
         },
         {
-            name = "DEV saved-global isolation preserves settings without touching the released global",
-            run = function()
-                local released = { Default = { account = {
-                    ["$AccountWide"] = { version = 11, trackedRules = {}, unrelated = "release" },
-                } } }
-                local saved = { Default = { account = {
-                    ["$AccountWide"] = { version = 14, trackedRules = {}, unrelated = "DEV",
-                        PanelSettings = { Tracker = { showEmptyTrackedItems = false,
-                            Layout_NoScene = { offsetX = 123, offsetY = 456 } },
-                            Currency = { currencyPreferences = {} } } },
-                } } }
-                InventoryCompanion_SavedVariables = released
-                local addon, calls = LoadAddon(saved, nil, true)
-                local originalRelease = addon.CopySavedValue(released)
-                assert(addon.SettingsName == "InventoryCompanion_SavedVariables_dev")
-                calls.initialize()
-                assert(InventoryCompanion_SavedVariables == released
-                    and addon.SavedValuesEqual(released, originalRelease),
-                    "DEV initialization and constructors must never migrate or replace released data")
-                local tracker = saved.Default.account["$AccountWide"].PanelSettings.Tracker
-                assert(tracker.showEmptyTrackedItems == false
-                    and tracker.Layout_NoScene.offsetX == 123 and tracker.Layout_NoScene.offsetY == 456,
-                    "Changing DEV's global name must preserve its existing profile settings")
-                assert(saved.Default.account["$AccountWide"].unrelated == "DEV")
-                local releasedAddon = LoadAddon(released, 11)
-                assert(releasedAddon.SettingsName == "InventoryCompanion_SavedVariables"
-                    and InventoryCompanion_SavedVariables_dev == saved,
-                    "The actual released reader must retain its original global without touching DEV's")
-            end,
-        },
-        {
             name = "Actual released schema 11 refuses schemas 14 and 15 in all profile locations without mutation",
             run = function()
               for _, newerVersion in ipairs({ 14, 15 }) do
@@ -1529,8 +1498,8 @@ function GetSavedVariablesTests()
             name = "Fresh logging defaults off and explicit enabled settings survive initialization",
             run = function()
                 local addon, calls = LoadAddon(nil)
-                assert(addon.Name == "InventoryCompanion_DEV"
-                    and addon.SettingsName == "InventoryCompanion_SavedVariables_dev")
+                assert(addon.Name == "InventoryCompanion"
+                    and addon.SettingsName == "InventoryCompanion_SavedVariables")
                 assert(addon.defaultsAccount.diagnosticLoggingEnabled == false)
                 calls.initialize()
                 assert(addon.accountWide.diagnosticLoggingEnabled == false)
@@ -1541,25 +1510,6 @@ function GetSavedVariablesTests()
                 calls.initialize()
                 assert(addon.accountWide.diagnosticLoggingEnabled == true,
                     "Changing a default must not disable an existing saved choice")
-            end,
-        },
-        {
-            name = "Actual packaging transform selects release settings without touching DEV data",
-            run = function()
-                local dev, devCalls = LoadAddon(nil)
-                devCalls.initialize()
-                local saved = InventoryCompanion_SavedVariables_dev
-                local before = dev.CopySavedValue(saved)
-                local addon, calls = LoadAddon(nil, nil, nil, true)
-                assert(addon.Name == "InventoryCompanion"
-                    and addon.SettingsName == "InventoryCompanion_SavedVariables")
-                calls.initialize()
-                assert(addon.accountWide.diagnosticLoggingEnabled == false
-                    and addon.defaultsAccount.diagnosticLoggingEnabled == false)
-                assert(SLASH_COMMANDS["/icactest"] ~= nil)
-                assert(InventoryCompanion_SavedVariables_dev == saved
-                    and addon.SavedValuesEqual(before, saved),
-                    "Packaged release constructors must not touch DEV settings")
             end,
         },
         {

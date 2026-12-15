@@ -16,7 +16,7 @@ require new Lua methods or refactoring.
 ```text
 ESO client starts
     load persisted SavedVariables into the addon's global table when present
-    load addon files in InventoryCompanion_DEV.txt manifest order
+    load addon files in InventoryCompanion.txt manifest order
 
 Core/Init.lua registers for EVENT_ADD_ON_LOADED
 after the addon's files have loaded:
@@ -346,8 +346,8 @@ a separate table, and publishes selected fields.
 
 ### Schema version locations
 
-The [manifest](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/InventoryCompanion_DEV.txt>) declares the SavedVariables
-global. [Core/Init.lua](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>) supplies its name and the
+The [manifest](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/InventoryCompanion.txt>) declares the SavedVariables
+global. [Core/Init.lua](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>) supplies its name and the
 current addon schema:
 
 ```text
@@ -385,7 +385,7 @@ version stops initialization before saved data is changed.
 ### Built-in names and saved-rule locations
 
 The maintained rule definitions are in
-[Core/Constants.lua](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>). For example:
+[Core/Constants.lua](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>). For example:
 
 ```lua
 this.preLoadedRulesets = {
@@ -394,7 +394,7 @@ this.preLoadedRulesets = {
 }
 ```
 
-First, [`ValidateBuiltInVirtualNameCollisions()`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>)
+First, [`ValidateBuiltInVirtualNameCollisions()`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>)
 checks that an ordinary built-in and a virtual group do not share a display
 name. This is a check between addon definitions; it does not inspect
 SavedVariables.
@@ -407,7 +407,7 @@ InventoryCompanion_SavedVariables.Default["<account>"]["$AccountWide"].trackedRu
 InventoryCompanion_SavedVariables.Default["<account>"]["<profile key>"].trackedRules
 ```
 
-[`FindBuiltInNameCollisions()`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) builds a
+[`FindBuiltInNameCollisions()`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) builds a
 name map from non-virtual built-ins. It then checks saved rule keys that are
 not already built-in keys, using the saved `displayName` (or the key if there
 is no display name):
@@ -471,9 +471,9 @@ previous login.
 
 ## Implementation references
 
-- [Manifest and file load order](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/InventoryCompanion_DEV.txt>)
-- [Initialize and OnAddOnLoaded](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>)
-- [PrepareSavedVariables and candidate publication](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>)
+- [Manifest and file load order](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/InventoryCompanion.txt>)
+- [Initialize and OnAddOnLoaded](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>)
+- [PrepareSavedVariables and candidate publication](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>)
 - [SavedVariables preparation regression tests](../Tests/SavedVariablesTests.lua)
 - [Collision-repair feature specification](<../Archived Plans/FeatureSpecs/AutoCategoryNameCollisionMigration.md>)
 - [Collision-repair implementation record](<../Archived Plans/AutoCategory/BuiltInNameCollisionRepairImplementationPlan.md>)

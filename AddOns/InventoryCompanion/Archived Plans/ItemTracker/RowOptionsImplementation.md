@@ -19,7 +19,7 @@ locations and Chat/HUD delivery now, not as a later destination extension.
 
 ### Representation and legacy compatibility
 
-In [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>), add optional
+In [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>), add optional
 boolean display flags `showBackpack`, `showBank`, `notifyChat`, and `notifyHud`.
 Keep `group` for grouping, plus legacy `show`, `bank`, and `notify` values.
 New editor actions write only the selected new flag or `group`.
@@ -73,7 +73,7 @@ covering native row interaction, counts/delivery, and reload/settings preservati
 
 ### Tracker counts
 
-In [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>):
+In [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>):
 
 - Honor both location flags for grouped headers/members, flat lists, individual
   items, and the per-item policies folded into Miscellaneous.
@@ -96,25 +96,25 @@ In [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Docum
 ### Pickup notifications
 
 `HandleTrackedItemInventoryUpdate()` in
-[Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) unions Chat/HUD
+[Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) unions Chat/HUD
 requests from individual settings and all visible matching rules, then emits
 at most one notification per gain with only selected message arguments.
 Retain the existing positive-gain detection and backpack/craft-bag event scope.
 Hidden rules and Include/Exclude vetoes do not contribute destinations.
 
-In [Core/Utils.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Utils.lua>), the item notification call opts
+In [Core/Utils.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Utils.lua>), the item notification call opts
 into destination-restricted duplicate/burst handling. Do not generate a HUD
 "check chat" prompt for Chat-only delivery or redirect HUD-only bursts to chat.
 Other warning callers, including currency/capacity messages, keep their existing
 limiter behavior.
 
 `HasTrackedItemNotifications()` participates in the slot-listener condition in
-[Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>), so hiding the HUD does not disable
+[Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>), so hiding the HUD does not disable
 requested pickup delivery. Editor mutations update listener registration.
 
 ## 3. Render aligned row controls and compact boxes
 
-In [Tracking/EditPanelItemsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.xml>):
+In [Tracking/EditPanelItemsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.xml>):
 
 - Preserve the 810-pixel row width; use a 52-pixel two-line row and 54-pixel
   spacing. Show/Notify are native buttons with title and detail labels.
@@ -134,7 +134,7 @@ In [Tracking/EditPanelItemsTab.xml](<../../../../../../Users/timpa/OneDrive/Docu
   its column width must be consistent across rows, regardless of individual
   group participation; no functional-looking placeholder is shipped now.
 
-In [Tracking/EditPanelItemsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.lua>):
+In [Tracking/EditPanelItemsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.lua>):
 
 - `ConfigureRowStateStyles()` renders Backpack / Bank / Both / None under Show,
   with ", grouped" when enabled and displayed. Notify detail is Chat / HUD /
@@ -172,7 +172,7 @@ In [Tracking/EditPanelItemsTab.lua](<../../../../../../Users/timpa/OneDrive/Docu
 
 Extend existing suites rather than changing live inventory or saved variables:
 
-- [Core/RuleTests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/RuleTests.lua>): legacy inheritance, explicit
+- [Core/RuleTests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/RuleTests.lua>): legacy inheritance, explicit
   independent flags, sparse pruning, malformed saved/import values, destination
   union, hidden/excluded rules, and no-output behavior.
 - [Project/Tests/RulePersistenceTests.lua](../../Tests/RulePersistenceTests.lua):
@@ -208,7 +208,7 @@ real user preferences when exercising its synthetic scenarios.
 6. Reload retains flags but not an open popup; existing profile data and
    saved expansion choices survive.
 
-Update [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/UserManual.bbcode>) and the authoritative
+Update [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>) and the authoritative
 working changelog from actual changes. These records are retained in the ItemTracker archive;
 the acceptance checklist above records the verified scope. Follow the
 [release checklist](../../../../Processes/Release.md) before staging;

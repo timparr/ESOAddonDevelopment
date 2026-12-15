@@ -1,8 +1,8 @@
 @{
     SchemaVersion = 2
     Name = 'InventoryCompanion'
-    CheckoutPath = 'C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\InventoryCompanion_DEV'
-    ManifestFileName = 'InventoryCompanion_DEV.txt'
+    CheckoutPath = 'C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\InventoryCompanion'
+    ManifestFileName = 'InventoryCompanion.txt'
     InitPath = 'Core\Init.lua'
     ManifestIdentity = @{
         Title = 'InventoryCompanion'

@@ -57,7 +57,7 @@ silently weaken the spec or take over AutoCategory behavior.
 Method references use `FileName.MethodName` to identify their source file,
 not to prescribe Lua namespaces. Proposed methods name their intended file.
 
-Extend [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>), using
+Extend [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>), using
 stable rule keys and the existing `useCharacterItemList` selection:
 the example's `trackedRules` is `character.trackedRules` when that flag is true,
 otherwise `accountWide.trackedRules`. Profile-level integration state uses the
@@ -466,7 +466,7 @@ unsupported bounds; do not create an alternate pre-implementation spike.
 ### Required synchronization
 
 Trace every `ItemDatabase.InvalidateRuleCache` caller in
-[ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>): pattern/property updates,
+[ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>): pattern/property updates,
 create/delete/Reset, profile copy/switch, participation/placements/heading visibility/enablement.
 
 - Pattern-only changes need native classification cache invalidation/refresh,
@@ -503,15 +503,15 @@ and unchanged integration lifecycle when tracker visibility/Show/Notify changes.
 
 ## 4. Add settings and editor after the adapter works
 
-- [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>): opt-in/status tied to IC
+- [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>): opt-in/status tied to IC
   profile selection and first-enable preset chooser, no new Notify controls or
   inactive preview.
-- [EditPanelItemsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.lua>) /
-  [XML](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.xml>): ordinary-group AutoCategory
+- [EditPanelItemsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.lua>) /
+  [XML](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.xml>): ordinary-group AutoCategory
   toggle after Notify, aligned active width/zero inactive width; preserve existing
   Show/Notify popups, name readability, selection and recycled-row/profile checks.
-- [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>) /
-  [XML](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.xml>): toolbar view toggle,
+- [EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>) /
+  [XML](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.xml>): toolbar view toggle,
   eight-choice selector (Master (all contexts) first, then the seven contexts)
   and native ordered rows.
   Normal `EditPanelGroupsTab.GetSortedGroupNames` unchanged; AutoCategory uses master/resolved order,
@@ -563,7 +563,7 @@ and unchanged integration lifecycle when tracker visibility/Show/Notify changes.
   to occurrence visibility and context edits to heading visibility overrides.
   Refresh derived Master labels after context edits; omit rows with no visible
   contexts and reveal their original scope/hidden contexts under Show-all.
-- Follow [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>)
+- Follow [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>)
   `CurrencyPanel.GetCurrencyPanelSettingsControls` /
   `CurrencyPanel.CreateResourceSettingsList` /
   `CurrencyPanel.CreateResourceSettingsRow`: 28-by-26 `ZO_DefaultButton` arrows,
@@ -648,7 +648,7 @@ results in [SpikeResults.md](SpikeResults.md).
   [ESO-Game-Textures.md](../../Resources/Reference/ESO-Game-Textures.md), and documentation links.
   Record version, supported contracts, precise context/platform limits, workload/
   timings and dated offline/ESO results in the spike/results record.
-- Update [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/UserManual.bbcode>): participation,
+- Update [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>): participation,
   Master/context inheritance, ranks/cleanup, view/arrows/heading hide/unhide
   and Show-all controls, overlap examples, owned settings moves overwritten,
   collapse residue, uninstall `(!)` rows, active-profile scope, compatibility,

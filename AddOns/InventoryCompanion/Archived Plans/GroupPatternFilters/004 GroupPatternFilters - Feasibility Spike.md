@@ -161,7 +161,7 @@ than performing a separate in-game API check.
 ## Evidence and findings (2026-11-29)
 
 - **S1 - creator identity:** [IC's existing crafted
-  transfers](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>) compare slot creator names
+  transfers](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>) compare slot creator names
   with the current character name. [FCOItemSaver's roster
   helper](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/FCOItemSaver/src/FCOIS_Functions.lua>) obtains a name and
   character ID from `GetCharacterInfo`, and formats the name with `SI_UNIT_NAME`.
@@ -227,17 +227,17 @@ than performing a separate in-game API check.
   This supports a locale-independent approach without depending on the library.
   Address ID equivalences, level and quantity in the plan and test IC's matching
   during implementation; do not copy the library's implementation.
-- **S4 - storage:** [GetItemTransferContext](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>)
+- **S4 - storage:** [GetItemTransferContext](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>)
   identifies an open personal/subscriber bank or the specific open house chest
   for transfers; it excludes guild banks. This transfer-specific scope does not
   prove the full set of available contexts for the new filters. The core
-  [event registry](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) filters slot updates to backpack,
+  [event registry](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) filters slot updates to backpack,
   Craft Bag and personal/subscriber bank, and its bank-open listener is
   conditional on auto-merge. The transfer panel separately registers bank-close
   and unfiltered slot events. A readiness implementation must account for these
   differences; event delivery and exact availability remain unverified in game.
-  [GetTrackerBagIdList](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) includes both bank
-  bags even when the bank is closed. [QueueTrackerSlotUpdate](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>)
+  [GetTrackerBagIdList](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) includes both bank
+  bags even when the bank is closed. [QueueTrackerSlotUpdate](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>)
   updates the changed slot in the tracker index; it does not by itself
   re-evaluate a different slot containing a dependent master writ. A readiness
   design needs explicit cross-item invalidation. The Item Transfers panel has

@@ -23,7 +23,7 @@ Preserve normal multi-group expansion when the resulting panel fits.
 
 ## B. Current Behavior and Relevant Code
 
-- [Tracker rendering and interaction](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>):
+- [Tracker rendering and interaction](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>):
   group clicks save `isExpanded` through `SetRuleFlag`, then refresh the panel.
   `BuildDisplayList` chooses flat or grouped presentation and folds single-member
   and ungrouped entries into Miscellaneous.
@@ -31,14 +31,14 @@ Preserve normal multi-group expansion when the resulting panel fits.
   row heights. Wrapped names can make rows taller than the usual 22 UI units.
 - `ApplyBoundedPosition` moves the finished panel upward to avoid the screen
   bottom, but cannot make an oversized panel fit.
-- [Tracker XML](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.xml>): the panel and container
+- [Tracker XML](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.xml>): the panel and container
   use `resizeToFitDescendents`; there is currently no scroll viewport.
-- [Account defaults](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>) and
-  [LAM settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>) own tracker preferences.
-- [Rule mutations](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) provide delta-only
+- [Account defaults](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>) and
+  [LAM settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>) own tracker preferences.
+- [Rule mutations](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) provide delta-only
   persistence and cache invalidation. `GetActiveTrackedRules` returns view copies;
   changing those copies does not persist expansion state.
-- [Initialization](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>) loads saved variables before creating
+- [Initialization](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>) loads saved variables before creating
   the tracker. Validate the new preference at this boundary.
 
 ## C. UX Contract
@@ -198,7 +198,7 @@ current working policy.
       switching/import, `/reloadui`, and hide/show of the panel.
 - [ ] Confirm residual overflow matches the agreed policy, or verify scrolling
       separately if a strict cap was selected.
-- [ ] Update [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/UserManual.bbcode>) with the setting, automatic
+- [ ] Update [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>) with the setting, automatic
       collapse persistence, and any overflow limitation. Update the A1 entry and
       completion record only after implementation and recorded verification.
 
@@ -246,8 +246,8 @@ from final verification.
 
 - Keep the title and edit button fixed outside the scrolling item area.
 - Reuse ESO's `ZO_ScrollContainer` pattern already used in
-  [the item editor](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.xml>) and
-  [the group editor](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.xml>).
+  [the item editor](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.xml>) and
+  [the group editor](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.xml>).
 - Replace unrestricted panel auto-height with natural sizing capped at the
   configured maximum in Scroll mode. Keep shorter panels compact.
 - Support scrollbar dragging and mouse-wheel scrolling without breaking group

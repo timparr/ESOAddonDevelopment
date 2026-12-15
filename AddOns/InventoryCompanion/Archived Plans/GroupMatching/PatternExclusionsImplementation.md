@@ -23,7 +23,7 @@ the process stage where they belong.
 ### Current behavior
 
 Built-in group defaults are string arrays in
-[Core/Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>). Saved user changes use the
+[Core/Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>). Saved user changes use the
 existing `patterns`, `addedPatterns`, and `removedPatterns` fields. The
 `UpdateRulePatterns()` path reconciles whole strings against the built-in
 defaults; saved-rule validation, reset, and profile-copy logic also expect
@@ -61,7 +61,7 @@ reserves the marker and does not allow it to be entered as literal pattern text.
 - **Custom-group example:** the suffixed string is an ordinary entry in
   `addedPatterns`. Removing it uses the existing list update path.
 - **Existing methods that remain unchanged:** in
-  [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>),
+  [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>),
   `ValidateSavedRules()`, `PrepareSavedVariables()`, `GetPatternList()`,
   `ReconcilePatterns()`, `NormalizeRule()`, `PruneRule()`,
   `UpdateRulePatterns()`, `HasResettableRuleOverrides()`, `ResetRule()`, and
@@ -86,10 +86,10 @@ reserves the marker and does not allow it to be entered as literal pattern text.
 
 ### Parse and compile
 
-Change [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>):
+Change [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>):
 
 - Add `RULE_PATTERN_EXCLUSION_SUFFIX` to
-  [Core/Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>) and use that one shared
+  [Core/Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>) and use that one shared
   value in the runtime parser and group editor.
 - Add local `SplitStoredPatterns(patterns)`. It returns include and exclude
   text arrays, removing exactly the trailing
@@ -109,7 +109,7 @@ Change [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Docum
 
 ### Match consistently
 
-In [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>):
+In [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>):
 
 - Modify `ItemMatchesRuntimeRule(itemLink, rule)`: return true only if at least
   one compiled include matches and no compiled exclusion matches, by calling
@@ -134,7 +134,7 @@ In [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents
   membership. Do not remove the item from the scan snapshot, suppress other
   matching groups, or change individual tracking.
 
-In [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>), do
+In [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>), do
 not modify `RuleSignature(rule)`: it already includes the full stored strings,
 so changing the suffix changes the signature.
 
@@ -158,7 +158,7 @@ so changing the suffix changes the signature.
 
 ## 3. Present and edit the kind in the group editor
 
-Change [Tracking/EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>):
+Change [Tracking/EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>):
 
 - Add local `DecodePatternRows(patterns)` to convert encoded strings into
   editor-only `{ pattern, isExclusion }` row records. Preserve each kind's
@@ -192,7 +192,7 @@ Change [Tracking/EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive
 - Preserve current HUD refresh, group-editor refresh, and Reset-button
   behavior for edit, add, delete, and toggle.
 
-Change [Tracking/EditPanelGroupsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.xml>):
+Change [Tracking/EditPanelGroupsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.xml>):
 
 - Modify `InventoryCompanion_PatternEditRow_Template` to show a green/red
   IN/OUT status icon before the pattern field, a compact swap-icon button
@@ -247,7 +247,7 @@ Change [Tracking/EditPanelGroupsTab.xml](<../../../../../../Users/timpa/OneDrive
 
 ## 4. Documentation and completion checks
 
-- Update [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/UserManual.bbcode>) with the visible
+- Update [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>) with the visible
   Include/Exclude behavior, group-local veto semantics, and a Treasure Maps /
   Cyrodiil example. Do not document the internal suffix as user syntax.
 - At implementation start, update the authoritative working changelog from

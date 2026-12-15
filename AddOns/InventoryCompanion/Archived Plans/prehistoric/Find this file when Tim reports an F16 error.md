@@ -178,9 +178,9 @@ The prior in-memory index cannot be recovered after logout/reload.
 
 ## What the current canary captures
 
-See [tracker implementation](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>),
-[event handlers](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) and
-[diagnostic persistence](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/DiagnosticLog.lua>).
+See [tracker implementation](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>),
+[event handlers](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) and
+[diagnostic persistence](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/DiagnosticLog.lua>).
 
 - Logging-enabled-only, transient ring of 1024 trace entries.
 - Slot event receipt before item-notification handling; event reason, delta,

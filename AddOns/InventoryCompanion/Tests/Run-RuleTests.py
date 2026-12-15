@@ -13,7 +13,7 @@ from lupa.lua51 import LuaRuntime
 tests_root = Path(__file__).resolve().parent
 mas_root = tests_root.parents[2]
 parser = argparse.ArgumentParser()
-parser.add_argument("--addon-root", type=Path, help="InventoryCompanion DEV checkout (defaults to the MAS addon profile).")
+parser.add_argument("--addon-root", type=Path, help="InventoryCompanion checkout (defaults to the MAS addon profile).")
 parser.add_argument("--item-editor-only", action="store_true", help="Run only item-editor regression tests.")
 parser.add_argument("--test-filter", help="Run tests whose names match this regular expression.")
 args = parser.parse_args()
@@ -30,14 +30,14 @@ if args.addon_root is None:
             ["pwsh", "-NoProfile", "-Command", command], cwd=mas_root, text=True
         ).strip()
     except (OSError, subprocess.CalledProcessError) as error:
-        raise SystemExit(f"Could not resolve InventoryCompanion DEV checkout from the MAS profile: {error}") from error
+        raise SystemExit(f"Could not resolve InventoryCompanion checkout from the MAS profile: {error}") from error
     root = Path(configured_root)
 else:
     root = args.addon_root.expanduser()
 root = root.resolve()
-manifest_path = root / "InventoryCompanion_DEV.txt"
+manifest_path = root / "InventoryCompanion.txt"
 if not root.is_dir() or not manifest_path.is_file():
-    raise SystemExit(f"InventoryCompanion DEV checkout or manifest was not found: {root}")
+    raise SystemExit(f"InventoryCompanion checkout or manifest was not found: {root}")
 
 
 def source_path(relative: str) -> Path:
@@ -263,7 +263,7 @@ for xml_name, window_name in (
     assert window.find("Button[@name='$(parent)BtnAutoCategory']") is not None, f"{window_name} needs the AutoCategory tab button"
     undo = window.find("Button[@name='$(parent)BtnUndo']")
     assert undo is not None and undo.get("text") == "Undo changes", f"{window_name} needs the exact Undo changes action"
-manifest = (root / "InventoryCompanion_DEV.txt").read_text(encoding="utf-8-sig")
+manifest = (root / "InventoryCompanion.txt").read_text(encoding="utf-8-sig")
 icon_picker_xml = ET.parse(root / "Tracking" / "IconPicker.xml")
 icon_picker_window = icon_picker_xml.find(
     ".//TopLevelControl[@name='InventoryCompanion_IconPickerWindow']/Controls"
@@ -384,7 +384,7 @@ release_identity_command = (
 release_name, release_settings_name = subprocess.check_output(
     ['pwsh', '-NoProfile', '-Command', release_identity_command], cwd=root, text=True
 ).splitlines()
-# The offline test runtime models the release identity without modifying the current DEV checkout.
+# The offline test runtime applies the profile release identity without modifying the checkout.
 packaged_release_init = (root / 'Core\\Init.lua').read_text(encoding='utf-8-sig')
 for key, value in (('Name', release_name), ('SettingsName', release_settings_name)):
     assignment = re.compile(rf'(?m)^    {key} = "[^"]+",\r?$')
@@ -632,7 +632,7 @@ for relative in (
         """)
     tracker_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
 item_editor_lua = LuaRuntime(unpack_returned_tuples=True)
-item_editor_lua.execute('InventoryCompanion = { SettingsVersion = 16, Name = "InventoryCompanion_DEV", SettingsName = "InventoryCompanion_ItemEditorTests", StartTrackerMarkerPolling = function() end }')
+item_editor_lua.execute('InventoryCompanion = { SettingsVersion = 16, Name = "InventoryCompanion", SettingsName = "InventoryCompanion_ItemEditorTests", StartTrackerMarkerPolling = function() end }')
 for relative in (
     "Core\\Constants.lua",
     "Core\\FCOItemSaver.lua",
@@ -750,7 +750,6 @@ function zo_removeCallLater() end
 BAG_BACKPACK, BAG_BANK, BAG_SUBSCRIBER_BANK, BAG_VIRTUAL = 1, 2, 3, 4
 """)
 acceptance_lua.globals().AcceptanceInGameTestSource = (root / "Core\\Tests.lua").read_text(encoding="utf-8-sig")
-acceptance_lua.globals().AcceptanceLoadCheckSource = (root / "Core\\LoadCheck.lua").read_text(encoding="utf-8-sig")
 for relative in (
     "Core\\Init.lua", "Core\\Constants.lua", "Core\\DiagnosticLog.lua",
     "Core\\InventoryScanner.lua", "Core\\FCOItemSaver.lua", "Core\\TamrielTradeCentre.lua", "Core\\AcceptanceTests.lua",

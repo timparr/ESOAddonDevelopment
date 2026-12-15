@@ -150,7 +150,7 @@ Context names: `backpack`, `bank`, `subscriber-bank`, `guild-bank`, `house-bank`
 
 **Post-test housekeeping:** the temporary Debug override is removed from the
 workspace after Test 7/7; offline checks verify the spike preserves the normal
-handler from [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>), which calls
+handler from [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>), which calls
 `this.RunTests("verbose copy")`. ESO must reload to pick up that change; normal
 Debug dispatch is not yet reverified in game. Stale profile report advice was
 replaced by explicit commands. The manifest-loaded probe/slash commands and

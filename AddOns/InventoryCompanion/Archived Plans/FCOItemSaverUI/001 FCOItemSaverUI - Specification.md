@@ -181,9 +181,9 @@ These are draft criteria; open questions may require additional criteria.
 
 ## Feasibility notes
 
-The [FCO framework](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/FCOItemSaver.lua>) and
-[group database](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) support marker
-conditions; the [group editor](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>)
+The [FCO framework](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/FCOItemSaver.lua>) and
+[group database](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) support marker
+conditions; the [group editor](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>)
 now edits markers alongside patterns. Marker names, icons and dropdown rendering
 were corrected and accepted in game. See the
 [implementation record](<002 FCOItemSaverUI - Implementation Plan.md>).

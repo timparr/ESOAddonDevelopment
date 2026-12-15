@@ -37,7 +37,7 @@ if args.addon_root is None:
 else:
     root = args.addon_root.expanduser()
 root = root.resolve()
-if not root.is_dir() or not (root / "InventoryCompanion_DEV.txt").is_file():
+if not root.is_dir() or not (root / "InventoryCompanion.txt").is_file():
     raise SystemExit(f"InventoryCompanion DEV checkout or manifest was not found: {root}")
 external = (args.autocategory if args.autocategory is not None else root.parent / "AutoCategory").resolve()
 manifest = external / "AutoCategory.addon"

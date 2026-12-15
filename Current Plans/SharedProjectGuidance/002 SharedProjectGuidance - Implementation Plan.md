@@ -74,7 +74,7 @@ its execution: "I approve everything / execute the plan".
 ### Task 5: NOM DEV/release split (Tim's workspace pattern)
 
 - The workspace holds only `_DEV` installations. Created `AutoNomNom_DEV` from
-  the changed NOM: manifest `AutoNomNom_DEV.txt`, title `AutoNomNom [DEV]`,
+  the changed NOM: manifest `AutoNomNom.txt`, title `AutoNomNom [DEV]`,
   SavedVariables `AutoNomNom_SavedVariables_dev AutoNomNom_Diagnostics`, and
   literal `Name = "AutoNomNom_DEV",` / `SettingsName =
   "AutoNomNom_SavedVariables_dev",` lines in `AutoNomNom.lua`.
@@ -88,7 +88,7 @@ its execution: "I approve everything / execute the plan".
 ### Task 6: LibTimsUtilities DEV folder
 
 - LIB had no manifest or code, only docs and an empty git repository. Copied
-  it to `AddOns\LibTimsUtilities_DEV` (954 files, all hashes match, same git
+  it to `AddOns\LibTimsUtilities` (954 files, all hashes match, same git
   status), moved the workspace root to it, and removed the old
   `LibTimsUtilities` folder. The release folder will be created by the first
   release.

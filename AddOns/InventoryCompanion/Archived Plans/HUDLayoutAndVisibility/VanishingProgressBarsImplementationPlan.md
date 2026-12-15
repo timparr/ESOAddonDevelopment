@@ -15,16 +15,16 @@ created by D10.1 in Manage HUD; it does not add a second settings surface.
 
 ## Current implementation and prior art
 
-- [ProgressBarResources.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ProgressBarResources.lua>) owns
+- [ProgressBarResources.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ProgressBarResources.lua>) owns
   resource discovery, profile preferences, defaults, and setting accessors.
-- [ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ResourceProgressBars.lua>) owns
+- [ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ResourceProgressBars.lua>) owns
   bar creation, rendering, position saves, and cutscene visibility. Its current
   `UpdateProgressBar` hides only for missing values, disabled bars, or cutscenes.
-- [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) registers currency/capacity/inventory
+- [Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) registers currency/capacity/inventory
   listeners according to enabled resources and refreshes bars through existing
   debounced handlers. Below-threshold bars must remain monitored.
-- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) validates every
-  profile and copies resource preference tables. [Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>)
+- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) validates every
+  profile and copies resource preference tables. [Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>)
   currently owns the LAM controls that D10.1 moves into Manage HUD.
 - The [D10.1 plan](HUDPositioningImplementationPlan.md) owns persisted snapshots,
   editor controls, position handling, and Done/Cancel/reset behavior.

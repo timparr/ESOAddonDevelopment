@@ -208,12 +208,12 @@ remains intact and reconciliation retries when the active profile changes.
 
 ## Code paths
 
-- [AutoCategoryIntegration.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/AutoCategoryIntegration.lua>): builds
+- [AutoCategoryIntegration.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/AutoCategoryIntegration.lua>): builds
   definitions, pauses on active-profile mismatches without changing saved
   assignments or order, and projects saved order when profiles align.
-- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>): selects the active IC
+- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>): selects the active IC
   profile and builds runtime rules.
-- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>): schema version and `/iclistbackup` command.
+- [Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>): schema version and `/iclistbackup` command.
 
 ## Assignment preservation and diagnostics
 

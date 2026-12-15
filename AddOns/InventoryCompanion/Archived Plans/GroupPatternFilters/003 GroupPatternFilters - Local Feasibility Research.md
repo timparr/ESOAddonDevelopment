@@ -30,8 +30,8 @@ matching works.
 | Filter | Result | Evidence and remaining work |
 |---|---|---|
 | Items: Marked as junk | **API evidenced** | `IsItemJunk(bagId, slotIndex)` is used by [FCOItemSaver](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/FCOItemSaver/FCOIS_API.lua>) and [PersonalAssistant](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/PersonalAssistant/PersonalAssistantJunk/PAJunk/PAJunkCustom.lua>). Verify eligible bags, missing slot handling and refresh on mark/unmark. |
-| Items: Stolen | **API evidenced** | `IsItemStolen(bagId, slotIndex)` is used by [AutoCategory](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/AutoCategory/AutoCategory_RuleFunc.lua>) (`IsStolen`, around 693) and [IC transfers](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>) (around 866). IC intentionally prevents depositing stolen items; a matching group must not change that safeguard. Verify laundering and refresh behavior. |
-| Crafting: Created by me | **Existing implementation** | [IC crafted collection](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>) compares `GetItemCreatorName(bagId, slotIndex)` with `GetUnitName("player")`, around 1127-1148. [Lazy Writ Creator](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/DolgubonsLazyWritCreator/CraftMultiplier.lua>) does likewise, around 247-256. Creator visibility/format in each consumer still needs validation. |
+| Items: Stolen | **API evidenced** | `IsItemStolen(bagId, slotIndex)` is used by [AutoCategory](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/AutoCategory/AutoCategory_RuleFunc.lua>) (`IsStolen`, around 693) and [IC transfers](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>) (around 866). IC intentionally prevents depositing stolen items; a matching group must not change that safeguard. Verify laundering and refresh behavior. |
+| Crafting: Created by me | **Existing implementation** | [IC crafted collection](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>) compares `GetItemCreatorName(bagId, slotIndex)` with `GetUnitName("player")`, around 1127-1148. [Lazy Writ Creator](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/DolgubonsLazyWritCreator/CraftMultiplier.lua>) does likewise, around 247-256. Creator visibility/format in each consumer still needs validation. |
 | Crafting: Created by selected character | **Plausible; identity unresolved** | `GetCharacterInfo(i)` provides a name and character ID in [FCOItemSaver](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/FCOItemSaver/src/FCOIS_Functions.lua>), around 3849-3870. A stable ID can identify the selection, while `GetItemCreatorName` supplies a name for comparison. That does not prove a stable creator ID is present on the item, nor how old items behave after rename/deletion or name reuse. Verify roster availability, formatting and live examples before claiming identity equivalence. |
 | Crafting: Created by my account | **Plausible; ownership unresolved** | The same FCO roster gives current account character names and IDs; creator metadata shown above gives a name. Comparing to the roster is a candidate approach, not proven ownership: account/server scope, deleted or renamed characters, name collisions/reuse and item metadata behavior need investigation and an agreed meaning for unknowns. Do not silently include unprovable matches. |
 | Crafting: Daily Writ Items | **Partial catalog; full coverage unverified** | Tim chose the regular three-day cycle, all crafting levels and creator independence. [Lazy Writ Creator's smart-multiplier table](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/DolgubonsLazyWritCreator/CraftMultiplier.lua>) identifies equipment and glyphs by item ID; its level tables and crafting loop use those IDs across levels. The table contains 29 entries across blacksmithing, clothing, woodworking, jewelry and enchanting, but none for alchemy or provisioning; those crafts need separate investigation. Its backpack-counting and crafting code additionally filters creator, quality and level for its own purpose; those restrictions are not automatically requirements for IC's check. Verify exact catalog and integration. |
@@ -82,9 +82,9 @@ indicator; it may have unrelated causes.
   treasure and binding type can be checked from links in installed prior art.
   Craft Bag, bank, house-chest and AutoCategory's supplied context must be checked
   individually rather than assuming equal API support.
-- [IC's shared matcher](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) receives bag and
+- [IC's shared matcher](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) receives bag and
   slot, and AutoCategory's `MatchesRule` forwards its checking context in
-  [AutoCategoryIntegration.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/AutoCategoryIntegration.lua>)
+  [AutoCategoryIntegration.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/AutoCategoryIntegration.lua>)
   around 1107-1120. `GetActiveTrackedRules` and `BuildMasterItemList` both
   explicitly project rule fields (around 1849-1875 and 2669-2681 respectively):
   conditions omitted from either projection will disappear for that consumer.
@@ -92,12 +92,12 @@ indicator; it may have unrelated causes.
   is evaluated per slot. Check same-ID items with different creators, binding,
   junk or stolen states throughout incremental caches and rendered counts; do not
   assume an item ID alone determines filter facts.
-- [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) handles single-slot inventory
+- [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) handles single-slot inventory
   updates and forwards `stackCountChange`, around 89-103. The source does not
   establish that every junk mark, laundering or binding change emits a sufficient
   event or that every downstream cache updates correctly at unchanged quantity.
   Investigate and test these cases without assuming event delivery.
-- [TransferRuleMembership](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>) snapshots
+- [TransferRuleMembership](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>) snapshots
   rule conditions and compares them during a queue. New filter configuration and
   mutable per-item eligibility must be handled without relaxing the existing
   source/context and stolen-item checks.

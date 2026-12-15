@@ -15,7 +15,7 @@ This is the common contract between MAS and each addon it develops. MAS starts e
 
 The target is one installed folder per addon: the release-named folder in ESO's `live\AddOns`, which is also the addon's Git checkout. Use the release manifest and runtime literals in that checkout; there is no second development installation, no paired SavedVariables identity, and no packaging name substitution. The profile's `CheckoutPath` points to the repository, not to an old non-repository release copy.
 
-Until Tim performs the physical folder switch, the InventoryCompanion and AutoNomNom profiles still point to their existing `_DEV` checkout folders. This is a transition only. Freeze requires the checkout folder leaf to equal `Name` and `ManifestFileName` to equal `<Name>.txt`, so those checkouts cannot be frozen until the folder and manifest are switched to release names.
+Freeze requires the checkout folder leaf to equal `Name` and `ManifestFileName` to equal `<Name>.txt`.
 
 Workspaces live in `C:\Git` and include MAS plus the add-on checkout. Add LibTimsUtilities to a workspace once the addon depends on it. `InventoryCompanion-Libraries.code-workspace` contains the checkouts needed for cross-addon work. Every workspace must include MAS so shared rules and tools apply.
 
@@ -54,4 +54,4 @@ When `OfflineTestEntryPoint` is set, MAS runs it against `CheckoutPath`. It must
 
 ## Current profile coverage
 
-InventoryCompanion has packaging and ESOUI publishing configured, plus its offline rule-test entry point. AutoNomNom currently has packaging disabled because it is not configured and publishing disabled because no ESOUI ID is known. Both profiles still use the transitional checkout paths described above pending the physical folder switch. Other addons need a profile before these shared release tools can manage them.
+InventoryCompanion has packaging and ESOUI publishing configured, plus its offline rule-test entry point. AutoNomNom currently has packaging and publishing disabled because its publishing source documents are not set up yet (its ESOUI ID is 4897). Other addons need a profile before these shared release tools can manage them.

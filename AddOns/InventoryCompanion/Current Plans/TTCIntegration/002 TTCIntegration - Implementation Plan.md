@@ -74,7 +74,7 @@ changes ownership.
 | `Project\Tests\TamrielTradeCentreTests.lua` | New isolated tests. | Adapter, pricing, boundaries and lifecycle with synthetic TTC and slots. |
 | `Project\Tests\TTCViewKeybindTests.lua` | New isolated tests. | Keybind scene, fragment, availability and activation lifecycle. |
 
-Also update `InventoryCompanion_DEV.txt`, `Bindings.xml`,
+Also update `InventoryCompanion.txt`, `Bindings.xml`,
 `Project\Tests\Run-RuleTests.py`, and directly related publishing documentation.
 `Core\InventoryScanner.lua`, `Banking\BankTransfers.lua`,
 `Tracking\TrackingSnapshot.lua` consumers and `Core\Events.lua` already carry

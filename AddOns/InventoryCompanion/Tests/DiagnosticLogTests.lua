@@ -123,21 +123,21 @@ function GetDiagnosticLogTests()
         { name = "Manifest loads existing settings and persists both saved globals using ESO tokenization", run = function()
             local declaration = assert(DiagnosticManifestSource:match("## SavedVariables: ([^\r\n]+)"))
             local settings = { version = 11, preserved = true }
-            local disk = { InventoryCompanion_SavedVariables_dev = settings }
+            local disk = { InventoryCompanion_SavedVariables = settings }
             local loaded = {}
             for name in declaration:gmatch("%S+") do loaded[name] = disk[name] end
-            assert(loaded.InventoryCompanion_SavedVariables_dev == settings
-                and loaded.InventoryCompanion_SavedVariables == nil,
+            assert(loaded.InventoryCompanion_SavedVariables == settings
+                and loaded.InventoryCompanion_SavedVariables_dev == nil,
                 "ESO must load the existing settings global, not construct fresh defaults")
             local log, environment = LoadLog(loaded.InventoryCompanion_Diagnostics, false)
-            environment.InventoryCompanion_SavedVariables_dev = loaded.InventoryCompanion_SavedVariables_dev
+            environment.InventoryCompanion_SavedVariables = loaded.InventoryCompanion_SavedVariables
             log.Initialize()
             log.Start()
             log.RecordTestReport({ "report" })
             local written = {}
             for name in declaration:gmatch("%S+") do written[name] = environment[name] end
-            assert(written.InventoryCompanion_SavedVariables_dev == settings
-                and written.InventoryCompanion_SavedVariables == nil
+            assert(written.InventoryCompanion_SavedVariables == settings
+                and written.InventoryCompanion_SavedVariables_dev == nil
                 and written.InventoryCompanion_Diagnostics.testReports[1].lines[1] == "report",
                 "Both settings and diagnostic data must remain owned by this installation's save file")
         end },

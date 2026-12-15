@@ -19,14 +19,14 @@ preference, and refresh paths rather than creating a second editor/settings path
 
 ## Current implementation and prior art
 
-- [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>): fixed column constant,
+- [CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>): fixed column constant,
   width accumulation and row-major anchors in RefreshCurrencyPanel;
   GetCurrencyPanelSettingsControls and ResetCurrencyPanelPreferences own its UI.
-- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>): preferenceFields,
+- [ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>): preferenceFields,
   preferenceDefaults, PrepareProfilePreferences, full copy, RefreshProfileSettings.
-- [Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>): account defaults.
+- [Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>): account defaults.
 - [SavedVariablesTests.lua](../../Tests/SavedVariablesTests.lua) and
-  [Core tests](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Tests.lua>): existing profile and grid cases.
+  [Core tests](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Tests.lua>): existing profile and grid cases.
 
 ## Data, compatibility, and failure contracts
 
@@ -88,7 +88,7 @@ manifest addition is expected.
 
 - Depends on: Step 2.
 - Coverage: all criteria.
-- Update the [manual](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/UserManual.bbcode>) after
+- Update the [manual](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>) after
   implementation; record actual focused tests and obtain approved in-game checks.
 - No release/version/commit work is authorized.
 

@@ -177,7 +177,7 @@ not satisfy this criterion.
   `PopulateSingleGroupPane`, `GetSortedGroupNames`, `PopulateGroupListPane`,
   `RefreshGroupsEditor`, selection handlers and `OnEffectivelyHidden` render
   and manage them. Existing XML loads before Lua in
-  `InventoryCompanion_DEV.txt`; no new manifest entry is expected.
+  `InventoryCompanion.txt`; no new manifest entry is expected.
 - Changes: render marker and pattern rows in the spec's section/order, with
   existing include/exclude status and action controls; create a temporary
   unselected row without writing the profile. Use the existing marker icon

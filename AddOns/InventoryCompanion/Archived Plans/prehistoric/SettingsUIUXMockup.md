@@ -364,12 +364,12 @@ Required checks for a future implementation:
 
 ## 10. Current Implementation References
 
-- [LAM settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>)
-- [Items editor layout](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.xml>)
-- [Groups editor layout](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.xml>)
-- [Editor navigation](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelTabManager.lua>)
-- [Currency/resource settings and presentation](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>)
-- [Progress-bar preferences](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ProgressBarResources.lua>)
+- [LAM settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>)
+- [Items editor layout](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.xml>)
+- [Groups editor layout](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.xml>)
+- [Editor navigation](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelTabManager.lua>)
+- [Currency/resource settings and presentation](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>)
+- [Progress-bar preferences](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ProgressBarResources.lua>)
 - [Master TODO](../../../../Tasks/TODO.md): D10 and E4 provide related context; the completed
   F3 work is documented in its
   [feature archive](<../QuieterPanelsAndQuickControls/001 QuieterPanelsAndQuickControls - Specification.md>).

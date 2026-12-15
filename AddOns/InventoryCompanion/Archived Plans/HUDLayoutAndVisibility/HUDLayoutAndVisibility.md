@@ -443,14 +443,14 @@ unrelated saved data; verify migration, copy, reset and older-reader safety.
 
 ## Feasibility notes
 
-[ResourceProgressBars](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ResourceProgressBars.lua>) centralizes
+[ResourceProgressBars](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ResourceProgressBars.lua>) centralizes
 rendering, but its cutscene-exit path currently bypasses value-based visibility.
-[Events](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) uses visibility-named helpers to decide whether
+[Events](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) uses visibility-named helpers to decide whether
 to listen and refresh. Those helpers currently mean "enabled": changing them to
 mean "currently on screen" would strand hidden bars. Preserve monitoring intent
 separately from rendering. This is the main risk, not the percentage comparison.
 
-[CurrencyPanel](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>) uses a fixed column constant
+[CurrencyPanel](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>) uses a fixed column constant
 and three-element width table. Column work is localized, but profile validation,
 copying and saved-data safety are part of D10.3 rather than just replacing a constant.
 

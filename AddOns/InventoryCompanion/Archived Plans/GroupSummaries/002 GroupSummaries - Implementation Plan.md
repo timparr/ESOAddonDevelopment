@@ -29,32 +29,32 @@ destinations, are listed separately below.
 
 | .lua file | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
 |---|---|---|---|---|
-| `Tracking\PreparedScanning.lua` → [Tracking/TrackingSnapshot.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/TrackingSnapshot.lua>) | Prepared matching and slot-index construction. | Rename and move shared scan jobs and index lifecycle out of the tracker. | Add ownership and publication of the shared tracking snapshot and updates. | Yes: gains shared snapshot lifecycle for both panels. |
-| [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>) | Tracker layout and rendering; sliced scans, inventory index, incremental updates and marker polling. | Render heading-only rows; move shared scan/index lifecycle into TrackingSnapshot. | Remove ownership of shared scan jobs, index, incremental updates and marker polling; retain tracker rendering. | Yes: transfers shared lifecycle to TrackingSnapshot. |
-| [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>) | Currency and capacity collection, preferences, ordering, notifications and panel rendering. It does not scan inventory items. | Retain currency/capacity collection and notifications; add mixed order and group summary cells using TrackingSnapshot. | Add rendering and management of group summaries; no existing scanning responsibility is removed. | Yes: gains group summaries alongside resources. |
-| [Tracking/EditPanelCurrenciesTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelCurrenciesTab.lua>) | Currency/capacity editor, visit state and ordering. | Add and arrange group rows; manage temporary removal. | Add management of group-summary entries. | Yes: gains group entries alongside resources. |
-| [Tracking/EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.lua>) | Group rules and group editor controls. | Open the shared icon picker for a group, save its result and refresh Summary. | Add group icon and color selection. | Yes: gains group appearance selection. |
-| [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>) | Addon initialization, schema version and diagnostic commands, including tracked-list backup. | Bump schema, retain pre-constructor migration and remove `/iclistbackup`. | Remove the tracked-list backup command. | Yes: loses tracked-list backup commands. |
-| [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) | Rules, profiles, saved data, matching, editor snapshots and tracked-list backup/restore. | Migrate and validate modes and group settings; support Summary Undo and profile lifecycle; retire tracked-list backup and remove its saved data. | Remove tracked-list backup/restore and its validation. | Yes: loses tracked-list backup/restore. |
-| [Core/FCOItemSaver.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/FCOItemSaver.lua>) | FCO marker integration and FCO-data cleanup, including tracked-list backups. | Update scanner references and remove cleanup of retired tracked-list backups. | Remove FCO cleanup for tracked-list backups. | Yes: loses cleanup of retired backup data. |
+| `Tracking\PreparedScanning.lua` → [Tracking/TrackingSnapshot.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/TrackingSnapshot.lua>) | Prepared matching and slot-index construction. | Rename and move shared scan jobs and index lifecycle out of the tracker. | Add ownership and publication of the shared tracking snapshot and updates. | Yes: gains shared snapshot lifecycle for both panels. |
+| [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>) | Tracker layout and rendering; sliced scans, inventory index, incremental updates and marker polling. | Render heading-only rows; move shared scan/index lifecycle into TrackingSnapshot. | Remove ownership of shared scan jobs, index, incremental updates and marker polling; retain tracker rendering. | Yes: transfers shared lifecycle to TrackingSnapshot. |
+| [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>) | Currency and capacity collection, preferences, ordering, notifications and panel rendering. It does not scan inventory items. | Retain currency/capacity collection and notifications; add mixed order and group summary cells using TrackingSnapshot. | Add rendering and management of group summaries; no existing scanning responsibility is removed. | Yes: gains group summaries alongside resources. |
+| [Tracking/EditPanelCurrenciesTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelCurrenciesTab.lua>) | Currency/capacity editor, visit state and ordering. | Add and arrange group rows; manage temporary removal. | Add management of group-summary entries. | Yes: gains group entries alongside resources. |
+| [Tracking/EditPanelGroupsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.lua>) | Group rules and group editor controls. | Open the shared icon picker for a group, save its result and refresh Summary. | Add group icon and color selection. | Yes: gains group appearance selection. |
+| [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>) | Addon initialization, schema version and diagnostic commands, including tracked-list backup. | Bump schema, retain pre-constructor migration and remove `/iclistbackup`. | Remove the tracked-list backup command. | Yes: loses tracked-list backup commands. |
+| [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) | Rules, profiles, saved data, matching, editor snapshots and tracked-list backup/restore. | Migrate and validate modes and group settings; support Summary Undo and profile lifecycle; retire tracked-list backup and remove its saved data. | Remove tracked-list backup/restore and its validation. | Yes: loses tracked-list backup/restore. |
+| [Core/FCOItemSaver.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/FCOItemSaver.lua>) | FCO marker integration and FCO-data cleanup, including tracked-list backups. | Update scanner references and remove cleanup of retired tracked-list backups. | Remove FCO cleanup for tracked-list backups. | Yes: loses cleanup of retired backup data. |
 
 ### No change in scope
 
 | .lua file | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
 |---|---|---|---|---|
-| [Core/Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>) | Addon defaults and constants. | Defaults required for display mode and Summary settings. | None | No |
-| `Core\Scanning.lua` → [Core/InventoryScanner.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/InventoryScanner.lua>) | Read inventory slots and bags for multiple features. | Rename module and its API; preserve reading behavior. | None | No |
-| [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) | Inventory and currency event registration and dispatch. | Keep shared inventory updates running for either panel. | None | No |
-| [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>) | Main settings and editor navigation. | Rename visible panel and editor labels. | None | No |
-| [Banking/CurrencyHelper.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/CurrencyHelper.lua>) | Currency discovery and information. | Reuse its discovery iteration before constructors when migrating Summary order. | None | No |
-| [Core/AcceptanceTests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/AcceptanceTests.lua>) | In-game synthetic feature-acceptance tests. | Update FCO cleanup tests for retired backup data. | None | No |
-| [Core/ScanPerformance.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/ScanPerformance.lua>) | Scanning diagnostics and performance checks. | Update inventory-scanner API references. | None | No |
-| [Core/Tests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Tests.lua>) | In-game diagnostics and tests. | Update scanner references and shared-snapshot checks. | None | No |
-| [Core/RuleTests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/RuleTests.lua>) | In-game rule tests. | Update scanner test stubs and references. | None | No |
-| [Banking/BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/BankTransfers.lua>) | Bank transfer workflows. | Update inventory-scanner API references. | None | No |
-| [Tracking/PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/PanelLayout.lua>) | Panel layout, visibility and context updates. | Notify the shared snapshot lifecycle when visibility or context changes. | None | No |
-| [Tracking/EditPanelItemsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.lua>) | Item and group tracking controls. | Heading-only grouping choice. | None | No |
-| [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelTabManager.lua>) | Editor navigation, visit lifecycle and Undo. | Preserve scoped Undo and visit cleanup for Summary settings. | None | No |
+| [Core/Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>) | Addon defaults and constants. | Defaults required for display mode and Summary settings. | None | No |
+| `Core\Scanning.lua` → [Core/InventoryScanner.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/InventoryScanner.lua>) | Read inventory slots and bags for multiple features. | Rename module and its API; preserve reading behavior. | None | No |
+| [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) | Inventory and currency event registration and dispatch. | Keep shared inventory updates running for either panel. | None | No |
+| [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>) | Main settings and editor navigation. | Rename visible panel and editor labels. | None | No |
+| [Banking/CurrencyHelper.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/CurrencyHelper.lua>) | Currency discovery and information. | Reuse its discovery iteration before constructors when migrating Summary order. | None | No |
+| [Core/AcceptanceTests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/AcceptanceTests.lua>) | In-game synthetic feature-acceptance tests. | Update FCO cleanup tests for retired backup data. | None | No |
+| [Core/ScanPerformance.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/ScanPerformance.lua>) | Scanning diagnostics and performance checks. | Update inventory-scanner API references. | None | No |
+| [Core/Tests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Tests.lua>) | In-game diagnostics and tests. | Update scanner references and shared-snapshot checks. | None | No |
+| [Core/RuleTests.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/RuleTests.lua>) | In-game rule tests. | Update scanner test stubs and references. | None | No |
+| [Banking/BankTransfers.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/BankTransfers.lua>) | Bank transfer workflows. | Update inventory-scanner API references. | None | No |
+| [Tracking/PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/PanelLayout.lua>) | Panel layout, visibility and context updates. | Notify the shared snapshot lifecycle when visibility or context changes. | None | No |
+| [Tracking/EditPanelItemsTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.lua>) | Item and group tracking controls. | Heading-only grouping choice. | None | No |
+| [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelTabManager.lua>) | Editor navigation, visit lifecycle and Undo. | Preserve scoped Undo and visit cleanup for Summary settings. | None | No |
 | [Project/Tests/RulePersistenceTests.lua](../../Tests/RulePersistenceTests.lua) | Rule persistence regressions. | Group defaults and mode persistence tests. | None | No |
 | [Project/Tests/ItemEditorTests.lua](../../Tests/ItemEditorTests.lua) | Tracking editor tests. | Heading-only control and default tests; update scanner stub. | None | No |
 | [Project/Tests/TrackerPanelTests.lua](../../Tests/TrackerPanelTests.lua) | Tracker display, layout and update tests. | Heading-only, shared updates and count regressions. | None | No |
@@ -72,32 +72,32 @@ destinations, are listed separately below.
 
 | .lua file | Origin | Intended responsibilities |
 |---|---|---|
-| [Core/InventoryScanner.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/InventoryScanner.lua>) | Rename of `Core\Scanning.lua`. | Read inventory slots and bags for tracking, banking and other features. |
-| [Tracking/TrackingSnapshot.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/TrackingSnapshot.lua>) | Rename and extension of `Tracking\PreparedScanning.lua`. | Match tracked items and groups; own and publish the shared snapshot, index and updates. |
+| [Core/InventoryScanner.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/InventoryScanner.lua>) | Rename of `Core\Scanning.lua`. | Read inventory slots and bags for tracking, banking and other features. |
+| [Tracking/TrackingSnapshot.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/TrackingSnapshot.lua>) | Rename and extension of `Tracking\PreparedScanning.lua`. | Match tracked items and groups; own and publish the shared snapshot, index and updates. |
 | `Tracking\IconPicker.lua` | New module. | Own the available icon catalog and reusable icon-and-color picker; return a selection to its caller without saving feature-specific data. |
 
 ## Current implementation and prior art
 
-- [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>) initializes the current DEV
+- [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>) initializes the current DEV
   1.10.1 with `SettingsVersion = 16`, calls `PrepareSavedVariables` before
   ZOS constructors, and initializes tracker before currency panel. DEV and
   release globals are different. The current published tag `v1.10.0` also
   has schema 16; the older `v1.9.0` baseline was schema 15. The older plan's
   statement that 15 was the published baseline is historical, not current.
-- [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>) owns the
+- [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) owns the
   profile selector, rule resolution, all-profile preparation and validation,
   profile copy, editor snapshots, group mutation and shared item matching.
   `GetTrackerBagIdList` enumerates backpack, both bank bags and the virtual
   craft bag when ESO+ is active. `group.bagCount` is backpack; `group.bankCount`
   is the combined total, so bank-only is `bankCount - bagCount`.
-- [Tracking/TrackingSnapshot.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/TrackingSnapshot.lua>),
+- [Tracking/TrackingSnapshot.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/TrackingSnapshot.lua>),
   formerly `Tracking\PreparedScanning.lua`, scans matching groups and builds a
   slot index in one prepared pass.
-  [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>)
+  [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>)
   owns the current sliced scan, incremental index, marker polling and tracker
   rendering. Both its job and inventory event handling currently stop when the
   tracker is disabled, so the existing index is not yet a shared service.
-- [Core/InventoryScanner.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/InventoryScanner.lua>), formerly
+- [Core/InventoryScanner.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/InventoryScanner.lua>), formerly
   `Core\Scanning.lua`, reads raw slots and bags for banking and other
   features. Move the tracker's shared snapshot lifecycle into
   `Tracking\TrackingSnapshot.lua`. Keep generic bag reading separate from
@@ -107,17 +107,17 @@ destinations, are listed separately below.
   `ProcessGroupsAndMembers` selects the current automatic group icon from
   relevant matching items, with special handling for Miscellaneous and an
   empty-slot fallback.
-- [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>) has
+- [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>) has
   per-entry numeric order, resource collection, grid rendering and show-empty
   handling. It reads currency balances and bag-capacity totals, not inventory
   item scans; those existing resource reads remain in the panel. Existing
   split currencies display separate location values. The approved group
   summary instead shows one combined value for Both, using TrackingSnapshot.
-  [Tracking/EditPanelCurrenciesTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelCurrenciesTab.lua>)
+  [Tracking/EditPanelCurrenciesTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelCurrenciesTab.lua>)
   maintains shown/hidden row lists per visit; current movement saves only
-  shown rows. [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelTabManager.lua>)
+  shown rows. [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelTabManager.lua>)
   owns visit-scoped Undo.
-- [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) debounces updates and
+- [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) debounces updates and
   registers slot/full-inventory listeners based on consumers. FCO marker
   polling currently depends on tracker visibility; it must also work for
   displayed summaries without changing tracker behavior.
@@ -345,7 +345,7 @@ during the visit consistently with existing currency behavior where applicable.
   `ShouldListenFullInventoryUpdate`, `OnInventorySlotUpdate`,
   `OnFullInventoryUpdate`); and `Tracking\CurrencyPanel.lua`
   (`RefreshCurrencyPanel`, `SetCurrencyPanelEnabled`), and
-  `Tracking\PanelLayout.lua` (`UpdateVisibility`); update `InventoryCompanion_DEV.txt`,
+  `Tracking\PanelLayout.lua` (`UpdateVisibility`); update `InventoryCompanion.txt`,
   `Project\Tests\Run-RuleTests.py` and the scanner API callers and stubs in the
   scope table. Preserve load order: generic scanner before tracking snapshot,
   database and prepared matching dependencies before snapshot consumers.
@@ -511,7 +511,7 @@ during the visit consistently with existing currency behavior where applicable.
 - **Files and methods:** add `Tracking\IconPicker.lua` and
   `Tracking\IconPicker.xml` for the picker and its controls; load the XML
   before the Lua, and the Lua before `Tracking\EditPanelGroupsTab.lua` in
-  `InventoryCompanion_DEV.txt`. Include the Lua in the offline test runner.
+  `InventoryCompanion.txt`. Include the Lua in the offline test runner.
   Modify `Tracking\CurrencyPanel.lua`
   (`GetResourceEntries`, `GetVisibleGridEntries`, `GetEntryText`,
   `ShowCellTooltip`, `RefreshCurrencyPanel`,

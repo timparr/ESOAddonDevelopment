@@ -20,8 +20,8 @@ candidate testing follow the [release checklist](../../../../Processes/Release.m
 
 ## Documentation handoff
 
-Use this specification when updating the [user manual](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/UserManual.bbcode>)
-and current [listing body](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/ReadMe-Body.bbcode>).
+Use this specification when updating the [user manual](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>)
+and current [listing body](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/ReadMe-Body.bbcode>).
 
 - **Feature overview:** optional reuse of IC group filters in AutoCategory,
   independent per-area Display/Priority orders, Hide/Show participation, movable

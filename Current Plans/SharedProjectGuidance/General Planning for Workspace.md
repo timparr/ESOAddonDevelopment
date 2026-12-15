@@ -36,39 +36,34 @@ release installations. The New column is for the single-installation design.
 ## Current progress (2026-12-15)
 
 Done: MAS holds the shared processes, templates, release tools and addon
-profiles. The single-installation release tools were reworked in `dfe59a3`;
-PackageRelease, Publish-ESOUI, and Read-ReleaseSuiteResult pass (42, 18,
-and 11 assertions). IC's offline tests and docs are in MAS (628/628 pass). The MAS/addon interface is written
-([AddonInterface.md](../../Processes/AddonInterface.md)). IC and
-NOM have a Debug Key release suite that writes the common result line. The
-workspace holds only `_DEV` folders: `InventoryCompanion_DEV`,
-`AutoNomNom_DEV`, `LibTimsUtilities_DEV`, `FlobotsBlameGame_DEV` and `TimCollectibles_DEV`. The live `AutoNomNom` is
-restored to its original state. Details are in the
+profiles. The single-installation release tools were reworked in `dfe59a3`
+and the process docs in `c678bc1`; PackageRelease, Publish-ESOUI and
+Read-ReleaseSuiteResult pass (42, 18 and 11 assertions). IC's offline tests
+and docs are in MAS (625/625 pass, after removing three DEV-only tests). The
+MAS/addon interface is written
+([AddonInterface.md](../../Processes/AddonInterface.md)). IC, NOM and FBG
+have a Debug Key release suite that writes the common result line. On
+2026-12-15 every addon repository was committed with release names, the old
+release folders and all settings files were backed up to
+`live\SingleInstallSwitch-backup-20261215-013341`, and IC's `_dev` settings
+became `InventoryCompanion.lua`. Details are in the
 [implementation plan](<002 SharedProjectGuidance - Implementation Plan.md>).
 
 Still to do before this work can be accepted:
 
-- [ ] **Switch to single installations.** For each addon (with ESO closed, a
-  verified backup and Tim's go): move the repository into the release-named
-  folder, commit the release names in the manifest and init file, update the
-  workspaces. Settings: NOM, FBG and TC keep their release settings (their
-  `_DEV` folders are new, so their `_dev` data is only test data). IC keeps
-  Tim's `_dev` settings: with ESO closed and both files backed up, copy
-  `SavedVariables\InventoryCompanion_DEV.lua` to `InventoryCompanion.lua`,
-  renaming the `InventoryCompanion_SavedVariables_dev` table to
-  `InventoryCompanion_SavedVariables` (`InventoryCompanion_Diagnostics` keeps
-  its name); keep the replaced release file as a backup. Move IC's git-ignored
-  `generated-eso-api` folder (the editor's ESO function reference) into MAS,
-  git-ignored there too, and point the update script, its setup doc and every
-  addon's editor settings at it, which also fixes LIB's link through
-  `InventoryCompanion_DEV`. Drop the Python project entry from IC's editor
-  settings (it created an empty `.venv`, since deleted). Then turn the
-  redesigned release process above into `Release.md` and rework the release
-  tools, review template, AddonInterface and the `AGENTS.md` DEV rules to match.
-- [ ] **In-game Debug Key runs (Tim).** Press the Debug Key in IC DEV and in
-  `AutoNomNom [DEV]` (with AutoCategory, FCO and TTC loaded for IC, because
-  warnings count as failures), reload, then check the saved result with
-  `Read-ReleaseSuiteResult.ps1 -Installation DEV`. Evidence for AC12/AC13.
+- [ ] **Switch to single installations.** Done 2026-12-15 except the folder
+  renames: release names committed in every repository (IC also dropped
+  LoadCheck), old release folders moved to the backup, IC settings converted,
+  `_dev` settings files removed, `generated-eso-api` moved to MAS (ignored) with
+  the update script, setup doc and IC/LIB editor settings repointed, IC's Python
+  entry dropped, MAS profiles, tests and links repointed. **Still to do:** rename
+  the five `<Name>_DEV` folders to `<Name>` (blocked while VS Code has them
+  open), delete IC's empty `generated-eso-api` folder, reopen the workspaces on
+  the new folders, then run IC's offline tests without `--addon-root`.
+- [ ] **In-game Debug Key runs (Tim).** After the renames, press the Debug Key
+  in IC, NOM and FBG (with AutoCategory, FCO and TTC loaded for IC, because
+  warnings count as failures), reload, then check each saved result with
+  `Read-ReleaseSuiteResult.ps1 -ExpectedVersion <version>`. Evidence for AC12/AC13.
 - [ ] **AC11 load without MAS and a staged release run.** Confirm each addon
   loads with MAS absent, and run the MAS release tools end to end at IC's next
   release.
@@ -79,18 +74,18 @@ Still to do before this work can be accepted:
   of code65536's addon), already credits tralce, and its source is already
   published on ESOUI. Public at
   [timparr/TimCollectibles](https://github.com/timparr/TimCollectibles).
-- [ ] **Flobot's Blame Game gaps.** `FlobotsBlameGame_DEV` is in the workspace
-  and public at [timparr/FlobotsBlameGame](https://github.com/timparr/FlobotsBlameGame)
-  (MIT). Still needs a diagnostics SavedVariable and Debug Key release suite,
-  then a profile, packaging and ESOUI ID; retire the old folder when ready.
-- [ ] **AutoNomNom gaps.** Reconcile manifest version `1.01` with runtime `1.00`;
-  set up packaging (load check, release working area, version handling);
-  record the ESOUI ID; decide whether it needs an offline suite. Retire the old
-  `AutoNomNom` folder when the DEV copy is ready to release.
+- [ ] **Flobot's Blame Game gaps.** Public at
+  [timparr/FlobotsBlameGame](https://github.com/timparr/FlobotsBlameGame)
+  (MIT). Diagnostics SavedVariable, Debug Key suite (6/6 offline) and version
+  1.0.0 done. Still needs a profile, publishing source documents and ESOUI ID.
+- [ ] **AutoNomNom gaps.** Version is now 1.1.0 (manifest, AddOnVersion and
+  runtime agree); ESOUI ID is 4897. Still needs publishing source documents
+  (ReadMe header/body, Changelog) before packaging and publishing can be
+  enabled in its profile; decide whether it needs an offline suite.
 - [ ] **LibTimsUtilities.** Independent review and approval of the
   [SharedUtilities spec](<../../AddOns/LibTimsUtilities/Current Plans/SharedUtilities/001 SharedUtilities - Specification.md>)
   and plan before any code. Decide how dependents' `DependsOn` names the
-  library while its DEV copy is installed as `LibTimsUtilities_DEV`. Add a
+  library. Add a
   profile, Debug Key suite and result line once code exists.
 - [x] **Empty IC folders.** `Project\Processes`, `Tasks` and `Resources`
   removed 2026-12-15. `Project\Publishing` stays: it holds IC's authoritative
@@ -264,7 +259,7 @@ target, not a claim that NOM already has a DEV installation:
 ```text
 ESO AddOns\
     AutoNomNom_DEV\
-        AutoNomNom_DEV.txt
+        AutoNomNom.txt
         AutoNomNom.lua
         AutoNomNom_UnitTests.lua
         Utils.lua

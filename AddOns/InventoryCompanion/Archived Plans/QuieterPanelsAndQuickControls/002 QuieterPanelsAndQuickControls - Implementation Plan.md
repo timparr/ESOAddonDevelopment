@@ -16,37 +16,37 @@ plan review findings have been resolved. Tests remain pending.
 
 ## Current implementation and prior art
 
-- [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>) initializes the diagnostic log and
+- [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>) initializes the diagnostic log and
   FCO groups, calls `PrepareSavedVariables` before the two ZOS constructors,
   validates profiles, initializes helpers/resources and panels, creates
   settings, completes layout, then registers demand-based events.
-- [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>)
+- [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>)
   validates and stages every saved profile before committing migrations.
   `GetSettingsProfile` chooses account or character settings;
   `RefreshProfileSettings` refreshes bars, currency, tracker, layout and events.
   Rule display values are sparse overrides of
-  [Core/Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Constants.lua>) and are normalized;
+  [Core/Constants.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Constants.lua>) and are normalized;
   changing baseline constants would alter existing users' effective choices.
-- [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>)
+- [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>)
   prepares currency preferences, renders currency/capacity entries, records
   notification baselines and owns currency notifications. The zero-balance
   setting hides a currency row only when all selected locations are zero.
   `ShowCurrencyNotification` and `ShowCurrencyTransfer` currently send both
   chat and HUD; currency notification enablement is independent of panel rows.
-- [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>) shares inventory, currency and
+- [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>) shares inventory, currency and
   capacity listeners between panels, bars and notifications. It prunes queued
   refreshes when their consumer predicate becomes false.
-- [Tracking/PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/PanelLayout.lua>) centrally
+- [Tracking/PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/PanelLayout.lua>) centrally
   applies visibility, with special scene and gamepad preview paths; panel
   refreshes also write hidden state before asking layout to update.
-  [Banking/ProgressBarResources.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ProgressBarResources.lua>)
+  [Banking/ProgressBarResources.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ProgressBarResources.lua>)
   prepares missing bar settings and normal layouts;
-  [Banking/ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ResourceProgressBars.lua>)
+  [Banking/ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ResourceProgressBars.lua>)
   initializes and refreshes the controls.
-- [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>) owns the top-level LAM
-  controls. [Bindings.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Bindings.xml>) routes keybinds to addon
+- [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>) owns the top-level LAM
+  controls. [Bindings.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Bindings.xml>) routes keybinds to addon
   endpoints, and `Initialize` registers their display names.
-- [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelTabManager.lua>)
+- [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelTabManager.lua>)
   owns editor navigation, per-visit undo and window geometry. The existing
   item editor has Show/Notify popovers; the AutoCategory editor has row arrows,
   block selection and movement controls. Its ordering helper is coupled to
@@ -80,7 +80,7 @@ independent plan review and re-review recorded in
   covers the revised AC8 and new AC9. No saved-variable fields, migrations,
   schema changes, transfer actions, or external integrations are changed.
 - **Shared control:** define a virtual flat action button in
-  [Tracking/EditPanelItemsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.xml>)
+  [Tracking/EditPanelItemsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.xml>)
   before any editor window, inheriting `ZO_DefaultTextButton` and setting the
   `ZO_DefaultButton` font, preserving native click and disabled-text semantics
   without inheriting raised textures. This is a technical refinement of the
@@ -92,17 +92,17 @@ independent plan review and re-review recorded in
   stronger hover/pressed fills as the reference. Check in-game that the
   inherited button textures really are suppressed and text is not obscured.
 - **Call sites:** replace ordinary `ZO_DefaultButton` action controls in
-  [Tracking/EditPanelItemsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelItemsTab.xml>),
-  [Tracking/EditPanelCurrenciesTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelCurrenciesTab.xml>),
-  [Tracking/EditPanelGroupsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelGroupsTab.xml>),
-  and [Tracking/EditPanelAutoCategoryTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelAutoCategoryTab.xml>)
+  [Tracking/EditPanelItemsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelItemsTab.xml>),
+  [Tracking/EditPanelCurrenciesTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelCurrenciesTab.xml>),
+  [Tracking/EditPanelGroupsTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelGroupsTab.xml>),
+  and [Tracking/EditPanelAutoCategoryTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelAutoCategoryTab.xml>)
   with the shared template, preserving names, anchors, text, dimensions,
   hidden state, and click handlers. Include all header/navigation, undo,
   AutoCategory recovery/mode/ordering, group, and currency ordering/group-move
   actions. Do not change checkboxes, close/other icons, combo boxes,
   AutoCategory's specialized participation control, or Show/Notify cells.
 - **Style and handler contract:** add `ConfigureFlatEditorButton` to
-  [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelTabManager.lua>).
+  [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelTabManager.lua>).
   It accepts an action button and optional enter/exit tooltip callbacks,
   installs the visual mouse handlers once per control, updates the current
   callbacks on later configuration, and does not replace `OnClicked`. It
@@ -123,9 +123,9 @@ independent plan review and re-review recorded in
   AutoCategory row action buttons when their rows are created or refreshed.
   In `ConfigureMoves`, `ConfigureMovementToolbar`, `ConfigureToolbar` and
   the recovery branch of `RefreshAutoCategoryEditor` in
-  [Tracking/EditPanelAutoCategoryTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelAutoCategoryTab.lua>),
+  [Tracking/EditPanelAutoCategoryTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelAutoCategoryTab.lua>),
   and `PopulateRow` in
-  [Tracking/EditPanelCurrenciesTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelCurrenciesTab.lua>),
+  [Tracking/EditPanelCurrenciesTab.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelCurrenciesTab.lua>),
   pass existing tooltip callbacks to the shared helper instead of separately
   overwriting its enter/exit handlers. Keep the existing `OnClicked`,
   `SetEnabled`, hidden-state and selection/ordering code in place. Configure
@@ -133,7 +133,7 @@ independent plan review and re-review recorded in
   `InitNewGroupButton` and `PopulateSingleGroupPane` and the currency actions
   in `ConfigureToolbar` in the currency file. Do not silently omit a control.
 - **Currency guidance:** remove `Headers/Resource` in
-  [Tracking/EditPanelCurrenciesTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelCurrenciesTab.xml>),
+  [Tracking/EditPanelCurrenciesTab.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelCurrenciesTab.xml>),
   keeping Show/Notify alignment. Add a visible instruction label above
   `MovementBar`; anchor the list bottom above it, following the existing
   AutoCategory footer. Text says clicking a shown resource selects it and
@@ -302,15 +302,15 @@ bump for this release has already been made.
 - Depends on: approved spec/plan; no code-task prerequisite.
 - Spec coverage: AC2, AC3, AC6, AC7.
 - Files/methods and affected callers: `Initialize` in
-  [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>);
+  [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>);
   `PrepareSavedVariables`, `ValidatePanelSettings`,
   `ValidateSavedRuleProfiles`, `UpdateRuleFlag`, `SetUseCharacterItemList`,
   `CopyProfile` and `RefreshProfileSettings` in
-  [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>);
+  [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>);
   `InitializeProgressBarResources` in
-  [Banking/ProgressBarResources.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ProgressBarResources.lua>);
+  [Banking/ProgressBarResources.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ProgressBarResources.lua>);
   `InitializeCurrencyPanelPreferences` and `InitCurrencyPanel` in
-  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>).
+  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>).
 - Changes and contracts: identify fresh installation before
   `PrepareSavedVariables`; validate and migrate new fields and ownership in its
   all-profile staging, including retained backups and profiles not selected.
@@ -352,10 +352,10 @@ bump for this release has already been made.
   `NotifyCapacityChange`, `NotifyLiveCapacityChanges`,
   `QueueCapacityChange`, `FlushCapacityNotification`,
   `ShowCapacityChange` and `ShowCapacityTransfer` in
-  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>);
-  `UserWarning` in [Core/Utils.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Utils.lua>);
+  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>);
+  `UserWarning` in [Core/Utils.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Utils.lua>);
   `ValidatePanelSettings` in
-  [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>).
+  [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>).
 - Changes and method contracts: expose currency and capacity destination
   getters/setters with validated booleans. Initialize both flags from the old
   effective notify value at the boundary, and seed gold chat-only on a fresh
@@ -390,10 +390,10 @@ bump for this release has already been made.
   `IsCapacityResourceVisible`, `HasVisibleCurrencyResources`,
   `HasCurrencyResourcesToTrack`, `HasVisibleCapacityResources` and
   `HasVisibleCappedCurrencyResources` in
-  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>);
+  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>);
   event conditions/handlers and `UpdateEventRegistry` in
-  [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Events.lua>); `NormalVisible` and
-  `UpdateVisibility` in [Tracking/PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/PanelLayout.lua>).
+  [Core/Events.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Events.lua>); `NormalVisible` and
+  `UpdateVisibility` in [Tracking/PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/PanelLayout.lua>).
 - Changes and method contracts: create a shared currency master setter that
   validates a boolean, writes only the selected profile, refreshes the panel
   and layout, and reconciles event demand. Add the LAM checkbox in the currency
@@ -419,14 +419,14 @@ bump for this release has already been made.
 - Spec coverage: AC4, AC5, AC6.
 - Files/methods and affected callers: `UpdateVisibility`,
   `CompleteInitialization`, `UpdateContext` and `OnProfileChanged` in
-  [Tracking/PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/PanelLayout.lua>);
-  `CreateSettingsPanel` in [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>);
+  [Tracking/PanelLayout.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/PanelLayout.lua>);
+  `CreateSettingsPanel` in [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>);
   `Initialize` and a proposed toggle endpoint in
-  [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Init.lua>);
-  [Bindings.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Bindings.xml>); the panel refresh functions in
-  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>),
-  [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemTrackerPanel.lua>),
-  and [Banking/ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Banking/ResourceProgressBars.lua>).
+  [Core/Init.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>);
+  [Bindings.xml](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Bindings.xml>); the panel refresh functions in
+  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>),
+  [Tracking/ItemTrackerPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemTrackerPanel.lua>),
+  and [Banking/ResourceProgressBars.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Banking/ResourceProgressBars.lua>).
 - Changes and method contracts: one validated account-wide boolean is the
   source of truth. A shared setter writes it and requests layout visibility;
   the settings checkbox and keybind endpoint call the same setter. Register
@@ -453,23 +453,23 @@ bump for this release has already been made.
 - Files/methods and affected callers: add proposed
   `Tracking/EditPanelCurrenciesTab.xml` and
   `Tracking/EditPanelCurrenciesTab.lua`; register both in
-  [InventoryCompanion_DEV.txt](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/InventoryCompanion_DEV.txt>), with
+  [InventoryCompanion.txt](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/InventoryCompanion.txt>), with
   XML before Lua and the manager loaded before tab Lua. Modify
   `RefreshEditorChrome`, `OpenEditorTab`, `GetTab`,
   `ToggleTrackedItemsEditor`, `IsEditorWindowOpen` and
   `EndEditorVisit` in
-  [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/EditPanelTabManager.lua>);
+  [Tracking/EditPanelTabManager.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/EditPanelTabManager.lua>);
   the navigation headers in all three existing `Tracking/EditPanel*Tab.xml`
   files; `CaptureEditorState`, `RestoreEditorState` and
   `RefreshProfileSettings` in
-  [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/ItemDatabase.lua>);
+  [Tracking/ItemDatabase.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>);
   `CreatePanelNavigation`, `CreateSettingsPanel` and LAM callbacks in
-  [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Core/Settings.lua>);
+  [Core/Settings.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>);
   `GetCurrencyPanelSettingsControls`, `GetResourceEntries`,
   `GetResourceSettingsRows`, `SaveSettingsRowOrder`,
   `SetCurrencyLocationVisibility`, `SetSettingsRowVisibility` and
   `ResetCurrencyPanelPreferences` in
-  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Tracking/CurrencyPanel.lua>).
+  [Tracking/CurrencyPanel.lua](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/CurrencyPanel.lua>).
 - Data/model contracts: expose or extract the smallest reusable resource
   enumeration, effective Show/Notify and ordering operations from CurrencyPanel;
   keep currency IDs and capacity keys as stable identities. Convert the old
@@ -547,8 +547,8 @@ bump for this release has already been made.
 - Depends on: Tasks 1-5 and actual implementation/review results.
 - Spec coverage: AC1-AC8.
 - Files/methods and affected callers: update
-  [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/UserManual.bbcode>)
-  and [Changelog.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion_DEV/Project/Publishing/Source Documents/Changelog.bbcode>)
+  [UserManual.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>)
+  and [Changelog.bbcode](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/Changelog.bbcode>)
   from actual delivered behavior; preserve unrelated pending edits and use the
   current-version changelog convention.
 - Changes and contracts: describe the currency tab, Show/Notify destinations,
