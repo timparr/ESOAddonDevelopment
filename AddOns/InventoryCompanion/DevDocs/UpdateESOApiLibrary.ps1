@@ -6,7 +6,7 @@ $generatorOutput = Join-Path $generatorRoot "generated-eso-api\luals"
 $masRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 . (Join-Path $masRoot "Release Tools\AddonProfile.ps1")
 $p = Get-AddonProfile -Name InventoryCompanion
-$repoRoot = $p.DevCheckoutPath
+$repoRoot = $p.CheckoutPath
 if (-not (Test-Path -LiteralPath $repoRoot -PathType Container)) {
     throw "InventoryCompanion DEV checkout was not found at $repoRoot."
 }

@@ -25,7 +25,7 @@ if args.addon_root is None:
         "$ErrorActionPreference = 'Stop'; "
         f". '{profile_script}'; "
         "$p = Get-AddonProfile -Name InventoryCompanion; "
-        "[Console]::Write($p.DevCheckoutPath)"
+        "[Console]::Write($p.CheckoutPath)"
     )
     try:
         configured_root = subprocess.check_output(

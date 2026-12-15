@@ -17,7 +17,7 @@ def resolve_addon_root(script_path: Path, supplied_root: Path | None) -> Path:
             "$ErrorActionPreference = 'Stop'; "
             f". '{profile_script}'; "
             "$p = Get-AddonProfile -Name InventoryCompanion; "
-            "[Console]::Write($p.DevCheckoutPath)"
+            "[Console]::Write($p.CheckoutPath)"
         )
         try:
             configured_root = subprocess.check_output(

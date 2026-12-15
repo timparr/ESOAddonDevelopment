@@ -1,27 +1,16 @@
 @{
-    SchemaVersion = 1
+    SchemaVersion = 2
     Name = 'AutoNomNom'
-    DevCheckoutPath = 'C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\AutoNomNom_DEV'
+    CheckoutPath = 'C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\AutoNomNom_DEV'
     ManifestFileName = 'AutoNomNom_DEV.txt'
-    LoadCheckPath = $null
     InitPath = 'AutoNomNom.lua'
-    Installation = @{
-        DevName = 'AutoNomNom_DEV'
-        ReleaseName = 'AutoNomNom'
-        HasDevSplit = $true
+    ManifestIdentity = @{
+        Title = 'AutoNomNom'
+        SavedVariables = @('AutoNomNom_SavedVariables', 'AutoNomNom_Diagnostics')
     }
     RuntimeIdentity = @{
-        DevName = 'AutoNomNom_DEV'
-        ReleaseName = 'AutoNomNom'
-        DevSettingsName = 'AutoNomNom_SavedVariables_dev'
-        ReleaseSettingsName = 'AutoNomNom_SavedVariables'
-    }
-    ManifestIdentity = @{
-        DevTitle = 'AutoNomNom [DEV]'
-        ReleaseTitle = 'AutoNomNom'
-        DevSavedVariables = 'AutoNomNom_SavedVariables_dev'
-        ReleaseSavedVariables = 'AutoNomNom_SavedVariables'
-        ExtraSavedVariables = @('AutoNomNom_Diagnostics')
+        Name = 'AutoNomNom'
+        SettingsName = 'AutoNomNom_SavedVariables'
     }
     DiagnosticsSavedVariable = 'AutoNomNom_Diagnostics'
     MasAddonFolder = 'AddOns\AutoNomNom'
@@ -33,14 +22,10 @@
     Capabilities = @{
         PackageRelease = $false
         Publish = $false
-        RuntimeIdentity = $true
-        DevReleaseSplit = $true
     }
     Unsupported = @{
-        PackageRelease = 'No load-check file, release working area, or version-management contract is configured.'
-        RuntimeIdentity = ''
-        DevReleaseSplit = ''
-        Publish = 'No ESOUI addon ID is known.'
+        PackageRelease = 'Packaging not yet configured.'
+        Publish = 'ESOUI addon ID is 4897; enable publication once packaging is configured.'
         OfflineTestEntryPoint = 'No offline test entry point is configured; the manifest lists only in-game Lua unit tests.'
     }
 }

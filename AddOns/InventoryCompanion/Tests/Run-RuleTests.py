@@ -23,7 +23,7 @@ if args.addon_root is None:
         "$ErrorActionPreference = 'Stop'; "
         f". '{profile_script}'; "
         "$p = Get-AddonProfile -Name InventoryCompanion; "
-        "[Console]::Write($p.DevCheckoutPath)"
+        "[Console]::Write($p.CheckoutPath)"
     )
     try:
         configured_root = subprocess.check_output(
@@ -375,17 +375,23 @@ persistence_lua.globals().RuleDatabaseSource = (root / "Tracking\\ItemDatabase.l
 persistence_lua.globals().RuleConstantsSource = (root / "Core\\Constants.lua").read_text(encoding="utf-8-sig")
 saved_variables_lua = LuaRuntime(unpack_returned_tuples=True)
 saved_variables_lua.globals().SavedVariablesInitSource = (root / "Core\\Init.lua").read_text(encoding="utf-8-sig")
-release_init_command = (
+release_identity_command = (
     "$ErrorActionPreference = 'Stop'; "
-    "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); "
-    f". '{mas_root / 'Release Tools' / 'ReleaseWaiver.ps1'}'; "
+    f". '{mas_root / 'Release Tools' / 'AddonProfile.ps1'}'; "
     "$p = Get-AddonProfile -Name InventoryCompanion; "
-    f"$bytes = Convert-InstallationInit ([IO.File]::ReadAllBytes('{root / 'Core' / 'Init.lua'}')) 'DEV' $p; "
-    "[Console]::Write([System.Text.Encoding]::UTF8.GetString($bytes))"
+    "[Console]::Write($p.RuntimeIdentity.Name + [Environment]::NewLine + $p.RuntimeIdentity.SettingsName)"
 )
-saved_variables_lua.globals().PackagedReleaseInitSource = subprocess.check_output(
-    ["pwsh", "-NoProfile", "-Command", release_init_command], cwd=root
-).decode("utf-8-sig")
+release_name, release_settings_name = subprocess.check_output(
+    ['pwsh', '-NoProfile', '-Command', release_identity_command], cwd=root, text=True
+).splitlines()
+# The offline test runtime models the release identity without modifying the current DEV checkout.
+packaged_release_init = (root / 'Core\\Init.lua').read_text(encoding='utf-8-sig')
+for key, value in (('Name', release_name), ('SettingsName', release_settings_name)):
+    assignment = re.compile(rf'(?m)^    {key} = "[^"]+",\r?$')
+    if len(assignment.findall(packaged_release_init)) != 1:
+        raise SystemExit(f'Expected exactly one {key} assignment in offline runtime fixture.')
+    packaged_release_init = assignment.sub(lambda _: f'    {key} = "{value}",', packaged_release_init, count=1)
+saved_variables_lua.globals().PackagedReleaseInitSource = packaged_release_init
 saved_variables_lua.globals().SavedVariablesConstantsSource = (root / "Core\\Constants.lua").read_text(encoding="utf-8-sig")
 saved_variables_lua.globals().SavedVariablesTTCSource = (root / "Core\\TamrielTradeCentre.lua").read_text(encoding="utf-8-sig")
 saved_variables_lua.globals().SavedVariablesItemFiltersSource = (root / "Tracking\\ItemFilters.lua").read_text(encoding="utf-8-sig")

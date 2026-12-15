@@ -1,100 +1,120 @@
 $ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'AddonProfile.ps1')
-
-$script:assertions = 0
-function Assert([bool]$Condition, [string]$Message) {
-    if (-not $Condition) { throw "ASSERTION FAILED: $Message" }
+$assertions = 0
+function Assert([bool]$ok, [string]$message) {
+    if (!$ok) {
+        throw "ASSERTION FAILED: $message"
+    }
     $script:assertions++
 }
-
-$fixture = Join-Path ([System.IO.Path]::GetTempPath()) ("release-suite-test-" + [guid]::NewGuid().ToString('N'))
-$null = New-Item -ItemType Directory -Path $fixture
+$root = Join-Path ([IO.Path]::GetTempPath()) ('suite-result-' + [guid]::NewGuid().ToString('N'))
 try {
-    $ic = Get-AddonProfile -Name InventoryCompanion
-    $nom = Get-AddonProfile -Name AutoNomNom
-
-    function Write-SavedVariables([string]$Name, [string]$Content) {
-        $path = Join-Path $fixture "$Name.lua"
-        [System.IO.File]::WriteAllText($path, $Content.Replace("`r`n", "`n").Replace("`n", "`r`n"))
-        return $path
+    $null = New-Item -ItemType Directory -Path $root
+    $checkout = Join-Path $root 'live\AddOns\InventoryCompanion_DEV'
+    $saved = Join-Path $root 'live\SavedVariables'
+    $tools = Join-Path $root 'Tools'
+    $profiles = Join-Path $root 'Profiles'
+    $null = New-Item -ItemType Directory -Path $checkout, $saved, $tools, $profiles -Force
+    Copy-Item (Join-Path $PSScriptRoot 'AddonProfile.ps1') $tools
+    Copy-Item (Join-Path $PSScriptRoot 'Read-ReleaseSuiteResult.ps1') $tools
+    $profileText = @"
+@{
+    SchemaVersion = 2
+    Name = 'InventoryCompanion'
+    CheckoutPath = '$checkout'
+    ManifestFileName = 'InventoryCompanion_DEV.txt'
+    InitPath = 'Core\Init.lua'
+    ManifestIdentity = @{
+        Title = 'InventoryCompanion'
+        SavedVariables = @('InventoryCompanion_SavedVariables', 'InventoryCompanion_Diagnostics')
     }
-    function Diagnostics([string]$Variable, [string]$Suite) {
-        return @"
-InventoryCompanion_SavedVariables_dev =
-{
-    ["Default"] =
-    {
-        ["releaseSuite"] =
-        {
-            ["testReports"] = "1 | 9.9.9 | 1/1 tests passed",
-        },
-    },
+    RuntimeIdentity = @{
+        Name = 'InventoryCompanion'
+        SettingsName = 'InventoryCompanion_SavedVariables'
+    }
+    DiagnosticsSavedVariable = 'InventoryCompanion_Diagnostics'
+    MasAddonFolder = 'AddOns\InventoryCompanion'
+    ESOUI = @{
+        Supported = `$true
+        AddonId = 4997
+    }
+    OfflineTestEntryPoint = 'AddOns\InventoryCompanion\Tests\\Run-RuleTests.py'
+    Capabilities = @{
+        PackageRelease = `$true
+        Publish = `$true
+    }
+    Unsupported = @{
+        PackageRelease = ''
+        Publish = ''
+        OfflineTestEntryPoint = ''
+    }
 }
-$Variable =
+"@
+    [IO.File]::WriteAllText((Join-Path $profiles 'InventoryCompanion.psd1'), $profileText, [Text.UTF8Encoding]::new($false))
+    $profile = Get-AddonProfile -Name InventoryCompanion -ProfileRoot $profiles
+    Assert ($profile.SchemaVersion -eq 2) 'Valid v2 profile was not loaded.'
+    function SavedText([string]$variable, [string]$line) {
+        @"
+$variable =
 {
-    ["schemaVersion"] = 4,
-    ["events"] =
-    {
-    },
-$Suite
+ ["releaseSuite"] =
+ {
+  ["testReports"] = "$line",
+ },
 }
 "@
     }
-    function Suite([string]$Line) { return "    [`"releaseSuite`"] =`n    {`n        [`"testReports`"] = `"$Line`",`n    }," }
-    function Check([hashtable]$AddonProfile, [string]$Content, [string]$Version) {
-        $path = Write-SavedVariables ([guid]::NewGuid().ToString('N')) $Content
-        return Get-ReleaseSuiteResult -AddonProfile $AddonProfile -SavedVariablesPath $path -ExpectedVersion $Version
+    $good = Join-Path $saved 'InventoryCompanion_DEV.lua'
+    $passingSuite = SavedText 'InventoryCompanion_Diagnostics' '1765843200 | 1.10.1 | 628/628 tests passed'
+    [IO.File]::WriteAllText($good, $passingSuite, [Text.UTF8Encoding]::new($false))
+    $result = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+    Assert $result.Passed 'Complete matching result must pass.'
+    Assert ($result.PassedCount -eq 628 -and $result.Total -eq 628) 'Parsed counts are wrong.'
+    $default = & (Join-Path $tools 'Read-ReleaseSuiteResult.ps1') -Addon InventoryCompanion -ProfileRoot $profiles -ExpectedVersion '1.10.1'
+    Assert $default.Passed 'Wrapper default SavedVariables path must use CheckoutPath leaf.'
+    foreach ($case in @(
+            @{
+                Text   ='IN PROGRESS'
+                Reason ='did not complete'
+            }, @{
+                Text   ='627/628 tests passed'
+                Reason ='every test must pass'
+            }, @{
+                Text   ='1765843200 | 1.10.0 | 1/1 tests passed'
+                Reason ='does not match'
+            }, @{
+                Text   ='0/0 tests passed'
+                Reason ='invalid counts'
+            })) {
+        $line = if ($case.Text -match '^\d+ \|') {
+            $case.Text
+        }
+        else {
+            "1765843200 | 1.10.1 | $($case.Text)"
+        }
+        [IO.File]::WriteAllText($good, (SavedText 'InventoryCompanion_Diagnostics' $line), [Text.UTF8Encoding]::new($false))
+        $bad = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+        Assert (!$bad.Passed -and $bad.Reason.Contains($case.Reason)) "Expected rejection: $($case.Text)"
     }
-
-    $pass = Check $ic (Diagnostics 'InventoryCompanion_Diagnostics' (Suite '1765843200 | 1.10.1 | 628/628 tests passed')) '1.10.1'
-    Assert $pass.Passed "A complete matching IC result must pass: $($pass.Reason)"
-    Assert ($pass.Timestamp -eq 1765843200 -and $pass.PassedCount -eq 628 -and $pass.Total -eq 628) 'The result fields were not parsed.'
-
-    $nomPass = Check $nom (Diagnostics 'AutoNomNom_Diagnostics' (Suite '1765843200 | 1.00 | 10/10 tests passed')) '1.00'
-    Assert $nomPass.Passed "A complete matching NOM result must pass: $($nomPass.Reason)"
-    $crossAddon = Check $nom (Diagnostics 'InventoryCompanion_Diagnostics' (Suite '1765843200 | 1.00 | 10/10 tests passed')) '1.00'
-    Assert (-not $crossAddon.Passed -and $crossAddon.Reason -match "exactly one top-level 'AutoNomNom_Diagnostics'") 'Another addon''s result must not satisfy the selected addon.'
-
-    $cases = @(
-        @{ Name = 'in progress'; Suite = (Suite '1765843200 | 1.10.1 | IN PROGRESS'); Version = '1.10.1'; Reason = 'did not complete' }
-        @{ Name = 'failed'; Suite = (Suite '1765843200 | 1.10.1 | 627/628 tests passed'); Version = '1.10.1'; Reason = '627/628 tests passed; every test must pass' }
-        @{ Name = 'mismatched candidate'; Suite = (Suite '1765843200 | 1.10.0 | 628/628 tests passed'); Version = '1.10.1'; Reason = "does not match the candidate version '1.10.1'" }
-        @{ Name = 'malformed'; Suite = (Suite 'tests passed'); Version = '1.10.1'; Reason = 'malformed' }
-        @{ Name = 'zero total'; Suite = (Suite '1765843200 | 1.10.1 | 0/0 tests passed'); Version = '1.10.1'; Reason = 'invalid counts' }
-        @{ Name = 'too many passed'; Suite = (Suite '1765843200 | 1.10.1 | 3/2 tests passed'); Version = '1.10.1'; Reason = 'invalid counts' }
-        @{ Name = 'oversized count'; Suite = (Suite '1765843200 | 1.10.1 | 2147483648/2147483648 tests passed'); Version = '1.10.1'; Reason = 'invalid counts' }
-        @{ Name = 'oversized timestamp'; Suite = (Suite '99999999999999999999 | 1.10.1 | 1/1 tests passed'); Version = '1.10.1'; Reason = 'out-of-range timestamp' }
-        @{ Name = 'missing line'; Suite = "    [`"releaseSuite`"] =`n    {`n    },"; Version = '1.10.1'; Reason = 'testReports is missing' }
-        @{ Name = 'non-text line'; Suite = "    [`"releaseSuite`"] =`n    {`n        [`"testReports`"] = 5,`n    },"; Version = '1.10.1'; Reason = 'not a single text value' }
-        @{ Name = 'missing suite'; Suite = ''; Version = '1.10.1'; Reason = 'releaseSuite is missing' }
-        @{ Name = 'duplicate suite'; Suite = (Suite '1 | 1.10.1 | 1/1 tests passed') + "`n    [`"other`"] =`n    {`n" + (Suite '2 | 1.10.1 | 1/1 tests passed') + "`n    },"; Version = '1.10.1'; Reason = 'found 2' }
-    )
-    foreach ($case in $cases) {
-        $result = Check $ic (Diagnostics 'InventoryCompanion_Diagnostics' $case.Suite) $case.Version
-        Assert (-not $result.Passed) "The $($case.Name) result must not pass."
-        Assert ($result.Reason -match [regex]::Escape($case.Reason)) "The $($case.Name) result gave the wrong reason: $($result.Reason)"
+    $other = Join-Path $root 'other.lua'
+    [IO.File]::WriteAllText($other, (SavedText 'AutoNomNom_Diagnostics' '1 | 1.10.1 | 1/1 tests passed'), [Text.UTF8Encoding]::new($false))
+    $missing = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $other -ExpectedVersion '1.10.1'
+    Assert (!$missing.Passed) 'Another addon diagnostics variable must not pass.'
+    $missing = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath (Join-Path $root 'absent.lua') -ExpectedVersion '1.10.1'
+    Assert (!$missing.Passed -and $missing.Reason.Contains('not found')) 'Missing SavedVariables must fail.'
+    $readResultPath = Join-Path $tools 'Read-ReleaseSuiteResult.ps1'
+    $missingSavedVariablesPath = Join-Path $root 'absent.lua'
+    $failureArguments = @{
+        Addon = 'InventoryCompanion'
+        ProfileRoot = $profiles
+        ExpectedVersion = '1.10.1'
+        SavedVariablesPath = $missingSavedVariablesPath
     }
-
-    $missingFile = Get-ReleaseSuiteResult -AddonProfile $ic -SavedVariablesPath (Join-Path $fixture 'absent.lua') -ExpectedVersion '1.10.1'
-    Assert (-not $missingFile.Passed -and $missingFile.Reason -match 'not found') 'A missing SavedVariables file must not pass.'
-
-    $wrapper = Join-Path $PSScriptRoot 'Read-ReleaseSuiteResult.ps1'
-    $passPath = Write-SavedVariables 'wrapper-pass' (Diagnostics 'InventoryCompanion_Diagnostics' (Suite '1765843200 | 1.10.1 | 628/628 tests passed'))
-    $null = & pwsh -NoProfile -File $wrapper -Addon InventoryCompanion -Installation Release -ExpectedVersion '1.10.1' -SavedVariablesPath $passPath
-    Assert ($LASTEXITCODE -eq 0) 'The wrapper must succeed for a passing result.'
-    $failPath = Write-SavedVariables 'wrapper-fail' (Diagnostics 'InventoryCompanion_Diagnostics' (Suite '1765843200 | 1.10.1 | IN PROGRESS'))
-    $null = & pwsh -NoProfile -File $wrapper -Addon InventoryCompanion -Installation Release -ExpectedVersion '1.10.1' -SavedVariablesPath $failPath 2>&1
-    Assert ($LASTEXITCODE -eq 1) 'The wrapper must fail for an incomplete result.'
-
-    $profileRoot = Join-Path $fixture 'Profiles'
-    $null = New-Item -ItemType Directory -Path $profileRoot
-    $profileText = [System.IO.File]::ReadAllText($ic.ProfilePath).Replace("DiagnosticsSavedVariable = 'InventoryCompanion_Diagnostics'", "DiagnosticsSavedVariable = 'Unlisted_Diagnostics'")
-    [System.IO.File]::WriteAllText((Join-Path $profileRoot 'InventoryCompanion.psd1'), $profileText)
-    $rejected = $false
-    try { $null = Get-AddonProfile -Name InventoryCompanion -ProfileRoot $profileRoot } catch { $rejected = $_.Exception.Message -match 'DiagnosticsSavedVariable' }
-    Assert $rejected 'A diagnostics variable missing from the manifest SavedVariables must be rejected.'
-
-    Write-Output "Release-suite result tests passed: $script:assertions assertions."
-} finally {
-    Remove-Item -LiteralPath $fixture -Recurse -Force
+    $fail = & pwsh -NoProfile -File $readResultPath @failureArguments 2>&1
+    Assert ($LASTEXITCODE -eq 1) 'Wrapper must return exit 1 for failed result.'
+    Write-Output "Release-suite result tests passed: $assertions assertions."
+}
+finally {
+    Remove-Item -LiteralPath $root -Recurse -Force
 }

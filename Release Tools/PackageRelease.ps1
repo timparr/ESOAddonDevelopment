@@ -1,1079 +1,792 @@
+#Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Addon,
-    [string]$ProfileRoot,
-    [ValidateSet("Stage", "Finalize", "Cancel", "Backup", "RuntimeIdentity")]
-    [string]$Action = "Stage"
+    [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Addon, [string]$ProfileRoot,
+    [ValidateSet('Backup', 'RuntimeIdentity', 'Freeze', 'Discard', 'Advance')][string]$Action = 'Backup'
 )
-
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-
 . (Join-Path $PSScriptRoot 'ReleaseWaiver.ps1')
 $profile = Get-AddonProfile -Name $Addon -ProfileRoot $ProfileRoot
-Assert-AddonProfileCapability $profile 'PackageRelease'
-Assert-AddonProfileCapability $profile 'DevReleaseSplit'
-$masRoot = [System.IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
-$addonRoot = $profile.DevCheckoutPath
-if (-not (Test-Path -LiteralPath $addonRoot -PathType Container) -or
-    (Split-Path $addonRoot -Leaf) -cne $profile.Installation.DevName) {
-    throw "Profile DEV checkout does not exist with the configured installation name: $addonRoot"
-}
-$candidateRoot = Join-Path (Split-Path $addonRoot -Parent) $profile.Installation.ReleaseName
+$masRoot = [IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
+$addonRoot = $profile.CheckoutPath
 $manifestPath = Join-Path $addonRoot $profile.ManifestFileName
+$initPath = Join-Path $addonRoot $profile.InitPath
 $masAddonRoot = Join-Path $masRoot $profile.MasAddonFolder
 $publishRoot = Join-Path $masAddonRoot 'Publish'
-$stateDirectory = Join-Path $publishRoot '.release-test'
-$statePath = Join-Path $stateDirectory 'state.json'
 $currentReleaseRoot = Join-Path $publishRoot 'Current release'
-$reviewPath = Join-Path $currentReleaseRoot 'ReleaseReview.md'
-$readmePath = Join-Path $currentReleaseRoot 'ReadMe.bbcode'
-$changelogPath = Join-Path $currentReleaseRoot 'Changelog.bbcode'
-$sourceDocumentPaths = @(
-    'Project\Publishing\Source Documents\ReadMe-Header.bbcode'
-    'Project\Publishing\Source Documents\ReadMe-Body.bbcode'
-    'Project\Publishing\Source Documents\Changelog.bbcode'
-)
-$finalReleaseDocuments = [ordered]@{
-    "ReadMe.bbcode" = $readmePath
-    "Changelog.bbcode" = $changelogPath
-}
-
-function Backup-SavedVariables {
-    $liveRoot = Split-Path (Split-Path $addonRoot -Parent) -Parent
-    $savedVariablesDirectory = Join-Path $liveRoot "SavedVariables"
-    $installationNames = @((Split-Path $candidateRoot -Leaf), (Split-Path $addonRoot -Leaf))
-    $sourceFiles = @(foreach ($name in $installationNames) {
-        $path = Join-Path $savedVariablesDirectory "$name.lua"
-        if (Test-Path -LiteralPath $path -PathType Leaf) {
-            Get-Item -LiteralPath $path
-        }
-    })
-    if ($sourceFiles.Count -eq 0) {
-        Write-Warning "No ESO saved variables files found for '$($installationNames -join "', '")' in '$savedVariablesDirectory'; no backup was created. Confirm the active profile before gameplay testing."
-        return
+$statePath = Join-Path $currentReleaseRoot 'freeze.json'
+$sourceDocumentRoot = Join-Path $addonRoot 'Project\Publishing\Source Documents'
+$readmePath = Join-Path $addonRoot 'ReadMe.bbcode'
+$changelogPath = Join-Path $addonRoot 'Changelog.bbcode'
+$reviewPath = Join-Path $addonRoot 'ReleaseReview.md'
+function Invoke-Git([string[]]$Arguments) {
+    $result = @(& git -C $addonRoot @Arguments 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        throw "git $($Arguments -join ' ') failed: $($result -join "`n")"
     }
-
-    $backupDirectory = Join-Path $masAddonRoot "Saved Variable Backups"
-    $null = New-Item -ItemType Directory -Path $backupDirectory -Force
-    $timestamp = [datetime]::UtcNow.ToString("yyyyMMdd-HHmmssfff'Z'")
-    foreach ($sourceFile in $sourceFiles) {
-        $backupBaseName = if ($sourceFile.BaseName -eq $profile.Installation.DevName) {
-            $profile.Installation.DevName
-        } else {
-            $profile.Installation.ReleaseName + '_RELEASE'
-        }
-        $backupPath = Join-Path $backupDirectory "$backupBaseName-$timestamp.lua"
-        $suffix = 1
-        while (Test-Path -LiteralPath $backupPath) {
-            $backupPath = Join-Path $backupDirectory "$backupBaseName-$timestamp-$suffix.lua"
-            $suffix++
-        }
-        Copy-Item -LiteralPath $sourceFile.FullName -Destination $backupPath
-        $sourceHash = (Get-FileHash -LiteralPath $sourceFile.FullName -Algorithm SHA256).Hash
-        $backupHash = (Get-FileHash -LiteralPath $backupPath -Algorithm SHA256).Hash
-        if ($sourceHash -ne $backupHash) {
-            throw "SavedVariables backup verification failed: '$backupPath'. Do not begin gameplay testing."
-        }
-        Write-Output "SavedVariables source: $($sourceFile.FullName)"
-        Write-Output "SavedVariables backup: $backupPath"
-        Write-Output "SavedVariables backup SHA256: $backupHash"
-    }
-    Write-Output "Backup is the last-on-disk snapshot, not necessarily ESO's current in-memory settings. Exit ESO before restoring it."
+    return ($result -join "`n").TrimEnd("`r", "`n")
 }
-
-function Assert-NoLinks([string]$Path) {
-    $items = @((Get-Item -LiteralPath $Path -Force)) + @(Get-ChildItem -LiteralPath $Path -Force -Recurse)
-    foreach ($item in $items) {
-        # OneDrive placeholders are reparse points too, but do not redirect paths.
-        if ($item.LinkType -in @("Junction", "SymbolicLink")) {
-            throw "Release paths must not contain junctions or symbolic links: $($item.FullName)"
-        }
+function Get-GitBytes([string[]]$Arguments) {
+    $psi = [Diagnostics.ProcessStartInfo]::new()
+    $psi.FileName = 'git'
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.ArgumentList.Add('-C')
+    $psi.ArgumentList.Add($addonRoot)
+    foreach ($arg in $Arguments) {
+        $psi.ArgumentList.Add($arg)
+    }
+    $process = [Diagnostics.Process]::new()
+    $process.StartInfo = $psi
+    $null = $process.Start()
+    $memoryStream = [IO.MemoryStream]::new()
+    $process.StandardOutput.BaseStream.CopyTo($memoryStream)
+    $err = $process.StandardError.ReadToEnd()
+    $process.WaitForExit()
+    if ($process.ExitCode -ne 0) {
+        $memoryStream.Dispose()
+        throw "git $($Arguments -join ' ') failed: $err"
+    }
+    $outputBytes = $memoryStream.ToArray()
+    $memoryStream.Dispose()
+    $process.Dispose()
+    return , $outputBytes
+}
+function Assert-GitCheckout {
+    if (-not(Test-Path -LiteralPath $addonRoot -PathType Container) -or (Invoke-Git @('rev-parse', '--is-inside-work-tree')) -cne 'true') {
+        throw "Checkout is not a git repository: $addonRoot"
     }
 }
-
-function Get-FileRecord([string]$Path, [string]$RelativePath) {
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "Required release file is missing: $Path"
+function Get-ManifestPaths {
+    if (-not(Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+        throw "Manifest not found: $manifestPath"
+    }
+    $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($manifestPath))
+    $prefix = [IO.Path]::GetFullPath($addonRoot).TrimEnd('\') + '\'
+    $paths = [Collections.Generic.List[string]]::new()
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $null = $seen.Add([IO.Path]::GetFullPath($manifestPath))
+    foreach ($line in ($text -split '\r?\n')) {
+        $rel = $line.Trim().Replace('/', '\')
+        if (-not $rel -or $rel.StartsWith('#') -or $rel.StartsWith('--')) {
+            continue
+        }
+        if ([IO.Path]::IsPathRooted($rel)) {
+            throw "Manifest entry must stay inside the add-on folder: $rel"
+        }
+        $full = [IO.Path]::GetFullPath((Join-Path $addonRoot $rel))
+        if (-not $full.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Manifest entry must stay inside the add-on folder: $rel"
+        }
+        if (-not $seen.Add($full)) {
+            throw "Duplicate manifest entry: $rel"
+        }
+        if (-not(Test-Path -LiteralPath $full -PathType Leaf)) {
+            throw "Manifest-listed file does not exist: $rel"
+        }
+        $paths.Add($rel)
+    }
+    $initFull = [IO.Path]::GetFullPath((Join-Path $addonRoot $profile.InitPath))
+    if (-not $seen.Contains($initFull)) {
+        throw "Manifest must list $($profile.InitPath)."
+    }
+    return , $paths.ToArray()
+}
+function Get-Record([string]$file, [string]$relative) {
+    if (-not(Test-Path -LiteralPath $file -PathType Leaf)) {
+        throw "Required release file is missing: $file"
     }
     [pscustomobject]@{
-        Path = $RelativePath
-        Hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+        Path =$relative.Replace('\', '/')
+        Hash =(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
     }
 }
-
-function Get-AddOnVersion([string]$Version) {
-    if ($Version -notmatch '^(\d+)\.(\d+)(?:\.(\d+))?$') {
-        throw "Expected major.minor.patch version (legacy major.minor is accepted as patch zero)."
+function Get-EncodedVersion([string]$version) {
+    $versionMatch = [regex]::Match($version, '^(\d+)\.(\d+)(?:\.(\d+))?$')
+    if (!$versionMatch.Success) {
+        throw 'Expected major.minor.patch version (legacy major.minor is accepted as patch zero).'
     }
-    $major = [long]$Matches[1]
-    $minor = [long]$Matches[2]
-    $patch = [long]$Matches[3]
+    $major = [long]$versionMatch.Groups[1].Value
+    $minor = [long]$versionMatch.Groups[2].Value
+    $patch = if ($versionMatch.Groups[3].Success) {
+        [long]$versionMatch.Groups[3].Value
+    }
+    else {
+        0
+    }
     if ($major -gt 214748 -or $minor -gt 99 -or $patch -gt 99) {
-        throw "AddOnVersion encoding requires minor/patch components from 0 to 99 and a positive 32-bit integer result."
+        throw 'AddOnVersion components are out of range.'
     }
-    $integerVersion = $major * 10000 + $minor * 100 + $patch
-    if ($integerVersion -lt 1 -or $integerVersion -gt [int]::MaxValue) {
-        throw "AddOnVersion encoding requires a positive 32-bit integer result."
+    $addonVersion = $major * 10000 + $minor * 100 + $patch
+    if ($addonVersion -lt 1 -or $addonVersion -gt [int]::MaxValue) {
+        throw 'AddOnVersion must be positive 32-bit integer.'
     }
-    return [int]$integerVersion
+    return [int]$addonVersion
 }
-
-function Set-DevelopmentVersion([string]$Version) {
-    $integerVersion = Get-AddOnVersion $Version
-    $initPath = Join-Path $addonRoot $profile.InitPath
-    $manifest = Get-Content -LiteralPath $manifestPath -Raw
-    $init = Get-Content -LiteralPath $initPath -Raw
-    $manifestBytes = [System.IO.File]::ReadAllBytes($manifestPath)
-    $initBytes = [System.IO.File]::ReadAllBytes($initPath)
-    if ([regex]::Matches($manifest, '(?m)^## Version: [^\r\n]*').Count -ne 1 -or
-        [regex]::Matches($manifest, '(?m)^## AddOnVersion: [^\r\n]*').Count -ne 1 -or
-        [regex]::Matches($init, '(?m)^    Version = .+,\r?$').Count -ne 1) {
-        throw "Cannot update development version: expected one manifest Version, AddOnVersion, and runtime version."
+function Get-CheckoutVersion {
+    $manifest = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($manifestPath))
+    $versionMatch = [regex]::Matches($manifest, '(?m)^## Version: (\d+\.\d+(?:\.\d+)?)\s*$')
+    if ($versionMatch.Count -ne 1) {
+        throw 'Manifest must contain exactly one ## Version (x.y.z or legacy x.y).'
     }
-    $updatedManifest = [regex]::Replace($manifest, '(?m)^## Version: [^\r\n]*', "## Version: $Version")
-    $updatedManifest = [regex]::Replace($updatedManifest, '(?m)^## AddOnVersion: [^\r\n]*', "## AddOnVersion: $integerVersion")
-    try {
-        $utf8WithoutBom = [System.Text.UTF8Encoding]::new($false)
-        [System.IO.File]::WriteAllText($manifestPath, $updatedManifest, $utf8WithoutBom)
-        [System.IO.File]::WriteAllText(
-            $initPath, ([regex]::Replace($init, '(?m)^    Version = [^\r\n]*', "    Version = `"$Version`",")),
-            $utf8WithoutBom
-        )
-    } catch {
-        [System.IO.File]::WriteAllBytes($manifestPath, $manifestBytes)
-        [System.IO.File]::WriteAllBytes($initPath, $initBytes)
-        throw
+    $version = $versionMatch[0].Groups[1].Value
+    $encoded = Get-EncodedVersion $version
+    $addonVersionMatches = [regex]::Matches($manifest, '(?m)^## AddOnVersion: (\d+)\s*$')
+    if ($addonVersionMatches.Count -ne 1 -or [int]$addonVersionMatches[0].Groups[1].Value -ne $encoded) {
+        throw "Manifest AddOnVersion must equal $encoded for Version $version."
     }
-    Write-Output "Development version is now $Version"
+    $init = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($initPath))
+    $initVersionDeclarations = [regex]::Matches($init, '(?m)^    Version = "[^"]+",\s*$')
+    $matchingInitVersion = [regex]::Matches(
+        $init,
+        "(?m)^    Version = `"$([regex]::Escape($version))`",\s*$"
+    )
+    if ($initVersionDeclarations.Count -ne 1 -or $matchingInitVersion.Count -ne 1) {
+        throw "Init Version must exactly match manifest Version $version."
+    }
+    return $version
 }
-
-function Get-CandidateRecords {
-    Assert-NoLinks $candidateRoot
-    $prefix = $candidateRoot + [System.IO.Path]::DirectorySeparatorChar
-    foreach ($file in Get-ChildItem -LiteralPath $candidateRoot -File -Recurse -Force | Sort-Object FullName) {
-        Get-FileRecord $file.FullName $file.FullName.Substring($prefix.Length)
+function Assert-ReleaseNaming([string[]]$paths) {
+    if ((Split-Path $addonRoot -Leaf) -cne $profile.Name -or $profile.ManifestFileName -cne "$($profile.Name).txt") {
+        throw 'Freeze requires release-named checkout and manifest.'
     }
-}
-
-function Get-DevelopmentRuntimeIdentity {
-    $manifestLines = @(Get-Content -LiteralPath $manifestPath)
-    $rootPrefix = $addonRoot + [System.IO.Path]::DirectorySeparatorChar
-    $runtimeFiles = [System.Collections.Generic.List[string]]::new()
-    $seenPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($line in $manifestLines) {
-        $relativePath = $line.Trim().Replace('/', '\')
-        if (-not $relativePath -or $relativePath.StartsWith("#") -or $relativePath.StartsWith("--")) {
-            continue
-        }
-        $path = [System.IO.Path]::GetFullPath((Join-Path $addonRoot $relativePath))
-        if ([System.IO.Path]::IsPathRooted($relativePath) -or
-            -not $path.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
-            throw "Manifest entry must stay inside the add-on folder: $relativePath"
-        }
-        if (-not $seenPaths.Add($relativePath)) {
-            throw "Duplicate manifest entry: $relativePath"
-        }
-        $runtimeFiles.Add($relativePath)
+    $manifestText = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($manifestPath))
+    $expected = '(?m)^## Title: ' + [regex]::Escape($profile.ManifestIdentity.Title) + '(?: - [^\r\n]+)?\s*$'
+    $saved = '## SavedVariables: ' + (@($profile.ManifestIdentity.SavedVariables) -join ' ')
+    $titleLines = [regex]::Matches($manifestText, '(?m)^## Title: [^\r\n]+\s*$')
+    $titleMatchesProfile = $manifestText -match $expected
+    $savedVariableLines = [regex]::Matches($manifestText, '(?m)^## SavedVariables: [^\r\n]*\s*$')
+    $savedVariablesMatchProfile = [regex]::Matches(
+        $manifestText,
+        '(?m)^' + [regex]::Escape($saved) + '\s*$'
+    )
+    if ($titleLines.Count -ne 1 -or -not $titleMatchesProfile -or
+        $savedVariableLines.Count -ne 1 -or $savedVariablesMatchProfile.Count -ne 1) {
+        throw 'Manifest Title or SavedVariables identity does not match the profile.'
     }
-    if (-not $seenPaths.Contains($profile.InitPath)) {
-        throw "The development manifest must include $($profile.InitPath)."
-    }
-    $records = @(foreach ($relativePath in $runtimeFiles) {
-        Get-FileRecord (Join-Path $addonRoot $relativePath) $relativePath
-    })
-    return Get-HotfixRuntimeIdentity $records @($runtimeFiles) $profile
-}
-
-function Set-ReviewPendingItemsComplete([string]$Content) {
-    $lines = @($Content -split "\r?\n")
-    $sectionStart = [Array]::IndexOf($lines, "### Pending items")
-    if ($sectionStart -lt 0) {
-        throw "Release review Pending items section was not found."
-    }
-    $sectionEnd = $lines.Count
-    for ($index = $sectionStart + 1; $index -lt $lines.Count; $index++) {
-        if ($lines[$index] -match '^### ') {
-            $sectionEnd = $index
-            break
-        }
-    }
-    $updated = [System.Collections.Generic.List[string]]::new()
-    for ($index = 0; $index -le $sectionStart; $index++) { $updated.Add($lines[$index]) }
-    $updated.Add("")
-    $updated.Add("- None.")
-    for ($index = $sectionEnd; $index -lt $lines.Count; $index++) { $updated.Add($lines[$index]) }
-    return ($updated -join "`r`n")
-}
-
-function Set-ReviewSummaryPackageComplete([string]$Content) {
-    $lines = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in ($Content -split "\r?\n")) { $lines.Add($line) }
-    $sectionStart = $lines.IndexOf("### Summary")
-    if ($sectionStart -lt 0) {
-        throw "Release review Summary section was not found."
-    }
-    $sectionEnd = $lines.Count
-    for ($index = $sectionStart + 1; $index -lt $lines.Count; $index++) {
-        if ($lines[$index] -match '^### ') {
-            $sectionEnd = $index
-            break
-        }
-    }
-    $updated = $false
-    for ($index = $sectionStart + 1; $index -lt $sectionEnd; $index++) {
-        $updatedLine = [regex]::Replace(
-            $lines[$index],
-            '(?i)final package verification is pending',
-            'final package verification passed'
-        )
-        if ($updatedLine -ne $lines[$index]) {
-            $lines[$index] = $updatedLine
-            $updated = $true
-        }
-    }
-    if (-not $updated) {
-        $summaryLine = $sectionEnd - 1
-        while ($summaryLine -gt $sectionStart -and [string]::IsNullOrWhiteSpace($lines[$summaryLine])) {
-            $summaryLine--
-        }
-        if ($summaryLine -eq $sectionStart) {
-            throw "Release review Summary section is empty."
-        }
-        if ($lines[$summaryLine] -notmatch '(?i)final package verification passed') {
-            $lines[$summaryLine] += " Final package verification passed."
-        }
-    }
-    return ($lines -join "`r`n")
-}
-
-function Complete-PackageReview([string]$Content, [string]$Version) {
-    $packageChecks = @(
+    $initText = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($initPath))
+    $releaseIdentifiers = @(
         @{
-            Marker = "Confirm the intended top-level add-on folder(s)"
-            Result = "PASS: Finalize verified $($profile.Installation.ReleaseName)-v$Version.zip against the frozen candidate; the final package hash is provided with the approval request."
+            Key = 'Name'
+            Value = $profile.RuntimeIdentity.Name
         }
         @{
-            Marker = "Exclude executables unless a documented ESOUI exception permits them"
-            Result = "PASS: The final ZIP contains only the frozen runtime files and approved release documents; excluded files are absent."
-        }
-        @{
-            Marker = "Required upload files are the ReadMe, Changelog, and ZIP file"
-            Result = "PASS: The final ZIP contains the approved combined ReadMe, Changelog, and review; all entries were byte-verified and the retained ZIP hash matches."
+            Key = 'SettingsName'
+            Value = $profile.RuntimeIdentity.SettingsName
         }
     )
-    $lines = $Content -split "\r?\n"
-    $inChecks = $false
-    $matched = @{}
-    for ($index = 0; $index -lt $lines.Count; $index++) {
-        if ($lines[$index] -eq "### Checks performed and results") {
-            $inChecks = $true
-            continue
+    foreach ($identifier in $releaseIdentifiers) {
+        $line = "    $($identifier.Key) = `"$($identifier.Value)`","
+        $assignmentCount = [regex]::Matches(
+            $initText,
+            "(?m)^[ `t]*$($identifier.Key)[ `t]*="
+        ).Count
+        $exactAssignmentCount = [regex]::Matches(
+            $initText,
+            '(?m)^' + [regex]::Escape($line) + '\s*$'
+        ).Count
+        if ($assignmentCount -ne 1 -or $exactAssignmentCount -ne 1) {
+            throw "Init must contain exactly one release identity assignment: $line"
         }
-        if ($lines[$index] -match '^### ') {
-            $inChecks = $false
-            continue
+    }
+    if ($paths -notcontains $profile.InitPath) {
+        throw "Manifest must list InitPath $($profile.InitPath)."
+    }
+}
+function Assert-Nonempty([string]$path) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Required nonempty release file is missing: $path"
+    }
+    $file = Get-Item -LiteralPath $path
+    $content = [IO.File]::ReadAllText($path)
+    if ($file.Length -eq 0 -or [string]::IsNullOrWhiteSpace($content)) {
+        throw "Required nonempty release file is missing: $path"
+    }
+}
+function Assert-Review([string]$content, [string]$version) {
+    if ($content -notmatch '(?m)^Status: \[Not Approved\]\s*$') {
+        throw 'Release review Status must be [Not Approved] before Freeze.'
+    }
+    if ($content -notmatch "(?m)^Release version: $([regex]::Escape($version))\s*$") {
+        throw "Release review version must match $version."
+    }
+    if ($content -notmatch '(?m)^Release commit: <filled at freeze>\s*$') {
+        throw 'Release review must contain Release commit placeholder.'
+    }
+    $requiredSections = @(
+        'Checks performed and results', 'Test results', 'Summary', 'Findings',
+        'Pending items', 'Documentation review', 'Version recommendation', 'Changes reviewed'
+    )
+    foreach ($section in $requiredSections) {
+        if ($content -notmatch "(?m)^### $([regex]::Escape($section))\s*$") {
+            throw "Release review is incomplete: $section."
         }
-        if (-not $inChecks -or $lines[$index] -notmatch '^\| .+ \|$' -or
-            $lines[$index] -match '^\|[-| ]+\|$') {
-            continue
+    }
+    if ($content -notmatch '(?m)^- UAT: PASS; runtime identity: [A-Fa-f0-9]{64}; .+\S\s*$') {
+        throw 'Release review must record passing UAT, runtime identity, and observations.'
+    }
+    $syntheticRateMatch = [regex]::Match($content, '(?m)^- (\d+)/(\d+) synthetic tests passed\s*$')
+    if (!$syntheticRateMatch.Success) {
+        throw 'Release review needs a valid synthetic test rate.'
+    }
+    $syntheticPassed = [decimal]$syntheticRateMatch.Groups[1].Value
+    $syntheticTotal = [decimal]$syntheticRateMatch.Groups[2].Value
+    if ($syntheticTotal -lt 1 -or $syntheticPassed -gt $syntheticTotal) {
+        throw 'Release review needs a valid synthetic test rate.'
+    }
+    $userTestRateMatch = [regex]::Match($content, '(?m)^- (\d+)/(\d+) user driven unit tests passed\s*$')
+    $accepted = $content -match '(?m)^- \*\*F-\d+ — ACCEPTED BY AUTHOR\.\*\* @Tim-P accepted for .+ \[user-tests \d+/\d+\]:'
+    if (-not $userTestRateMatch.Success) {
+        if (-not $accepted) {
+            throw 'User-driven tests must all pass or be author-accepted.'
         }
-        $cells = @($lines[$index].Trim('|').Split('|') | ForEach-Object { $_.Trim() })
-        if ($cells.Count -ne 3) {
-            throw "Unexpected release review check row: $($lines[$index])"
+    }
+    else {
+        $userTestsPassed = [decimal]$userTestRateMatch.Groups[1].Value
+        $userTestsTotal = [decimal]$userTestRateMatch.Groups[2].Value
+        if ($userTestsTotal -lt 1 -or $userTestsPassed -gt $userTestsTotal) {
+            throw 'User-driven tests must all pass or be author-accepted.'
         }
-        foreach ($packageCheck in $packageChecks) {
-            if ($cells[0].Contains($packageCheck.Marker)) {
-                if ($matched.ContainsKey($packageCheck.Marker) -or
-                    $cells[2] -notmatch '^(PENDING(?:\s|:|$)|ACCEPTED F-\d+: .*\S)') {
-                    throw "Expected one pending or author-accepted package check for '$($packageCheck.Marker)'."
+        if ($userTestsPassed -ne $userTestsTotal -and -not $accepted) {
+            throw 'User-driven tests must all pass or be author-accepted.'
+        }
+    }
+    if ($content -match '(?m)^- Release candidate verification:') {
+        throw 'Review must not require release-candidate verification.'
+    }
+    $checks = [regex]::Match($content, '(?ms)^### Checks performed and results\s*\r?\n(?<body>.*?)(?=^### |\z)')
+    $rows = @($checks.Groups['body'].Value -split '\r?\n' | Where-Object {
+            $_ -match '^\| .+ \|$' -and $_ -notmatch '^\|[-| ]+\|$'
+        })
+    $marks = @(
+        'Confirm the intended top-level add-on folder(s)',
+        'Exclude executables unless a documented ESOUI exception permits them',
+        'Required upload files are the ReadMe, Changelog, and ZIP file'
+    )
+    $pending = 0
+    foreach ($row in $rows | Select-Object -Skip 1) {
+        $checkColumns = @($row.Trim('|').Split('|') | ForEach-Object {
+                $_.Trim()
+            })
+        if ($checkColumns.Count -ne 3) {
+            throw "Malformed review check: $row"
+        }
+        if ($checkColumns[2] -match '^(FAIL|UNRESOLVED)(?:\s|:|$)') {
+            throw "Review has failed/unresolved check: $row"
+        }
+        if ($checkColumns[2] -match '^PENDING(?:\s|:|$)') {
+            $pending++
+        }
+        elseif ($checkColumns[2] -notmatch '^(PASS|N/A|ACCEPTED F-\d+:|Certified by @Tim-P$|See documentation review$)') {
+            throw "Review check is incomplete: $row"
+        }
+    }
+    if ($pending -ne 3) {
+        throw 'Only the three package checks may remain pending before Freeze.'
+    }
+    foreach ($mark in $marks) {
+        $packageRows = @($rows | Where-Object {
+                $_.Contains($mark)
+            })
+        if ($packageRows.Count -ne 1 -or $packageRows[0] -notmatch '\| PENDING(?:\s|:|\|)') {
+            throw "Package check must be pending: $mark"
+        }
+    }
+    $pendingItemsMatch = [regex]::Match($content, '(?ms)^### Pending items\s*\r?\n(?<body>.*?)(?=^### |\z)')
+    $items = @($pendingItemsMatch.Groups['body'].Value -split '\r?\n' | Where-Object {
+            $_ -match '^- ' -and $_ -ne '- None.'
+        })
+    if ($items.Count -ne 3 -or @($items | Where-Object {
+                $_ -notmatch '^- Package and installation \('
+            }).Count) {
+        throw 'Only three package-verification items may be pending.'
+    }
+    foreach ($section in @('Summary', 'Findings', 'Changes reviewed', 'Version recommendation')) {
+        $sectionPattern = "(?ms)^### $([regex]::Escape($section))\s*\r?\n(?<body>.*?)(?=^### |\z)"
+        $sectionBody = [regex]::Match($content, $sectionPattern).Groups['body'].Value
+        if ([string]::IsNullOrWhiteSpace($sectionBody) -or $sectionBody -match '<(?:Brief|Finding|List|Recommend)') {
+            throw "Release review section is incomplete: $section"
+        }
+    }
+    foreach ($row in [regex]::Matches($content, '(?m)^\| `Project/Publishing/Source Documents/[^|]+` \|[^\r\n]+\|[^\r\n]+\|$')) {
+        if ($row.Value -notmatch '\| PASS(?:\s|:|\|)') {
+            throw "Documentation review row must pass: $($row.Value)"
+        }
+    }
+}
+function Complete-PackageReview([string]$content, [string]$commit) {
+    $results = @(@{
+            M ='Confirm the intended top-level add-on folder(s)'
+            R ="PASS: Freeze verified the single $($profile.Name)/ folder and required runtime files."
+        }, @{
+            M ='Exclude executables unless a documented ESOUI exception permits them'
+            R ='PASS: Freeze verified hidden paths, version-control files, executables, scripts, and unrelated files are absent.'
+        }, @{
+            M ='Required upload files are the ReadMe, Changelog, and ZIP file'
+            R ='PASS: Freeze verified ReadMe.bbcode, Changelog.bbcode, and ReleaseReview.md are present and byte-verified.'
+        })
+    $nl = if ($content.Contains("`r`n")) {
+        "`r`n"
+    }
+    else {
+        "`n"
+    }
+    $lines = $content -split '\r?\n'
+    foreach ($packageCheck in $results) {
+        $found = 0
+        for ($lineIndex = 0; $lineIndex -lt $lines.Count; $lineIndex++) {
+            if ($lines[$lineIndex].StartsWith('| ') -and $lines[$lineIndex].Contains($packageCheck.M)) {
+                $checkColumns = @($lines[$lineIndex].Trim('|').Split('|') | ForEach-Object {
+                        $_.Trim()
+                    })
+                if ($checkColumns.Count -ne 3 -or $checkColumns[2] -notmatch '^PENDING(?:\s|:|$)') {
+                    throw "Cannot complete package check $($packageCheck.M)."
                 }
-                $matched[$packageCheck.Marker] = $true
-                if ($cells[2] -match '^PENDING(?:\s|:|$)') {
-                    $cells[2] = $packageCheck.Result
-                } else {
-                    $cells[2] += " Final package bytes verified against the frozen candidate."
-                }
-                $lines[$index] = "| $($cells[0]) | $($cells[1]) | $($cells[2]) |"
+                $lines[$lineIndex] = "| $($checkColumns[0]) | $($checkColumns[1]) | $($packageCheck.R) |"
+                $found++
             }
         }
+        if ($found -ne 1) {
+            throw "Expected one package check: $($packageCheck.M)"
+        }
     }
-    if ($matched.Count -ne $packageChecks.Count) {
-        throw "Release review does not contain all expected pending package checks."
+    $done = $lines -join $nl
+    $done = [regex]::Replace($done, '(?m)^Status: \[Not Approved\]\s*$', 'Status: [Approved for Release]')
+    $done = [regex]::Replace($done, '(?m)^Release commit: <filled at freeze>\s*$', "Release commit: $commit")
+    $done = [regex]::Replace($done, '(?ms)(^### Pending items\s*\r?\n).*?(?=^### |\z)', ('$1' + $nl + '- None.' + $nl))
+    $syntheticRateMatch = [regex]::Match($done, '(?ms)^### Summary\s*\r?\n(?<body>.*?)(?=^### |\z)')
+    if (!$syntheticRateMatch.Success) {
+        throw 'Release review Summary section missing.'
     }
-    $completed = $lines -join "`r`n"
-    $completed = [regex]::Replace(
-        $completed,
-        '(?m)^Status: \[Not Approved\]\s*$',
-        "Status: [Approved for Release]"
-    )
-    if ($completed -eq $Content) {
-        throw "Release review package checks could not be completed."
+    if ($syntheticRateMatch.Groups['body'].Value -notmatch 'Final package verification passed\.') {
+        $summaryInsertionIndex = $syntheticRateMatch.Groups['body'].Index +
+            $syntheticRateMatch.Groups['body'].Length
+        $done = $done.Insert($summaryInsertionIndex, ($nl + 'Final package verification passed.'))
     }
-    $completed = Set-ReviewPendingItemsComplete $completed
-    return Set-ReviewSummaryPackageComplete $completed
+    return $done
 }
-
-function Assert-ZipMatchesRecords([string]$ArchivePath, [object[]]$PackageRecords) {
+function Assert-PackagePaths([string[]]$paths) {
+    $bad = @('.exe', '.dll', '.com', '.bat', '.cmd', '.ps1', '.psm1', '.py', '.sh', '.vbs', '.js', '.jar', '.msi')
+    foreach ($packagePath in $paths) {
+        $parts = $packagePath.Replace('\', '/').Split('/')
+        if ($parts | Where-Object {
+                $_.StartsWith('.') -or $_ -eq '.git'
+            }) {
+            throw "Package contains hidden or version-control path: $packagePath"
+        }
+        if ([IO.Path]::GetExtension($packagePath).ToLowerInvariant() -in $bad) {
+            throw "Package contains prohibited executable or script: $packagePath"
+        }
+    }
+    foreach ($packagePath in @('ReadMe.bbcode', 'Changelog.bbcode', 'ReleaseReview.md')) {
+        if ($paths -cnotcontains $packagePath) {
+            throw "Package is missing required file $packagePath."
+        }
+    }
+}
+function Assert-ZipMatchesRecords([string]$zip, [object[]]$records) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $expectedEntries = @{}
-    foreach ($record in $PackageRecords) {
-        $entryName = "$($profile.Installation.ReleaseName)/$($record.Path.Replace('\', '/'))"
-        if ($expectedEntries.ContainsKey($entryName)) {
-            throw "Duplicate package file path: $entryName"
-        }
-        $expectedEntries[$entryName] = $record.Hash
+    $expected = @{
     }
-    $archive = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
+    foreach ($record in $records) {
+        $entry = "$($profile.Name)/$($record.Path)"
+        if ($expected.ContainsKey($entry)) {
+            throw "Duplicate package path: $entry"
+        }
+        $expected[$entry] = $record.Hash
+    }
+    $archive = [IO.Compression.ZipFile]::OpenRead($zip)
     try {
-        foreach ($entry in $archive.Entries) {
-            if (-not $expectedEntries.ContainsKey($entry.FullName)) {
-                throw "Unexpected or duplicate ZIP entry: $($entry.FullName)"
+        foreach ($archiveEntry in $archive.Entries) {
+            if (!$expected.ContainsKey($archiveEntry.FullName)) {
+                throw "Unexpected or duplicate ZIP entry: $($archiveEntry.FullName)"
             }
-            $stream = $entry.Open()
-            $sha = [System.Security.Cryptography.SHA256]::Create()
+            $stream = $archiveEntry.Open()
+            $sha = [Security.Cryptography.SHA256]::Create()
             try {
-                $hash = [System.BitConverter]::ToString($sha.ComputeHash($stream)).Replace("-", "")
-            } finally {
+                $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '')
+            }
+            finally {
                 $sha.Dispose()
                 $stream.Dispose()
             }
-            if ($hash -ne $expectedEntries[$entry.FullName]) {
-                throw "ZIP file differs from the verified package: $($entry.FullName)"
+            if ($hash -ne $expected[$archiveEntry.FullName]) {
+                throw "ZIP file differs from verified package: $($archiveEntry.FullName)"
             }
-            $expectedEntries.Remove($entry.FullName)
+            $expected.Remove($archiveEntry.FullName)
         }
-        if ($expectedEntries.Count -gt 0) {
-            throw "ZIP is missing finalized release files."
+        if ($expected.Count) {
+            throw "ZIP missing files: $($expected.Keys -join ', ')"
         }
-    } finally {
+    }
+    finally {
         $archive.Dispose()
     }
 }
-
-function Read-TestState {
-    if (-not (Test-Path -LiteralPath $statePath -PathType Leaf)) {
-        throw "No staged release test exists. Run -Action Stage first."
+function Get-FreezeState {
+    if (!(Test-Path -LiteralPath $statePath -PathType Leaf)) {
+        throw "Freeze state not found: $statePath"
     }
-    $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-    if ($state.Schema -ne 1 -or $state.SourceRoot -ne $addonRoot -or $state.CandidateRoot -ne $candidateRoot) {
-        throw "Release-test state does not belong to this checkout."
+    $freezeState = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+    $validVersion = $freezeState.Version -match '^\d+\.\d+\.\d+$'
+    $expectedArchiveName = "$($profile.Name)-v$($freezeState.Version).zip"
+    $validReleaseMode = $freezeState.ReleaseMode -in @('Review', 'Hotfix')
+    $validArchiveHash = $freezeState.ArchiveSha256 -match '^[A-Fa-f0-9]{64}$'
+    $validRuntimeIdentity = $freezeState.RuntimeIdentity -match '^[A-Fa-f0-9]{64}$'
+    $validReviewedCommit = $freezeState.ReviewedCommit -match '^[A-Fa-f0-9]{40,64}$'
+    $validFreezeCommit = $freezeState.FreezeCommit -match '^[A-Fa-f0-9]{40,64}$'
+    if ($freezeState.Schema -ne 2 -or $freezeState.Addon -cne $profile.Name -or -not $validVersion -or
+        $freezeState.ArchiveName -cne $expectedArchiveName -or -not $validReleaseMode -or
+        -not $validArchiveHash -or -not $validRuntimeIdentity -or
+        -not $validReviewedCommit -or -not $validFreezeCommit -or
+        $freezeState.Records -isnot [array] -or $freezeState.Records.Count -lt 4) {
+        throw 'Freeze state has invalid or incomplete metadata.'
     }
-    if ($Action -eq "Finalize" -and $state.Completed) {
-        throw "This release test is already finalized. Cancel to remove the installed release before staging another."
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($record in $freezeState.Records) {
+        $path = [string]$record.Path
+        $invalidPath = [string]::IsNullOrWhiteSpace($path) -or $path.StartsWith('/') -or
+            $path -match '(^|[\\/])\.\.?([\\/]|$)' -or $path -match '(^|[\\/])\.git([\\/]|$)'
+        $invalidHash = $record.Hash -notmatch '^[A-Fa-f0-9]{64}$'
+        if ($invalidPath -or $invalidHash -or -not $seen.Add($path)) {
+            throw 'Freeze state contains an invalid package record.'
+        }
     }
-    if ($Action -eq "Finalize" -and -not (Test-Path -LiteralPath $candidateRoot -PathType Container)) {
-        throw "The staged candidate is missing. Restore it before finalizing or cancelling."
-    }
-    if (Test-Path -LiteralPath $candidateRoot) {
-        Assert-NoLinks $candidateRoot
-    }
-    return $state
+    return $freezeState
 }
-
-function Assert-ReleaseReview(
-    [string]$Content,
-    [string]$Version,
-    [string]$CandidateHash,
-    [bool]$RequireCandidateHash,
-    [bool]$AllowPendingPackageChecks = $false
-) {
-    $requiredStatus = if (-not $RequireCandidateHash) {
-        "Approved to Test"
-    } elseif ($AllowPendingPackageChecks) {
-        "Not Approved"
-    } else {
-        "Approved for Release"
+function Backup-SavedVariables {
+    $live = Split-Path (Split-Path $addonRoot -Parent) -Parent
+    $source = Join-Path $live "SavedVariables\$(Split-Path $addonRoot -Leaf).lua"
+    if (!(Test-Path -LiteralPath $source -PathType Leaf)) {
+        Write-Warning "SavedVariables file not found: $source; no backup was created."
+        return
     }
-    if ($Content -notmatch "(?m)^Status: \[$([regex]::Escape($requiredStatus))\]\s*$") {
-        throw "Release review Status must be [$requiredStatus] for this release action."
+    $dir = Join-Path $masAddonRoot 'Saved Variable Backups'
+    $null = New-Item -ItemType Directory -Path $dir -Force
+    $stamp = [datetime]::UtcNow.ToString("yyyyMMdd-HHmmssfff'Z'")
+    $dest = Join-Path $dir "$(Split-Path $addonRoot -Leaf)-$stamp.lua"
+    Copy-Item -LiteralPath $source -Destination $dest
+    $sourceHash = (Get-FileHash $source -Algorithm SHA256).Hash
+    $sectionBody = (Get-FileHash $dest -Algorithm SHA256).Hash
+    if ($sourceHash -ne $sectionBody) {
+        throw "SavedVariables backup verification failed: $dest"
     }
-    foreach ($field in @("Reviewer", "Add-on", "Reviewed source")) {
-        $fieldMatch = [regex]::Match($Content, "(?m)^$([regex]::Escape($field)): (.+?)\s*$")
-        if (-not $fieldMatch.Success -or $fieldMatch.Groups[1].Value -match '^(<|TODO|TBD)') {
-            throw "Release review must identify '$field'."
-        }
-    }
-    $reviewedAtMatch = [regex]::Match($Content, '(?m)^Reviewed \(UTC\): (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\s*$')
-    $reviewedAt = [datetime]::MinValue
-    if (-not $reviewedAtMatch.Success -or -not [datetime]::TryParseExact(
-        $reviewedAtMatch.Groups[1].Value, "yyyy-MM-dd'T'HH:mm:ss'Z'",
-        [System.Globalization.CultureInfo]::InvariantCulture,
-        [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$reviewedAt
-    )) {
-        throw "Release review must contain a valid 'Reviewed (UTC): YYYY-MM-DDTHH:mm:ssZ'."
-    }
-    if ($Content -notmatch "(?m)^Release version: $([regex]::Escape($Version))\s*$") {
-        throw "Release review must identify the agreed version ($Version)."
-    }
-    if ($RequireCandidateHash -and $Content -notmatch "(?m)^Candidate SHA256: $([regex]::Escape($CandidateHash))\s*$") {
-        throw "Release review must identify the frozen candidate with 'Candidate SHA256: $CandidateHash'."
-    }
-    if (-not $RequireCandidateHash -and $Content -notmatch '(?m)^Candidate SHA256: <filled after staging>\s*$') {
-        throw "Release review must contain the Candidate SHA256 placeholder before staging."
-    }
-    $reviewStatusMatch = [regex]::Match(
-        $Content, '(?m)^Review status: (COMPLETE - no findings|COMPLETE - findings present)\s*$'
-    )
-    if (-not $reviewStatusMatch.Success) {
-        throw "Release review must be complete with no unresolved findings before this release action."
-    }
-    $modeMatch = [regex]::Match($Content, '(?m)^Review mode: (DELTA|FULL)\s*$')
-    if (-not $modeMatch.Success) {
-        throw "Release review must specify Review mode as DELTA or FULL."
-    }
-    $baselineMatch = [regex]::Match($Content, '(?m)^Baseline review: ([^\r\n]+)')
-    $baseline = if ($baselineMatch.Success) { $baselineMatch.Groups[1].Value.Trim() } else { "" }
-    if (-not $baseline -or $baseline -match '^(<|TODO|TBD)' -or
-        ($modeMatch.Groups[1].Value -eq "DELTA" -and $baseline -match '^NONE\b')) {
-        throw "Release review must identify its approved Baseline review (or NONE for FULL)."
-    }
-    foreach ($section in @(
-        "Review scope", "Checks performed and results", "Test results", "Summary",
-        "Findings", "Documentation review", "Version recommendation", "Changes reviewed"
-    )) {
-        if ($Content -notmatch "(?m)^#{1,3} $([regex]::Escape($section))\s*$") {
-            throw "Release review is incomplete: $section"
-        }
-    }
-    if ($Content -match '(?m)^- \[ \] ') {
-        throw "Release review contains unchecked requirements or unresolved/failed checks."
-    }
-    $syntheticRate = [regex]::Match($Content, '(?m)^- (\d+)/(\d+) synthetic tests passed(?:\s+.*)?$')
-    if (-not $syntheticRate.Success -or
-        [decimal]$syntheticRate.Groups[1].Value -gt [decimal]$syntheticRate.Groups[2].Value) {
-        throw "Release review must record the synthetic unit-test pass/fail rate."
-    }
-    if ($Content -notmatch '(?m)^- DEV UAT: PASS; runtime identity: [A-Fa-f0-9]{64}; .+\S\s*$') {
-        throw "Release review must record passing DEV UAT, its runtime identity, and actual observations before staging."
-    }
-    if ($RequireCandidateHash -and
-        $Content -notmatch '(?m)^- Release candidate verification: PASS; .+\S\s*$') {
-        throw "Release review must record actual release-candidate verification before finalization."
-    }
-    $userTestRate = [regex]::Match($Content, '(?m)^- (\d+)/(\d+) user driven unit tests passed\s*$')
-    $hasUserTestRate = $userTestRate.Success
-    if ($hasUserTestRate -and
-        ([decimal]$userTestRate.Groups[2].Value -lt 1 -or
-         [decimal]$userTestRate.Groups[1].Value -gt [decimal]$userTestRate.Groups[2].Value)) {
-        throw "Release review must record a valid user-driven unit-test pass/fail rate."
-    }
-    if ($hasUserTestRate -and
-        [decimal]$userTestRate.Groups[1].Value -ne [decimal]$userTestRate.Groups[2].Value) {
-        throw "All DEV user-driven unit tests must pass before staging and finalization."
-    }
-    if (-not $hasUserTestRate) {
-        if ($RequireCandidateHash) {
-            throw "Release review must record DEV user-driven unit-test pass/fail rates before finalization."
-        }
-        throw "Release review must record DEV user-driven unit-test results before staging."
-    }
-    $summaryMatch = [regex]::Match($Content, '(?ms)^### Summary\s*\r?\n(?<body>.*?)(?=^### |\z)')
-    $findingsMatch = [regex]::Match($Content, '(?ms)^### Findings\s*\r?\n(?<body>.*?)(?=^### |\z)')
-    $changesMatch = [regex]::Match($Content, '(?ms)^### Changes reviewed\s*\r?\n(?<body>.*?)(?=^### |\z)')
-    $versionMatch = [regex]::Match($Content, '(?ms)^### Version recommendation\s*\r?\n(?<body>.*?)(?=^### |\z)')
-    $incompleteSections = [System.Collections.Generic.List[string]]::new()
-    if (-not $summaryMatch.Success -or
-        [string]::IsNullOrWhiteSpace($summaryMatch.Groups["body"].Value.Trim()) -or
-        $summaryMatch.Groups["body"].Value -match '<Summary of the report\.>') {
-        $incompleteSections.Add("Summary")
-    }
-    $findingLines = @($findingsMatch.Groups["body"].Value -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-    $noFindings = $findingLines.Count -eq 1 -and
-        $findingLines[0] -eq "- No findings identified in the assessed scope."
-    $acceptedFindings = @{}
-    $findingIds = @{}
-    $resolvedFindings = $findingLines.Count -gt 0
-    foreach ($line in $findingLines) {
-        $resolved = [regex]::Match($line, '^- \*\*(F-\d+) — RESOLVED\.')
-        if ($resolved.Success) {
-            if ($findingIds.ContainsKey($resolved.Groups[1].Value)) { $resolvedFindings = $false }
-            $findingIds[$resolved.Groups[1].Value] = $true
-            continue
-        }
-        $accepted = [regex]::Match($line,
-            "^- \*\*(F-\d+) — ACCEPTED BY AUTHOR\.\*\* @Tim-P accepted for $([regex]::Escape($Version)) \[(review|synthetic-tests \d+/\d+|user-tests \d+/\d+)\]: .*\S")
-        if (-not $accepted.Success -or $findingIds.ContainsKey($accepted.Groups[1].Value)) {
-            $resolvedFindings = $false
-            continue
-        }
-        $findingIds[$accepted.Groups[1].Value] = $true
-        $acceptedFindings[$accepted.Groups[1].Value] = @{
-            Scope = $accepted.Groups[2].Value
-            Referenced = $false
-        }
-    }
-    $validFindings = if ($reviewStatusMatch.Groups[1].Value -eq "COMPLETE - no findings") {
-        $noFindings
-    } else {
-        $resolvedFindings
-    }
-    if (-not $findingsMatch.Success -or -not $validFindings) {
-        $incompleteSections.Add("Findings")
-    }
-    if (-not $changesMatch.Success -or $changesMatch.Groups["body"].Value -match 'List the examined') {
-        $incompleteSections.Add("Changes reviewed")
-    }
-    if (-not $versionMatch.Success -or
-        [string]::IsNullOrWhiteSpace($versionMatch.Groups["body"].Value.Trim()) -or
-        $versionMatch.Groups["body"].Value -match '<Recommend the next') {
-        $incompleteSections.Add("Version recommendation")
-    }
-    if ($incompleteSections.Count) {
-        throw "Release review must complete these sections: $($incompleteSections -join ', ')."
-    }
-    $acceptResult = {
-        param([string]$Result)
-        $match = [regex]::Match($Result, '^ACCEPTED (F-\d+): .*\S')
-        if (-not $match.Success -or -not $acceptedFindings.ContainsKey($match.Groups[1].Value)) {
-            return $false
-        }
-        $acceptedFindings[$match.Groups[1].Value].Referenced = $true
-        return $true
-    }
-    $checkSection = [regex]::Match($Content, '(?ms)^### Checks performed and results\s*\r?\n(?<body>.*?)(?=^### |\z)')
-    $checkRows = @($checkSection.Groups["body"].Value -split '\r?\n' | Where-Object { $_ -match '^\| .+ \|$' -and $_ -notmatch '^\|[-| ]+\|$' })
-    $pendingCheckLabels = [System.Collections.Generic.List[string]]::new()
-    foreach ($row in $checkRows | Select-Object -Skip 1) {
-        $cells = @($row.Trim('|').Split('|') | ForEach-Object { $_.Trim() })
-        $prefilledResult = $cells.Count -eq 3 -and
-            $cells[2] -in @("Certified by @Tim-P", "See documentation review")
-        if ($cells.Count -ne 3 -or $cells[1] -notin @("Yes", "No") -or
-            (-not $prefilledResult -and
-             $cells[2] -notmatch '^(PASS|FAIL|PENDING|UNRESOLVED|N/A)(?:\s|:|$)' -and
-             -not (& $acceptResult $cells[2]))) {
-            throw "Release review has an incomplete row in Checks performed and results: $row"
-        }
-        if ($cells[2] -match '^(FAIL|UNRESOLVED)(?:\s|:|$)') {
-            throw "Release review contains an unresolved/failed check: $row"
-        }
-        if ($cells[2] -match '^PENDING(?:\s|:|$)') {
-            $pendingCheckLabels.Add($cells[0])
-        }
-        if ($RequireCandidateHash -and -not $AllowPendingPackageChecks -and
-            $cells[2] -match '^PENDING(?:\s|:|$)') {
-            throw "Release review still contains a pending check before finalization: $row"
-        }
-    }
-    $pendingSection = [regex]::Match($Content, '(?ms)^### Pending items\s*\r?\n(?<body>.*?)(?=^### |\z)')
-    if (-not $pendingSection.Success) {
-        throw "Release review must contain the Pending items section."
-    }
-    $pendingItems = @($pendingSection.Groups["body"].Value -split '\r?\n' |
-        Where-Object { $_ -match '^- ' -and $_ -notmatch '^- <' -and $_ -notmatch '^- None\.$' })
-    if ($RequireCandidateHash -and -not $AllowPendingPackageChecks -and $pendingItems.Count -gt 0) {
-        throw "Release review still has Pending items before finalization."
-    }
-    if ($AllowPendingPackageChecks) {
-        $packageChecks = @(
-            @{ Check = "Confirm the intended top-level add-on folder(s)"; Item = "runtime files and archive contents" }
-            @{ Check = "Exclude executables unless a documented ESOUI exception permits them"; Item = "(exclusions)" }
-            @{ Check = "Required upload files are the ReadMe, Changelog, and ZIP file"; Item = "(required upload files)" }
-        )
-        if ($pendingItems.Count -ne $pendingCheckLabels.Count -or
-            @($pendingItems | Where-Object { $_ -notmatch '^- Package and installation \(' }).Count -gt 0) {
-            throw "Only the three package-verification checks may remain pending before finalization."
-        }
-        $matchedPending = 0
-        foreach ($packageCheck in $packageChecks) {
-            $rows = @($checkRows | Select-Object -Skip 1 | Where-Object { $_.Contains($packageCheck.Check) })
-            if ($rows.Count -ne 1) {
-                throw "Only the three package-verification checks may remain pending before finalization."
-            }
-            $cells = @($rows[0].Trim('|').Split('|') | ForEach-Object { $_.Trim() })
-            $itemCount = @($pendingItems | Where-Object { $_.Contains($packageCheck.Item) }).Count
-            if ($cells[2] -match '^PENDING(?:\s|:|$)') {
-                $matchedPending++
-                if ($itemCount -ne 1) {
-                    throw "Pending items must identify each package-verification check exactly once."
-                }
-            } elseif ($cells[2] -notmatch '^ACCEPTED F-\d+: .*\S' -or $itemCount -ne 0) {
-                throw "Only the three package-verification checks may remain pending before finalization."
-            }
-        }
-        if ($matchedPending -ne $pendingCheckLabels.Count) {
-            throw "Only the three package-verification checks may remain pending before finalization."
-        }
-    }
-    $documentationSection = [regex]::Match($Content, '(?ms)^### Documentation review\s*\r?\n(?<body>.*?)(?=^### |\z)')
-    $documentationRows = @($documentationSection.Groups["body"].Value -split '\r?\n' |
-        Where-Object { $_ -match '^\| .+ \|$' -and $_ -notmatch '^\|[-| ]+\|$' })
-    foreach ($row in $documentationRows | Select-Object -Skip 1) {
-        $cells = @($row.Trim('|').Split('|') | ForEach-Object { $_.Trim() })
-        if ($cells.Count -ne 3 -or
-            ($cells[2] -notmatch '^PASS(?:\s|:|$)' -and -not (& $acceptResult $cells[2]))) {
-            throw "Release review has an incomplete row in Documentation review: $row"
-        }
-    }
-    foreach ($id in $acceptedFindings.Keys) {
-        if (-not $acceptedFindings[$id].Referenced) {
-            throw "Release review must complete these sections: Findings (accepted finding $id is not referenced)."
-        }
-    }
-    $acceptedScopes = @($acceptedFindings.Values | Where-Object { $_.Referenced } | ForEach-Object { $_.Scope })
-    if ($syntheticRate.Groups[1].Value -ne $syntheticRate.Groups[2].Value -and
-        $acceptedScopes -notcontains "synthetic-tests $($syntheticRate.Groups[1].Value)/$($syntheticRate.Groups[2].Value)") {
-        throw "Release review records failing synthetic tests without author acceptance."
-    }
-    if ($hasUserTestRate -and $userTestRate.Groups[1].Value -ne $userTestRate.Groups[2].Value -and
-        $acceptedScopes -notcontains "user-tests $($userTestRate.Groups[1].Value)/$($userTestRate.Groups[2].Value)") {
-        throw "Release review records failing user-driven unit tests without author acceptance."
-    }
+    Write-Output "SavedVariables source: $source"
+    Write-Output "SavedVariables backup: $dest"
+    Write-Output "SavedVariables backup SHA256: $sectionBody"
+    Write-Output 'Backup is the last-on-disk snapshot. Exit ESO before restoring it.'
 }
-
-function Remove-Candidate {
-    # Retain ownership state until removal succeeds, allowing recovery after a failure.
-    if (Test-Path -LiteralPath $candidateRoot) {
-        Assert-NoLinks $candidateRoot
-        Remove-Item -LiteralPath $candidateRoot -Recurse -Force
+function Set-DevelopmentVersion([string]$version) {
+    $encoded = Get-EncodedVersion $version
+    $manifestText = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($manifestPath))
+    $initText = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($initPath))
+    $versionDeclarationCount = [regex]::Matches($manifestText, '(?m)^## Version: [^\r\n]*').Count
+    $addonVersionDeclarationCount = [regex]::Matches($manifestText, '(?m)^## AddOnVersion: [^\r\n]*').Count
+    $initVersionDeclarationCount = [regex]::Matches($initText, '(?m)^    Version = .+,\s*$').Count
+    if ($versionDeclarationCount -ne 1 -or $addonVersionDeclarationCount -ne 1 -or
+        $initVersionDeclarationCount -ne 1) {
+        throw 'Cannot advance: version declarations must be unique.'
     }
-    Remove-Item -LiteralPath $statePath
-    Write-Output "Script-owned release installation removed. Development was left unchanged."
+    $updatedManifest = [regex]::Replace($manifestText, '(?m)^## Version: [^\r\n]*', "## Version: $version")
+    $updatedManifest = [regex]::Replace($updatedManifest, '(?m)^## AddOnVersion: [^\r\n]*', "## AddOnVersion: $encoded")
+    $updatedInit = [regex]::Replace($initText, '(?m)^    Version = [^\r\n]*', "    Version = `"$version`",")
+    if ($updatedManifest -ceq $manifestText -or $updatedInit -ceq $initText) {
+        throw 'Advance did not change version files.'
+    }
+    [IO.File]::WriteAllText($manifestPath, $updatedManifest, [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($initPath, $updatedInit, [Text.UTF8Encoding]::new($false))
 }
-
-if ($Action -eq "RuntimeIdentity") {
-    Write-Output "DEV UAT runtime identity: $(Get-DevelopmentRuntimeIdentity)"
-    return
-}
-if ($Action -eq "Backup") {
+if ($Action -eq 'Backup') {
     Backup-SavedVariables
     return
 }
-if ($Action -in @("Stage", "Cancel")) {
-    Write-Warning "ESO may remain open. Do not reload the UI or change characters while installed files are being changed."
+if (!(Test-Path -LiteralPath $addonRoot -PathType Container)) {
+    throw "Checkout does not exist: $addonRoot"
 }
-if ($Action -eq "Cancel") {
-    $null = Read-TestState
-    Remove-Candidate
+Assert-GitCheckout
+if ($Action -eq 'RuntimeIdentity') {
+    $paths = Get-ManifestPaths
+    $status = Invoke-Git (@('status', '--porcelain', '--untracked-files=all', '--') + @($profile.ManifestFileName) + $paths)
+    if (![string]::IsNullOrWhiteSpace($status)) {
+        throw "Manifest-listed runtime files have uncommitted or untracked changes:`n$status"
+    }
+    Write-Output "Runtime identity: $(Get-RuntimeIdentity $profile)"
     return
 }
-
-if ($Action -eq "Stage") {
+if ($Action -eq 'Freeze') {
+    Assert-AddonProfileCapability $profile 'PackageRelease'
+    $workStatus = Invoke-Git @('status', '--porcelain', '--untracked-files=all')
+    if (![string]::IsNullOrWhiteSpace($workStatus)) {
+        throw "Freeze requires a completely clean working tree:`n$workStatus"
+    }
+    $reviewedCommit = Invoke-Git @('rev-parse', 'HEAD')
+    $runtimePaths = Get-ManifestPaths
+    if ((Split-Path $addonRoot -Leaf) -cne $profile.Name -or $profile.ManifestFileName -cne "$($profile.Name).txt") {
+        throw 'Freeze requires release-named checkout and manifest.'
+    }
+    $version = Get-CheckoutVersion
+    Assert-ReleaseNaming $runtimePaths
+    $sourcePaths = @('ReadMe-Header.bbcode', 'ReadMe-Body.bbcode', 'Changelog.bbcode')
+    foreach ($packagePath in @($readmePath, $changelogPath, $reviewPath) + @($sourcePaths | ForEach-Object {
+                Join-Path $sourceDocumentRoot $_
+            })) {
+        Assert-Nonempty $packagePath
+    }
+    $sourceChange = [IO.File]::ReadAllBytes((Join-Path $sourceDocumentRoot 'Changelog.bbcode'))
+    $rootChange = [IO.File]::ReadAllBytes($changelogPath)
+    if ([Convert]::ToBase64String($sourceChange) -cne [Convert]::ToBase64String($rootChange)) {
+        throw 'Root Changelog.bbcode must be byte-identical to source Changelog.bbcode.'
+    }
+    $original = [IO.File]::ReadAllBytes($reviewPath)
+    $review = [Text.Encoding]::UTF8.GetString($original)
+    $hotfix = Test-HotfixReleaseWaiver $review
+    if ($hotfix) {
+        Assert-HotfixReleaseWaiver $review $version 'Freeze' $profile
+    }
+    else {
+        Assert-Review $review $version
+    }
+    $runtimeIdentity = Get-RuntimeIdentity $profile
+    if ($hotfix) {
+        Assert-HotfixRuntimeIdentity $review $profile
+    }
+    else {
+        $reported = [regex]::Match($review, '(?m)^- UAT: PASS; runtime identity: ([A-Fa-f0-9]{64});').Groups[1].Value.ToUpperInvariant()
+        if ($reported -cne $runtimeIdentity) {
+            throw 'UAT runtime identity does not match checkout runtime.'
+        }
+    }
+    $requiredPackagePaths = @('ReadMe.bbcode', 'Changelog.bbcode', 'ReleaseReview.md')
+    $paths = @($profile.ManifestFileName) + $runtimePaths + $requiredPackagePaths | Select-Object -Unique
+    Assert-PackagePaths $paths
+    $zipName = "$($profile.Name)-v$version.zip"
+    $zipPath = Join-Path $currentReleaseRoot $zipName
+    if (Test-Path -LiteralPath $zipPath) {
+        throw "Frozen ZIP already exists: $zipPath"
+    }
     if (Test-Path -LiteralPath $statePath) {
-        throw "A release installation is already managed by this script. Cancel to remove it before staging another."
+        throw "Freeze state already exists: $statePath"
     }
-    if (Test-Path -LiteralPath $candidateRoot) {
-        throw "Refusing to overwrite an existing installation: $candidateRoot"
+    $completed = if ($hotfix) {
+        Complete-HotfixReleaseWaiver $review $version $reviewedCommit $profile
     }
-} else {
-    $state = Read-TestState
-}
-
-if ($Action -eq "Stage") {
-$sourceManifestPath = $manifestPath
-if (-not (Test-Path -LiteralPath $sourceManifestPath -PathType Leaf)) {
-    throw "Development manifest not found: $sourceManifestPath"
-}
-$manifestLines = @(Get-Content -LiteralPath $sourceManifestPath)
-$manifestBytes = [System.IO.File]::ReadAllBytes($sourceManifestPath)
-$byteEncoding = [System.Text.Encoding]::GetEncoding(28591)
-$manifestContent = $byteEncoding.GetString($manifestBytes)
-foreach ($declaration in @(
-    @{ Name = "Title"; Expected = "(?m)^## Title: $([regex]::Escape($profile.ManifestIdentity.DevTitle))(?: - [^\r\n]+)?(?=\r?$)" }
-    @{ Name = "SavedVariables"; Expected = "(?m)^## SavedVariables: $([regex]::Escape((@($profile.ManifestIdentity.DevSavedVariables) + @($profile.ManifestIdentity.ExtraSavedVariables)) -join ' '))(?=\r?$)" }
-)) {
-    if ([regex]::Matches($manifestContent, "(?m)^##[ `t]*$($declaration.Name)[ `t]*:").Count -ne 1 -or
-        [regex]::Matches($manifestContent, $declaration.Expected).Count -ne 1) {
-        throw "Expected exactly one DEV manifest $($declaration.Name) declaration with the expected identity."
+    else {
+        Complete-PackageReview $review $reviewedCommit
     }
-}
-$versionLines = @($manifestLines | Where-Object { $_ -match '^##\s*Version:\s*(.+?)\s*$' })
-if ($versionLines.Count -ne 1) {
-    throw "The manifest must define exactly one ## Version."
-}
-$version = [regex]::Match($versionLines[0], '^##\s*Version:\s*(.+?)\s*$').Groups[1].Value
-if ($version -notmatch '^[A-Za-z0-9._-]+$') {
-    throw "Invalid package version: $version"
-}
-if ($version -notmatch '^(\d+)\.(\d+)(?:\.(\d+))?$') {
-    throw "Expected major.minor.patch version (legacy major.minor is accepted as patch zero)."
-}
-$nextPatchVersion = "{0}.{1}.{2}" -f [int]$Matches[1], [int]$Matches[2], (1 + [int]$Matches[3])
-$integerVersion = Get-AddOnVersion $version
-$null = Get-AddOnVersion $nextPatchVersion
-$integerVersionLines = @($manifestLines | Where-Object { $_ -match '^##\s*AddOnVersion:' })
-if ($integerVersionLines.Count -ne 1 -or
-    $integerVersionLines[0] -notmatch "^## AddOnVersion: $integerVersion\s*$") {
-    throw "The manifest must define exactly one ## AddOnVersion: $integerVersion matching Version $version."
-}
-
-$manifestFiles = [System.Collections.Generic.List[string]]::new()
-$seenPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-$rootPrefix = $addonRoot + [System.IO.Path]::DirectorySeparatorChar
-foreach ($line in $manifestLines) {
-    $relativePath = $line.Trim().Replace('/', '\')
-    if (-not $relativePath -or $relativePath.StartsWith("#") -or $relativePath.StartsWith("--")) {
-        continue
+    $reviewIsApproved = $completed -match '(?m)^Status: \[Approved for Release\]\s*$'
+    $reviewHasCommit = $completed -match "(?m)^Release commit: $([regex]::Escape($reviewedCommit))\s*$"
+    $reviewHasNoPendingItems = $completed -match '(?m)^- None\.\s*$'
+    if (!$hotfix -and (-not $reviewIsApproved -or -not $reviewHasCommit -or -not $reviewHasNoPendingItems)) {
+        throw 'Completed review failed final validation.'
     }
-    $sourcePath = [System.IO.Path]::GetFullPath((Join-Path $addonRoot $relativePath))
-    if ([System.IO.Path]::IsPathRooted($relativePath) -or -not $sourcePath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "Manifest entry must stay inside the add-on folder: $relativePath"
-    }
-    if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
-        throw "Manifest-listed file does not exist: $relativePath"
-    }
-    if (-not $seenPaths.Add($sourcePath)) {
-        throw "Duplicate manifest entry: $relativePath"
-    }
-    $manifestFiles.Add($relativePath)
-}
-if (-not $manifestFiles.Contains($profile.LoadCheckPath) -or -not $manifestFiles.Contains($profile.InitPath) -or
-    $manifestFiles.IndexOf($profile.LoadCheckPath) -ge $manifestFiles.IndexOf($profile.InitPath)) {
-    throw "The development manifest must include $($profile.LoadCheckPath) before $($profile.InitPath)."
-}
-$runtimeFiles = @($manifestFiles)
-$sourceInitBytes = [System.IO.File]::ReadAllBytes((Join-Path $addonRoot $profile.InitPath))
-$sourceInitContent = $byteEncoding.GetString($sourceInitBytes)
-if ([regex]::Matches($sourceInitContent, '(?m)^[ \t]*Version[ \t]*=').Count -ne 1 -or
-    [regex]::Matches($sourceInitContent, "(?m)^    Version = `"$([regex]::Escape($version))`",(?=\r?$)").Count -ne 1) {
-    throw "Runtime version must match the manifest version $version."
-}
-$releaseInitBytes = Convert-InstallationInit $sourceInitBytes "DEV" $profile
-$titlePattern = '(?m)^(## Title: )' + [regex]::Escape($profile.ManifestIdentity.DevTitle) + '(?= - |[\r\n]|$)'
-$titleEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + $profile.ManifestIdentity.ReleaseTitle }
-$releaseManifestContent = [regex]::Replace($manifestContent, $titlePattern, $titleEvaluator)
-$savedVariablesPattern = '(?m)^(## SavedVariables: )' + [regex]::Escape($profile.ManifestIdentity.DevSavedVariables) + '(?= |[\r\n]|$)'
-$savedVariablesEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + $profile.ManifestIdentity.ReleaseSavedVariables }
-$releaseManifestContent = [regex]::Replace($releaseManifestContent, $savedVariablesPattern, $savedVariablesEvaluator)
-foreach ($relativePath in $sourceDocumentPaths) {
-    $documentPath = Join-Path $addonRoot $relativePath
-    if (-not (Test-Path -LiteralPath $documentPath -PathType Leaf) -or
-        (Get-Item -LiteralPath $documentPath).Length -eq 0) {
-        throw "Prepare nonempty release source files before staging: $relativePath"
-    }
-    if ([string]::IsNullOrWhiteSpace([System.IO.File]::ReadAllText($documentPath))) {
-        throw "Prepare nonempty release source files before staging: $relativePath"
-    }
-}
-foreach ($requiredReleaseFile in @($readmePath, $changelogPath, $reviewPath)) {
-    if (-not (Test-Path -LiteralPath $requiredReleaseFile -PathType Leaf) -or
-        [string]::IsNullOrWhiteSpace([System.IO.File]::ReadAllText($requiredReleaseFile))) {
-        throw "Prepare the current release report, combined readme, and changelog before staging: $requiredReleaseFile"
-    }
-}
-$initialReviewContent = [System.IO.File]::ReadAllText($reviewPath)
-$releaseMode = if (Test-HotfixReleaseWaiver $initialReviewContent) { "Hotfix" } else { "Review" }
-if ($releaseMode -eq "Hotfix") {
-    Assert-HotfixReleaseWaiver $initialReviewContent $version "" "Stage" $profile
-} else {
-    Assert-ReleaseReview $initialReviewContent $version "" $false
-}
-$sourceEntries = @(
-    @{ IdentityPath = "DEV\$($profile.ManifestFileName)"; Path = $sourceManifestPath }
-    @{ IdentityPath = 'MAS\Processes\Release.md'; Path = Join-Path $masRoot 'Processes\Release.md' }
-    @{ IdentityPath = 'MAS\Processes\Templates\ReleaseReview.md'; Path = Join-Path $masRoot 'Processes\Templates\ReleaseReview.md' }
-    @{ IdentityPath = 'MAS\Release Tools\PackageRelease.ps1'; Path = Join-Path $PSScriptRoot 'PackageRelease.ps1' }
-    @{ IdentityPath = 'MAS\Release Tools\ReleaseWaiver.ps1'; Path = Join-Path $PSScriptRoot 'ReleaseWaiver.ps1' }
-    @{ IdentityPath = 'MAS\Release Tools\AddonProfile.ps1'; Path = Join-Path $PSScriptRoot 'AddonProfile.ps1' }
-    @{ IdentityPath = 'MAS\Release Tools\Publish-ESOUI.ps1'; Path = Join-Path $PSScriptRoot 'Publish-ESOUI.ps1' }
-    @{ IdentityPath = 'CONFIG\AddonProfile.psd1'; Path = $profile.ProfilePath }
-    @{ IdentityPath = 'MAS\Processes\Templates\HotfixReleaseWaiver.md'; Path = Join-Path $masRoot 'Processes\Templates\HotfixReleaseWaiver.md' }
-) + @($sourceDocumentPaths | ForEach-Object {
-    @{ IdentityPath = "DEV\$_"; Path = Join-Path $addonRoot $_ }
-}) + @($manifestFiles | ForEach-Object {
-    @{ IdentityPath = $_; Path = Join-Path $addonRoot $_ }
-})
-$sourceRecords = @(foreach ($entry in $sourceEntries) {
-    Get-FileRecord $entry.Path $entry.IdentityPath
-})
-if ($releaseMode -eq "Hotfix") {
-    Assert-HotfixRuntimeIdentity $initialReviewContent $sourceRecords $runtimeFiles $profile
-} else {
-    $reportedDevUatIdentity = [regex]::Match(
-        $initialReviewContent, '(?m)^- DEV UAT: PASS; runtime identity: ([A-Fa-f0-9]{64});'
-    ).Groups[1].Value.ToUpperInvariant()
-    $currentDevRuntimeIdentity = Get-HotfixRuntimeIdentity $sourceRecords $runtimeFiles $profile
-    if ($reportedDevUatIdentity -ne $currentDevRuntimeIdentity) {
-        throw "DEV UAT runtime identity does not match the source being staged."
-    }
-}
-
-    Backup-SavedVariables
-    $null = New-Item -ItemType Directory -Path $stateDirectory -Force
-    $null = New-Item -ItemType Directory -Path $candidateRoot
+    $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("$Addon-freeze-" + [guid]::NewGuid().ToString('N'))
+    $tempAddon = Join-Path $tempRoot $profile.Name
+    $tempZip = Join-Path ([IO.Path]::GetTempPath()) ("$Addon-freeze-" + [guid]::NewGuid().ToString('N') + '.zip')
+    $commitMade = $false
+    $zipMoved = $false
     try {
-        [System.IO.File]::WriteAllBytes(
-            (Join-Path $candidateRoot ($profile.Installation.ReleaseName + '.txt')),
-            $byteEncoding.GetBytes($releaseManifestContent)
-        )
-        foreach ($relativePath in $runtimeFiles) {
-            $destination = Join-Path $candidateRoot $relativePath
-            $null = New-Item -ItemType Directory -Path (Split-Path $destination -Parent) -Force
-            Copy-Item -LiteralPath (Join-Path $addonRoot $relativePath) -Destination $destination
+        $null = New-Item -ItemType Directory -Path $tempAddon -Force
+        foreach ($rel in $paths) {
+            $dest = Join-Path $tempAddon $rel
+            $null = New-Item -ItemType Directory -Path (Split-Path $dest -Parent) -Force
+            if ($rel -eq 'ReleaseReview.md') {
+                [IO.File]::WriteAllText($dest, $completed, [Text.UTF8Encoding]::new($false))
+            }
+            else {
+                Copy-Item -LiteralPath (Join-Path $addonRoot $rel) -Destination $dest
+            }
         }
-        [System.IO.File]::WriteAllBytes((Join-Path $candidateRoot $profile.InitPath), $releaseInitBytes)
-        $candidateManifest = $byteEncoding.GetString([System.IO.File]::ReadAllBytes((Join-Path $candidateRoot ($profile.Installation.ReleaseName + '.txt'))))
-        $expectedTitle = '(?m)^## Title: ' + [regex]::Escape($profile.ManifestIdentity.ReleaseTitle) + '(?: - [^\r\n]+)?\r?$'
-        $expectedSavedVariables = '(?m)^## SavedVariables: ' + [regex]::Escape($profile.ManifestIdentity.ReleaseSavedVariables)
-        if ($profile.ManifestIdentity.ExtraSavedVariables.Count -gt 0) {
-            $expectedSavedVariables += ' ' + (($profile.ManifestIdentity.ExtraSavedVariables | ForEach-Object { [regex]::Escape($_) }) -join ' ')
+        $records = @(foreach ($rel in $paths) {
+                Get-Record (Join-Path $tempAddon $rel) $rel
+            })
+        Compress-Archive -Path $tempAddon -DestinationPath $tempZip -CompressionLevel Optimal
+        Assert-ZipMatchesRecords $tempZip $records
+        if ($hotfix) {
+            Assert-HotfixReleaseWaiver $completed $version 'Publish' $profile
         }
-        $expectedSavedVariables += '\r?$'
-        if ($candidateManifest -notmatch $expectedTitle -or $candidateManifest -notmatch $expectedSavedVariables) {
-            throw "Candidate manifest identity does not agree with the release runtime."
+        [IO.File]::WriteAllText($reviewPath, $completed, [Text.UTF8Encoding]::new($false))
+        Invoke-Git @('add', '--', 'ReleaseReview.md') | Out-Null
+        Invoke-Git @('commit', '-m', "Freeze release v$version", '--', 'ReleaseReview.md') | Out-Null
+        $commitMade = $true
+        $freezeCommit = Invoke-Git @('rev-parse', 'HEAD')
+        $committed = Get-GitBytes @('show', "${freezeCommit}:ReleaseReview.md")
+        $committedHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($committed)).Replace('-', '')
+        [IO.File]::WriteAllBytes((Join-Path $tempAddon 'ReleaseReview.md'), $committed)
+        $records = @(foreach ($rel in $paths) {
+                Get-Record (Join-Path $tempAddon $rel) $rel
+            })
+        $reviewRecord = @($records | Where-Object Path -EQ 'ReleaseReview.md')
+        if ($reviewRecord.Count -ne 1 -or $reviewRecord[0].Hash -cne $committedHash) {
+            throw 'Committed review hash does not equal its package record.'
         }
-        $null = Convert-InstallationInit ([System.IO.File]::ReadAllBytes((Join-Path $candidateRoot $profile.InitPath))) "Release" $profile
-        Copy-Item -LiteralPath $readmePath -Destination (Join-Path $candidateRoot "ReadMe.bbcode")
-        $candidateRecords = @(Get-CandidateRecords)
-        if ($releaseMode -eq "Hotfix") {
-            Assert-HotfixRuntimeIdentity $initialReviewContent $candidateRecords $runtimeFiles $profile `
-                ([System.IO.File]::ReadAllBytes((Join-Path $candidateRoot $profile.InitPath)))
-        }
-        $candidateIdentity = (@($candidateRecords | ForEach-Object { "$($_.Path)|$($_.Hash)" } | Sort-Object) -join "`n")
-        $identitySha = [System.Security.Cryptography.SHA256]::Create()
-        try {
-            $candidateHash = [System.BitConverter]::ToString(
-                $identitySha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($candidateIdentity))
-            ).Replace("-", "")
-        } finally {
-            $identitySha.Dispose()
-        }
-        $reviewContent = $initialReviewContent
-        if ($reviewContent -notmatch '(?m)^Candidate SHA256: <filled after staging>\s*$') {
-            throw "Release review template must contain the Candidate SHA256 placeholder."
-        }
-        $reviewContent = [regex]::Replace($reviewContent, '(?m)^Release version: <agreed major\.minor\.patch version>\s*$', "Release version: $version")
-        $reviewContent = [regex]::Replace($reviewContent, '(?m)^Candidate SHA256: <filled after staging>\s*$', "Candidate SHA256: $candidateHash")
-        [System.IO.File]::WriteAllText($reviewPath, $reviewContent, [System.Text.UTF8Encoding]::new($false))
+        Compress-Archive -Path $tempAddon -DestinationPath $tempZip -CompressionLevel Optimal -Force
+        Assert-ZipMatchesRecords $tempZip $records
+        $null = New-Item -ItemType Directory -Path $currentReleaseRoot -Force
+        Move-Item -LiteralPath $tempZip -Destination $zipPath
+        $zipMoved = $true
+        $zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash
         $state = [ordered]@{
-            Schema = 1
-            Completed = $false
-            SourceRoot = $addonRoot
-            CandidateRoot = $candidateRoot
-            Version = $version
-            ReleaseMode = $releaseMode
-            RuntimeFiles = $runtimeFiles
-            StagedAt = [datetime]::UtcNow.ToString("o")
-            Sources = $sourceRecords
-            Candidate = $candidateRecords
+            Schema          =2
+            Addon           =$profile.Name
+            Version         =$version
+            ReleaseMode     =$(if ($hotfix) {
+                    'Hotfix'
+                }
+                else {
+                    'Review'
+                })
+            ReviewedCommit  =$reviewedCommit
+            FreezeCommit    =$freezeCommit
+            ArchiveName     =$zipName
+            ArchiveSha256   =$zipHash
+            RuntimeIdentity =$runtimeIdentity
+            Records         =@($records | ForEach-Object {
+                    @{
+                        Path =$_.Path
+                        Hash =$_.Hash
+                    }
+                })
         }
-        $state | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $statePath -Encoding UTF8
-        Set-DevelopmentVersion $nextPatchVersion
-    } catch {
-        # Do not leave an unrecorded candidate after failed staging.
-        Remove-Item -LiteralPath $candidateRoot -Recurse -Force
-        if (Test-Path -LiteralPath $statePath) { Remove-Item -LiteralPath $statePath }
-        [System.IO.File]::WriteAllText($reviewPath, $initialReviewContent, [System.Text.UTF8Encoding]::new($false))
+        $pending = "$statePath.tmp"
+        $state | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $pending -Encoding utf8
+        Move-Item -LiteralPath $pending -Destination $statePath
+    }
+    catch {
+        if ($zipMoved -and (Test-Path -LiteralPath $zipPath)) {
+            Remove-Item -LiteralPath $zipPath -Force
+        }
+        if (Test-Path -LiteralPath $statePath) {
+            Remove-Item -LiteralPath $statePath -Force
+        }
+        if ($commitMade) {
+            Invoke-Git @('reset', '--soft', 'HEAD~1') | Out-Null
+            Invoke-Git @('reset', '--mixed', 'HEAD') | Out-Null
+        }
+        [IO.File]::WriteAllBytes($reviewPath, $original)
         throw
     }
-    Write-Output "Staged release $version at $candidateRoot"
-    Write-Output "Staging finished. Only runtime files and the prepared combined ReadMe.bbcode were copied into the test installation."
-    if ($releaseMode -eq "Hotfix") {
-        Write-Output "DEV UAT was accepted before staging under the explicit hotfix waiver. Verify the staged candidate identity; reloading the release installation is not required."
-    } else {
-        Write-Output "Select only $($profile.Installation.ReleaseName) in your release-test add-on profile, then reload the UI. Verify Installation=$($profile.Installation.ReleaseName), runtime version=$version, AddOnVersion=$integerVersion, and no enabled DEV copy."
-        Write-Output "The staged runtime matches the DEV-tested runtime identity. Verify release identity and load, then run only checks that depend on the release installation or SavedVariables; do not repeat Debug Key autotests or manual transfers."
+    finally {
+        if (Test-Path -LiteralPath $tempRoot) {
+            Remove-Item -LiteralPath $tempRoot -Recurse -Force
+        }
+        if (Test-Path -LiteralPath $tempZip) {
+            Remove-Item -LiteralPath $tempZip -Force
+        }
     }
-    Write-Output "Installations use separate settings globals. Any automatic backup is only the last-on-disk snapshot."
-    if ($releaseMode -eq "Hotfix") {
-        Write-Output "Hotfix waiver accepted. Full standards review is explicitly skipped; focused tests, DEV UAT evidence, and all package integrity checks remain required."
-    }
-    if ($releaseMode -eq "Hotfix") {
-        Write-Output "DEV UAT evidence is recorded. After verifying the candidate, run Finalize to verify the waiver, documents, and package."
-    } else {
-        Write-Output "After release-candidate verification, update the Current release documents and report. Finalize copies the approved documents and report into the test installation and packages its files."
-    }
-    Write-Output "To remove this installation, run -Action Cancel without reloading during removal; then select DEV only and reload."
+    Write-Output "Frozen release: $version"
+    Write-Output "ZIP: $zipPath"
+    Write-Output "ZIP SHA256: $zipHash"
+    Write-Output "Freeze commit: $freezeCommit"
+    Write-Output "After ESOUI accepts upload, place annotated tag v$version on freeze commit $freezeCommit."
     return
 }
-
-$version = $state.Version
-$sha = [System.Security.Cryptography.SHA256]::Create()
-try {
-    $candidateIdentity = (@($state.Candidate | ForEach-Object { "$($_.Path)|$($_.Hash)" } | Sort-Object) -join "`n")
-    $candidateHash = [System.BitConverter]::ToString(
-        $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($candidateIdentity))
-    ).Replace("-", "")
-} finally {
-    $sha.Dispose()
-}
-$expectedCandidate = @($state.Candidate | ForEach-Object { "$($_.Path)|$($_.Hash)" } | Sort-Object)
-$actualCandidate = @(Get-CandidateRecords | ForEach-Object { "$($_.Path)|$($_.Hash)" } | Sort-Object)
-if (@(Compare-Object $expectedCandidate $actualCandidate).Count -gt 0) {
-    throw "Release candidate files changed since staging. Cancel and stage a fresh candidate for testing."
-}
-if (-not (Test-Path -LiteralPath $reviewPath -PathType Leaf)) {
-    throw "Prepare the current release report or authorized hotfix waiver before finalizing."
-}
-$reviewContent = [System.IO.File]::ReadAllText($reviewPath)
-$releaseMode = if ($state.PSObject.Properties["ReleaseMode"] -and $state.ReleaseMode -eq "Hotfix") {
-    "Hotfix"
-} else {
-    "Review"
-}
-if ($releaseMode -eq "Hotfix") {
-    Assert-HotfixReleaseWaiver $reviewContent $version $candidateHash "Finalize" $profile
-    Assert-HotfixRuntimeIdentity $reviewContent @($state.Sources) @($state.RuntimeFiles) $profile
-    Assert-HotfixRuntimeIdentity $reviewContent @($state.Candidate) @($state.RuntimeFiles) $profile `
-        ([System.IO.File]::ReadAllBytes((Join-Path $candidateRoot $profile.InitPath)))
-} else {
-    Assert-ReleaseReview $reviewContent $version $candidateHash $true $true
-    $reportedDevUatIdentity = [regex]::Match(
-        $reviewContent, '(?m)^- DEV UAT: PASS; runtime identity: ([A-Fa-f0-9]{64});'
-    ).Groups[1].Value.ToUpperInvariant()
-    $sourceDevUatIdentity = Get-HotfixRuntimeIdentity @($state.Sources) @($state.RuntimeFiles) $profile
-    $candidateDevUatIdentity = Get-HotfixRuntimeIdentity @($state.Candidate) @($state.RuntimeFiles) $profile `
-        ([System.IO.File]::ReadAllBytes((Join-Path $candidateRoot $profile.InitPath)))
-    if ($reportedDevUatIdentity -ne $sourceDevUatIdentity -or
-        $reportedDevUatIdentity -ne $candidateDevUatIdentity) {
-        throw "DEV UAT runtime identity does not match the frozen release candidate."
+$state = Get-FreezeState
+$version = [string]$state.Version
+$tag = "v$version"
+if ($Action -eq 'Discard') {
+    if (-not[string]::IsNullOrWhiteSpace((Invoke-Git @('tag', '--list', $tag)))) {
+        throw "Cannot discard frozen release after tag $tag exists."
     }
+    if (-not[string]::IsNullOrWhiteSpace((Invoke-Git @('status', '--porcelain', '--untracked-files=all')))) {
+        throw 'Discard requires a clean working tree.'
+    }
+    $bytes = Get-GitBytes @('show', "$($state.ReviewedCommit):ReleaseReview.md")
+    [IO.File]::WriteAllBytes($reviewPath, $bytes)
+    Invoke-Git @('add', '--', 'ReleaseReview.md') | Out-Null
+    Invoke-Git @('commit', '-m', "Reopen release review v$version", '--', 'ReleaseReview.md') | Out-Null
+    Remove-Item -LiteralPath (Join-Path $currentReleaseRoot $state.ArchiveName) -Force
+    Remove-Item -LiteralPath $statePath -Force
+    Write-Output "Removed frozen ZIP and freeze.json for $version; restored review from $($state.ReviewedCommit)."
+    return
 }
-
-$archiveName = "$($profile.Installation.ReleaseName)-v$version.zip"
-$archivePath = Join-Path $currentReleaseRoot $archiveName
-if (Test-Path -LiteralPath $archivePath) {
-    throw "Package already exists: $archivePath. Preserve it and prepare a clean Current release folder before another release."
+if (-not[string]::IsNullOrWhiteSpace((Invoke-Git @('status', '--porcelain', '--untracked-files=all')))) {
+    throw 'Advance requires a clean working tree.'
 }
-$archiveDirectory = Join-Path $publishRoot "Archive"
-$retainedArchive = Join-Path $archiveDirectory $archiveName
-if (Test-Path -LiteralPath $retainedArchive) {
-    throw "Archived release already exists: $retainedArchive. Do not overwrite a prior release."
+$type = Invoke-Git @('cat-file', '-t', "refs/tags/$tag")
+if ($type -cne 'tag') {
+    throw "Advance requires annotated tag $tag."
 }
-$packagingRoot = Join-Path ([System.IO.Path]::GetTempPath()) ($Addon + "-package-" + [guid]::NewGuid().ToString("N"))
-$preliminaryArchive = Join-Path ([System.IO.Path]::GetTempPath()) ($Addon + "-preliminary-" + [guid]::NewGuid().ToString("N") + ".zip")
-$temporaryArchive = Join-Path ([System.IO.Path]::GetTempPath()) ($Addon + "-" + [guid]::NewGuid().ToString("N") + ".zip")
-$candidateReadmePath = Join-Path $candidateRoot "ReadMe.bbcode"
-$originalReview = [System.IO.File]::ReadAllBytes($reviewPath)
-$originalCandidateDocuments = @{}
-foreach ($relativePath in @("ReadMe.bbcode", "Changelog.bbcode", "ReleaseReview.md")) {
-    $candidateDocumentPath = Join-Path $candidateRoot $relativePath
-    $originalCandidateDocuments[$relativePath] = if (Test-Path -LiteralPath $candidateDocumentPath -PathType Leaf) {
-        [System.IO.File]::ReadAllBytes($candidateDocumentPath)
-    } else {
-        $null
-    }
+$tagCommit = Invoke-Git @('rev-parse', "refs/tags/$tag^{commit}")
+if ($tagCommit -cne [string]$state.FreezeCommit) {
+    throw "Annotated tag $tag must point to freeze commit $($state.FreezeCommit)."
 }
-$candidateDocumentsApplied = $false
-$reviewUpdated = $false
-$archiveCreated = $false
-$retainedArchiveCreated = $false
-$packageVerified = $false
-try {
-    $null = New-Item -ItemType Directory -Path $packagingRoot
-    $packagingAddon = Join-Path $packagingRoot $profile.Installation.ReleaseName
-    Copy-Item -LiteralPath $candidateRoot -Destination $packagingAddon -Recurse
-    foreach ($relativePath in $finalReleaseDocuments.Keys) {
-        $source = $finalReleaseDocuments[$relativePath]
-        if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or
-            [string]::IsNullOrWhiteSpace([System.IO.File]::ReadAllText($source))) {
-            throw "Prepare nonempty final release documentation before finalization: $source"
-        }
-        Copy-Item -LiteralPath $source -Destination (Join-Path $packagingAddon $relativePath) -Force
+$manifestText = [regex]::Match($version, '^(\d+)\.(\d+)(?:\.(\d+))?$')
+if (!$manifestText.Success) {
+    throw "Invalid frozen version: $version"
+}
+$patchVersion = if ($manifestText.Groups[3].Success) {
+    [int]$manifestText.Groups[3].Value
+}
+else {
+    0
+}
+$next = '{0}.{1}.{2}' -f [int]$manifestText.Groups[1].Value, [int]$manifestText.Groups[2].Value, ($patchVersion + 1)
+if ((Get-CheckoutVersion) -cne $version) {
+    throw "Checkout version differs from frozen release $version."
+}
+Set-DevelopmentVersion $next
+$sourceChange = Join-Path $sourceDocumentRoot 'Changelog.bbcode'
+$bytes = [IO.File]::ReadAllBytes($sourceChange)
+$bom = $bytes.Length -ge 3 -and $bytes[0] -eq 239 -and $bytes[1] -eq 187 -and $bytes[2] -eq 191
+$text = [Text.Encoding]::UTF8.GetString($bytes)
+if ($text -notmatch '(?i)\[current version\]') {
+    $eol = if ($text.Contains("`r`n")) {
+        "`r`n"
     }
-    [System.IO.File]::WriteAllText(
-        (Join-Path $packagingAddon "ReleaseReview.md"), $reviewContent, [System.Text.UTF8Encoding]::new($false)
-    )
-    $preliminaryRecords = @(Get-ChildItem -LiteralPath $packagingAddon -File -Recurse -Force | ForEach-Object {
-        Get-FileRecord $_.FullName $_.FullName.Substring($packagingAddon.Length + 1)
-    })
-    Compress-Archive -LiteralPath $packagingAddon -DestinationPath $preliminaryArchive -CompressionLevel Optimal
-    Assert-ZipMatchesRecords $preliminaryArchive $preliminaryRecords
-
-    if ($releaseMode -eq "Hotfix") {
-        $finalReviewContent = Complete-HotfixReleaseWaiver $reviewContent $version $candidateHash $profile
-        Assert-HotfixReleaseWaiver $finalReviewContent $version $candidateHash "Publish" $profile
-    } else {
-        $finalReviewContent = Complete-PackageReview $reviewContent $version
-        Assert-ReleaseReview $finalReviewContent $version $candidateHash $true
+    elseif ($text.Contains("`r")) {
+        "`r"
     }
-    [System.IO.File]::WriteAllText(
-        (Join-Path $packagingAddon "ReleaseReview.md"), $finalReviewContent, [System.Text.UTF8Encoding]::new($false)
-    )
-    $packageRecords = @(Get-ChildItem -LiteralPath $packagingAddon -File -Recurse -Force | ForEach-Object {
-        Get-FileRecord $_.FullName $_.FullName.Substring($packagingAddon.Length + 1)
-    })
-    Compress-Archive -LiteralPath $packagingAddon -DestinationPath $temporaryArchive -CompressionLevel Optimal
-    Assert-ZipMatchesRecords $temporaryArchive $packageRecords
-
-    $candidateDocumentsApplied = $true
-    foreach ($relativePath in $finalReleaseDocuments.Keys) {
-        Copy-Item -LiteralPath $finalReleaseDocuments[$relativePath] `
-            -Destination (Join-Path $candidateRoot $relativePath) -Force
+    else {
+        "`n"
     }
-    [System.IO.File]::WriteAllText(
-        (Join-Path $candidateRoot "ReleaseReview.md"), $finalReviewContent, [System.Text.UTF8Encoding]::new($false)
-    )
-    $candidateFinalRecords = @(Get-CandidateRecords)
-    $expectedFinalRecords = @($packageRecords | ForEach-Object { "$($_.Path)|$($_.Hash)" } | Sort-Object)
-    $actualFinalRecords = @($candidateFinalRecords | ForEach-Object { "$($_.Path)|$($_.Hash)" } | Sort-Object)
-    if (@(Compare-Object $expectedFinalRecords $actualFinalRecords).Count -gt 0) {
-        throw "Finalized test-installation files differ from the verified package."
+    $lines = [Collections.Generic.List[string]]::new()
+    foreach ($line in ($text -split '\r\n|\n|\r')) {
+        $lines.Add($line)
     }
-    $reviewUpdated = $true
-    [System.IO.File]::WriteAllText($reviewPath, $finalReviewContent, [System.Text.UTF8Encoding]::new($false))
-    Move-Item -LiteralPath $temporaryArchive -Destination $archivePath
-    $archiveCreated = $true
-    $archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
-    $null = New-Item -ItemType Directory -Path $archiveDirectory -Force
-    $retainedStream = [System.IO.File]::Open($retainedArchive, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
-    $retainedArchiveCreated = $true
-    try {
-        $sourceStream = [System.IO.File]::OpenRead($archivePath)
-        try {
-            $sourceStream.CopyTo($retainedStream)
-        } finally {
-            $sourceStream.Dispose()
-        }
-    } finally {
-        $retainedStream.Dispose()
-    }
-    if ((Get-FileHash -LiteralPath $retainedArchive -Algorithm SHA256).Hash -ne $archiveHash) {
-        throw "The retained ZIP copy does not match the finalized package."
-    }
-    $packageVerified = $true
-} catch {
-    if (-not $packageVerified) {
-        if ($candidateDocumentsApplied) {
-            foreach ($relativePath in $originalCandidateDocuments.Keys) {
-                $candidateDocumentPath = Join-Path $candidateRoot $relativePath
-                $originalContent = $originalCandidateDocuments[$relativePath]
-                if ($null -eq $originalContent) {
-                    if (Test-Path -LiteralPath $candidateDocumentPath) {
-                        Remove-Item -LiteralPath $candidateDocumentPath
-                    }
-                } else {
-                    [System.IO.File]::WriteAllBytes($candidateDocumentPath, $originalContent)
-                }
-            }
-        }
-        if ($reviewUpdated) {
-            [System.IO.File]::WriteAllBytes($reviewPath, $originalReview)
-        }
-        if ($retainedArchiveCreated -and (Test-Path -LiteralPath $retainedArchive)) {
-            Remove-Item -LiteralPath $retainedArchive
-        }
-        if ($archiveCreated -and (Test-Path -LiteralPath $archivePath)) {
-            Remove-Item -LiteralPath $archivePath
+    $title = -1
+    for ($lineIndex = 0; $lineIndex -lt $lines.Count; $lineIndex++) {
+        if ($lines[$lineIndex] -match '^\[SIZE="4"\]\[B\].* Changelog\[/B\]\[/SIZE\]$') {
+            $title = $lineIndex
+            break
         }
     }
-    throw
-} finally {
-    if (Test-Path -LiteralPath $preliminaryArchive) {
-        Remove-Item -LiteralPath $preliminaryArchive
+    if ($title -lt 0) {
+        throw 'Source Changelog does not contain expected title line.'
     }
-    if (Test-Path -LiteralPath $temporaryArchive) {
-        Remove-Item -LiteralPath $temporaryArchive
+    $at = $title + 1
+    if ($at -lt $lines.Count -and $lines[$at] -eq '') {
+        $at++
     }
-    if (Test-Path -LiteralPath $packagingRoot) {
-        Remove-Item -LiteralPath $packagingRoot -Recurse -Force
+    $block = [string[]]@('[SIZE="2"][B][current version][/B][/SIZE]', '', '[LIST]', '[/LIST]', '')
+    $lines.InsertRange($at, $block)
+    $text = $lines -join $eol
+    if ($bom) {
+        [IO.File]::WriteAllText($sourceChange, $text, [Text.UTF8Encoding]::new($true))
+    }
+    else {
+        [IO.File]::WriteAllText($sourceChange, $text, [Text.UTF8Encoding]::new($false))
     }
 }
-Write-Output "Created verified release package: $archivePath"
-Write-Output "Archive SHA256: $archiveHash"
-Write-Output "Candidate file-set SHA256: $candidateHash"
-try {
-    $state.Completed = $true
-    $state | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $statePath -Encoding UTF8
-} catch {
-    throw "Package verified at '$archivePath' (archive SHA256: $archiveHash), but completion-state recording failed: $($_.Exception.Message) Do not overwrite or re-finalize the package; repair the managed completion state before further release actions."
+$rootChange = Join-Path $addonRoot 'Changelog.bbcode'
+Copy-Item -LiteralPath $sourceChange -Destination $rootChange -Force
+$advancePaths = @(
+    $profile.ManifestFileName,
+    $profile.InitPath,
+    'Project/Publishing/Source Documents/Changelog.bbcode',
+    'Changelog.bbcode'
+)
+Invoke-Git (@('add', '--') + $advancePaths) | Out-Null
+if ([string]::IsNullOrWhiteSpace((Invoke-Git @('diff', '--cached', '--name-only')))) {
+    throw 'Advance did not change version or changelog files.'
 }
-Write-Output "Release installation retained for gameplay. Use your add-on profiles to select release OR development."
-Write-Output "Retained release ZIP: $retainedArchive"
-Write-Output "Prepared upload handoff folder: $currentReleaseRoot"
-if ($releaseMode -eq "Hotfix") {
-    Write-Output "Hotfix waiver: full standards review skipped; package checks passed."
-} else {
-    Write-Output "Final review: Approved for Release; package checks passed."
+Invoke-Git (@('commit', '-m', "Advance to $next", '--') + $advancePaths) | Out-Null
+$zip = Join-Path $currentReleaseRoot $state.ArchiveName
+if (Test-Path -LiteralPath $zip) {
+    Remove-Item -LiteralPath $zip -Force
 }
-Start-Process explorer.exe -ArgumentList ('"' + $currentReleaseRoot + '"')
+Remove-Item -LiteralPath $statePath -Force
+Write-Output "Advanced checkout to $next."
+Write-Output "Removed frozen ZIP: $zip"
+Write-Output "Removed freeze state: $statePath"
