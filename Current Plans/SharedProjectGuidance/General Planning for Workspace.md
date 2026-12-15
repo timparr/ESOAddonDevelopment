@@ -33,12 +33,13 @@ release installations. The New column is for the single-installation design.
 | 14. **Push and GitHub Release (separate approval).** Push commit and tag; publish the verified ZIP as the GitHub Release asset. | Durable public copy of source and package; frees the working folder for next time. | Covered by the 8a approval (no separate GO): push the addon repo and tag, push MAS, publish the verified ZIP and the review as the GitHub Release assets. |
 | Other split-only items: the DEV/release naming table, backups labelled DEV/RELEASE, the "don't enable both copies" rule, the hotfix waiver's DEV UAT evidence, the `AGENTS.md` DEV rules. | Keep two installations of the same addon from interfering. | |
 
-## Current progress (2026-12-14)
+## Current progress (2026-12-15)
 
 Done: MAS holds the shared processes, templates, release tools and addon
-profiles. IC's offline tests and docs are in MAS (628/628 pass), and the
-release-tool tests pass (209, 171 and 32 assertions). The MAS/addon interface
-is written ([AddonInterface.md](../../Processes/AddonInterface.md)). IC and
+profiles. The single-installation release tools were reworked in `dfe59a3`;
+PackageRelease, Publish-ESOUI, and Read-ReleaseSuiteResult pass (42, 18,
+and 11 assertions). IC's offline tests and docs are in MAS (628/628 pass). The MAS/addon interface is written
+([AddonInterface.md](../../Processes/AddonInterface.md)). IC and
 NOM have a Debug Key release suite that writes the common result line. The
 workspace holds only `_DEV` folders: `InventoryCompanion_DEV`,
 `AutoNomNom_DEV`, `LibTimsUtilities_DEV`, `FlobotsBlameGame_DEV` and `TimCollectibles_DEV`. The live `AutoNomNom` is
