@@ -3,7 +3,7 @@
 Status: DRAFT - scope agreed; independent review and explicit spec approval pending
 Work item: L1, shared utilities and panel
 Owner: @Tim-P
-Updated: 2026-12-13
+Updated: 2026-12-15
 Plan: [implementation plan](<002 SharedUtilities - Implementation Plan.md>)
 Record: [wash-up](<003 SharedUtilities - Post-Implementation Wash-Up.md>)
 Process: [feature development](<../../../../Processes/FeatureDevelopment.md>)
@@ -19,6 +19,9 @@ Draft, not shipped:
   and require confirmation. Selecting an entry does not execute it.
 - **Independent workspaces.** Each addon retains its own messages, settings,
   walkthrough and test results. Installing the library never runs tests.
+- **One switchable panel.** Open one shared panel and select any connected
+  addon to access its registered actions and tests without mapping a separate
+  Debug Key for each addon.
 
 ## Scope and non-goals
 
@@ -44,6 +47,15 @@ and forced rewrites of existing test suites.
 
 - Each consumer obtains an instance bound to its addon identity. Existing utility
   names remain available.
+- The library presents one shared Debug Panel with a way to select any connected
+  addon. Opening it from a participating addon gives access to all connected
+  addons, including InventoryCompanion, AutoNomNom and Flobot's Blame Game once
+  each has integrated. AutoNomNom and Flobot's Blame Game do not require their
+  own mapped Debug Keys to launch their registered tests from this panel.
+- The selected addon determines the actions, tests, messages and settings shown;
+  actions execute only for that addon and results remain with their owner.
+  Opening the panel or selecting an addon never starts a test. Test launching
+  remains an explicit action and does not bypass consumer safety or confirmation.
 - Debug mode contract: when creating its instance, the consumer supplies
   `getDebugEnabled()` and `setDebugEnabled(enabled)` functions. Code asks the
   instance whether debug is on; the instance always calls the getter rather than
@@ -83,22 +95,23 @@ capture. All mutable utility state and cached identity must be instance-owned.
 Consumers initialize saved settings before debug output; utilities have no direct
 panel dependency. Generic callbacks connect modules.
 
-InventoryCompanion DEV/release remain distinct consumers by installation identity.
+Each addon uses its single release-named installation; consumer state remains
+isolated by installation identity.
 AutoNomNom's existing utility copy and tests differ from InventoryCompanion's;
 reuse is not evidence that migration is already safe.
 
 Publish as a separately versioned ESO library. Consumers declare a tested minimum
 version and ESO loads it first. No consumer ships a competing runtime copy.
 Library compatibility changes and consumer releases are separately tested/released.
-Name availability, license and publication metadata must be resolved before release,
-not guessed during scaffolding.
+MIT is the confirmed library license. Name availability and publication metadata
+must be resolved before release, not guessed during scaffolding.
 
 ## Acceptance criteria
 
 | ID | Observable requirement | Verification |
 |---|---|---|
 | LAC1 | Two differently named synthetic consumers bind utilities without editing library source; cached names and debug flags remain independent. | Lua 5.1 tests. |
-| LAC2 | Interleaved messages, throttling, capture, windows, action IDs and active guides never cross consumers. | Two-consumer regressions; in-game smoke checks. |
+| LAC2 | Interleaved messages, throttling, capture, action IDs and active guides remain isolated by consumer within the shared panel. | Two-consumer regressions; in-game smoke checks. |
 | LAC3 | Button/dropdown registration renders the supplied text/info; selection does not execute; warning Run confirms once and rechecks eligibility. | Callback-count/cancellation tests; UI observation. |
 | LAC4 | Sync and async registered runners publish output and finish only for their own instance; no new test format is required. | Existing-runner adapters and failure/completion tests. |
 | LAC5 | Generic guide controls preserve InventoryCompanion's settled start/next/cancel/close/compact behavior and recovery ordering. | Consumer guide regressions and approved UAT. |
@@ -106,6 +119,7 @@ not guessed during scaffolding.
 | LAC7 | Required/optional capabilities are explicit; invalid registration/data fails visibly; no arbitrary schema access or global message interception. | Boundary and unavailable-capability tests. |
 | LAC9 | Debug mode is read through each consumer's getter on every check and changed only through its setter; a missing or non-function accessor, or a non-boolean getter result, fails visibly; no saved-data table is passed to the library. | Lua 5.1 accessor tests with two consumers, including a getter changing between checks; panel toggle observation. |
 | LAC8 | Packaged library/dependency versions and load order work with both consumers independently and together. | Approved release-candidate checks; PENDING until implemented. |
+| LAC10 | One panel opened from a participating addon can select each connected addon and explicitly launch its registered tests without a separately mapped Debug Key; actions and results stay with the selected owner. Opening and switching do not run tests. | Multi-consumer registration/selection and callback-isolation tests; in-game observation with connected addons. |
 
 ## Options and product decisions
 
@@ -115,6 +129,7 @@ not guessed during scaffolding.
 | LD2 | InventoryCompanion-only abstraction versus a real second consumer | Tim identified AutoNomNom as another addon to support. |
 | LD3 | Rewrite tests versus register existing runners | Keep the library small; runner registration is sufficient. Proposed detailed API remains subject to plan approval. |
 | LD4 | Pass the consumer's SavedVariables table versus a library-held property versus consumer getter/setter | Getter/setter: avoids coupling to the consumer's schema and load timing, and avoids two copies drifting. Tim: "add the debugMode contract to it" (2026-12-14). |
+| LD5 | Separate panel/key per addon versus one switchable shared panel | Tim: "the one panel will be switchable / usable by any connected addon (so any in the suite)"; NOM and FBG tests should not need separately mapped keys. |
 
 ## Feasibility notes
 

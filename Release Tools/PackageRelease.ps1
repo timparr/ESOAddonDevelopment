@@ -70,7 +70,7 @@ function Get-ManifestPaths {
     $null = $seen.Add([IO.Path]::GetFullPath($manifestPath))
     foreach ($line in ($text -split '\r?\n')) {
         $rel = $line.Trim().Replace('/', '\')
-        if (-not $rel -or $rel.StartsWith('#') -or $rel.StartsWith('--')) {
+        if (Test-ManifestIgnoredLine $rel) {
             continue
         }
         if ([IO.Path]::IsPathRooted($rel)) {

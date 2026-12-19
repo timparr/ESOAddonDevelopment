@@ -81,6 +81,10 @@ function NewFixture([switch]$DevLeaf) {
 "@
     [IO.File]::WriteAllText((Join-Path $profiles 'InventoryCompanion.psd1'), $profileContents, [Text.UTF8Encoding]::new($false))
     $manifestLines = @(
+        '; ESO manifest comment'
+        '  ; Indented ESO manifest comment'
+        '# Existing hash comment'
+        '-- Existing Lua-style comment'
         '## Title: InventoryCompanion'
         '## SavedVariables: InventoryCompanion_SavedVariables InventoryCompanion_Diagnostics'
         '## Version: 1.2.3'
@@ -241,6 +245,52 @@ try {
     Assert ($null -ne $savedBackup -and $sourceHash -eq $backupHash) 'Backup must be copied and hash-verified.'
     $identityOutput = @(Run $fixture 'RuntimeIdentity')
     Assert (($identityOutput -join '') -match 'Runtime identity: [A-F0-9]{64}') 'RuntimeIdentity did not print hash.'
+
+    $otherCheckout = Join-Path $fixture.Root 'live\AddOns\OtherAddon'
+    $otherCore = Join-Path $otherCheckout 'Core'
+    $null = New-Item -ItemType Directory -Path $otherCore -Force
+    $otherProfilePath = Join-Path $fixture.ProfileRoot 'OtherAddon.psd1'
+    $otherProfileText = $profileText.Replace('InventoryCompanion', 'OtherAddon')
+    [IO.File]::WriteAllText($otherProfilePath, $otherProfileText, [Text.UTF8Encoding]::new($false))
+    $otherManifest = @(
+        '## Title: OtherAddon'
+        '## SavedVariables: OtherAddon_SavedVariables OtherAddon_Diagnostics'
+        '## Version: 1.2.3'
+        '## AddOnVersion: 10203'
+        'Core/Init.lua'
+    ) -join "`r`n"
+    [IO.File]::WriteAllText((Join-Path $otherCheckout 'OtherAddon.txt'), $otherManifest, [Text.UTF8Encoding]::new($false))
+    $otherInit = @(
+        '    Name = "OtherAddon",'
+        '    SettingsName = "OtherAddon_SavedVariables",'
+        '    Version = "1.2.3",'
+    ) -join "`r`n"
+    [IO.File]::WriteAllText((Join-Path $otherCore 'Init.lua'), $otherInit, [Text.UTF8Encoding]::new($false))
+    Invoke-TestGit $otherCheckout @('init') | Out-Null
+    Invoke-TestGit $otherCheckout @('config', 'core.autocrlf', 'false') | Out-Null
+    Invoke-TestGit $otherCheckout @('config', 'user.name', 'Synthetic Author') | Out-Null
+    Invoke-TestGit $otherCheckout @('config', 'user.email', 'synthetic@example.invalid') | Out-Null
+    Commit $otherCheckout 'Initial other addon source'
+    $otherSavedVariables = Join-Path $svdir 'OtherAddon.lua'
+    [IO.File]::WriteAllText($otherSavedVariables, 'other synthetic saved variables', [Text.UTF8Encoding]::new($false))
+    & $fixture.Tool -Addon OtherAddon -ProfileRoot $fixture.ProfileRoot -Action Backup | Out-Null
+    $otherBackupDir = Join-Path $fixture.Mas 'AddOns\OtherAddon\Saved Variable Backups'
+    $otherBackup = Get-ChildItem $otherBackupDir -File | Select-Object -First 1
+    Assert ($null -ne $otherBackup -and
+        (Get-FileHash $otherBackup.FullName -Algorithm SHA256).Hash -eq
+        (Get-FileHash $otherSavedVariables -Algorithm SHA256).Hash) 'Other addon backup is missing or incorrect.'
+    $otherIdentityOutput = @(& $fixture.Tool -Addon OtherAddon -ProfileRoot $fixture.ProfileRoot -Action RuntimeIdentity)
+    Assert (($otherIdentityOutput -join '') -match 'Runtime identity: [A-F0-9]{64}' -and
+        ($otherIdentityOutput -join '') -cne ($identityOutput -join '')) 'Other addon must have its own runtime identity.'
+    [IO.File]::WriteAllText($otherProfilePath, $otherProfileText.Replace(
+        "SettingsName = 'OtherAddon_SavedVariables'", "SettingsName = 'OtherAddon_Wrong'"
+    ), [Text.UTF8Encoding]::new($false))
+    ExpectFail {
+        & $fixture.Tool -Addon OtherAddon -ProfileRoot $fixture.ProfileRoot -Action Backup
+    } 'must be the first'
+    Assert ((Get-FileHash $savedBackup.FullName -Algorithm SHA256).Hash -eq $backupHash -and
+        (Get-FileHash $sv -Algorithm SHA256).Hash -eq $sourceHash) 'Invalid other addon profile changed the first addon data.'
+
     [IO.File]::AppendAllText((Join-Path $fixture.Checkout 'Core\Support.lua'), "`n-- changed`n")
     ExpectFail {
         Run $fixture 'RuntimeIdentity'

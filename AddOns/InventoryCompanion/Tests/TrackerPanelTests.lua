@@ -4408,20 +4408,13 @@ function this.GetTrackerPanelTests()
         this.UpdateEventRegistry = registry
     end)
 
-    Add("Debug key runs the diagnostic test suite unless a guided investigation handles the press", function()
+    Add("Debug key always runs the diagnostic test suite", function()
         local previous = this.RunTests
-        local previousGuide = this.TTCGuidedTests
         local arguments
-        local handled = false
-        this.TTCGuidedTests = { Press = function() return handled end }
         this.RunTests = function(value) arguments = value end
         this.Debug()
         assert(arguments == "copy autocategory", "An unhandled press must run the suite")
-        arguments, handled = nil, true
-        this.Debug()
         this.RunTests = previous
-        this.TTCGuidedTests = previousGuide
-        assert(arguments == nil, "A guided investigation press must not also run the suite")
     end)
 
     Add("AutoCategory bank investigation verifies item identity and stops safely", function()

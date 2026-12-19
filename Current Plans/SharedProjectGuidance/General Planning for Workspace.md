@@ -3,9 +3,336 @@
 Status: APPROVED for execution; acceptance pending
 Work item: SharedProjectGuidance
 Owner: @Tim-P
-Updated: 2026-12-14
+Updated: 2026-12-16
 Related: [implementation plan](<002 SharedProjectGuidance - Implementation Plan.md>)
 Process: [feature development](../../Processes/FeatureDevelopment.md)
+
+## Outstanding checklist
+
+Release-only work does not block continued development. Draft publishing
+files and profiles are preparation, not release authorization.
+
+### Development readiness
+
+1. [ ] **TimCollectibles:** Agree the missing SavedVariables/diagnostics
+   interface, Debug Key suite and profile, then follow the feature review and
+   implementation gates. It currently has no settings SavedVariables; the
+   shared profile contract requires one. Eight safe offline tests already
+   cover its cooldown, assistant and mount decisions.
+2. [ ] **LibTimsUtilities:** When library work resumes, finish discussing the
+   [SharedUtilities spec](<../../AddOns/LibTimsUtilities/Current Plans/SharedUtilities/001 SharedUtilities - Specification.md>),
+   complete the independent spec and plan reviews, and obtain the required
+   approvals and separate GO before implementation. Its profile, diagnostics
+   and tests depend on a runtime and do not block other addons.
+3. [ ] **TTC:** When this work resumes, settle the paused guide's Debug Key
+   routing and perform approved checks after its known defects are fixed. See
+   the [TTC wash-up](<../../AddOns/InventoryCompanion/Current Plans/TTCIntegration/003 TTCIntegration - Post-Implementation Wash-Up.md>).
+
+### Later: releases and workspace acceptance
+
+- When each addon is actually released, follow the normal review, test and
+  approval gates; a first review needs no previous approved review. Confirm
+  the uploaded version is accepted. Tim has agreed to assume the FBG
+  date-to-`1.2.0` transition is acceptable for now.
+- Record NOM's dependency versions and assess supported minimums as part of
+  its release work; they do not block development.
+- Verify Debug Key bindings and the current runtime's suite during each
+  approved release test. The recorded FBG 6/6 was for `1.0.0`, not `1.2.0`.
+- Workspace acceptance remains pending. AC3 and AC5 need their old
+  split-installation wording mapped to the current workflow; the original AC6
+  scratchpad list is missing. These evidence gaps do not block development.
+
+The [master TODO](../../Tasks/TODO.md) tracks each addon's next release
+process verification. No extra release is required just to exercise it.
+
+The earlier planning sections retain pre-switch DEV/release assumptions as
+historical context. They are not current operating instructions; use the
+[release process](../../Processes/Release.md) and
+[addon interface](../../Processes/AddonInterface.md) for the single-installation
+workflow. AC3 and AC5 still need the acceptance clarification listed above.
+
+## Acceptance evidence and limitations
+
+This is a preliminary evidence snapshot, not an assessment of acceptance.
+The [implementation record](<002 SharedProjectGuidance - Implementation Plan.md>)
+contains earlier results and provenance; the current checks below do not
+replace its historical evidence.
+
+| Criterion | Evidence | Still pending or limited |
+|---|---|---|
+| AC1 | Shared release tools and IC offline tests are run from MAS; the [IC runner](../../AddOns/InventoryCompanion/Tests/Run-RuleTests.py) obtains its checkout from the MAS profile. A static search found no named MAS-tool or repository references in the four installed addons' Lua, XML or text files. | Static search is not an exhaustive caller audit. |
+| AC2 | IC offline tests and fixtures are in MAS and use the selected checkout and Git history. The current offline run passed 625/625 with Lua 5.1 syntax checks. | The earlier 628/628 result predates removal of three DEV-only tests. Offline tests do not prove in-game behavior. |
+| AC3 | The historical implementation record describes the shared identity conversion used by IC tests. | **Blocked:** agree how this split-installation criterion applies to the single installation before assessing it. |
+| AC4 | Synthetic packaging tests cover two addon identities, separate backup paths and rejection of an invalid second profile without changing the first addon's data. | Synthetic fixtures do not establish every live addon configuration. |
+| AC5 | Package, publisher and result-reader tests passed 46, 18 and 11 assertions respectively. | **Blocked:** agree how the criterion's release-conversion wording applies now. End-to-end release verification remains pending. |
+| AC6 | The [process index](../../Processes/README.md), [addon interface](../../Processes/AddonInterface.md), [release process](../../Processes/Release.md) and implementation record are present. The record reports earlier link repairs. | A complete current audit of every listed document is not recorded. |
+| AC7 | The implementation record records the IC deleted-file inventory and dispositions, including two documented exceptions. Two relocated documents were compared with their pre-switch IC revisions; their text matches after normalizing Markdown link destinations. | This is not an exhaustive review of inbound links or retained material, nor a byte-identical comparison. |
+| AC8 | The installation switch, backups and historical test results are recorded. Current work includes modified FBG identity files and untracked FBG/NOM publishing drafts; the comparisons below distinguish these from published sources. | No exhaustive audit of every actual change and test input has been recorded. |
+| AC9 | The [master TODO](../../Tasks/TODO.md) retains addon-specific IDs and separate future release tests. Two stale IC task links, for the unapproved settings mockup and the F16 investigation, were repaired to point to the matching archived documents. | The trace is representative; it does not establish that every historical reference and release record is complete. |
+| AC10 | This checklist distinguishes recorded results, pending checks, unavailable configurations and acceptance. | Keep the evidence current as outstanding work progresses. |
+| AC11 | IC, NOM and FBG loaded to run suites while MAS was not installed as an ESO addon; Tim confirmed TimCollectibles works. Static searches supplement those observations. | Package-level independence and the end-to-end release workflow remain to be verified; the library has no runtime yet. |
+| AC12 | The [addon interface](../../Processes/AddonInterface.md) defines ownership, profiles, Debug Key suites and the common result. Result-reader tests cover valid and invalid results. | Complete verification across all addons and interface cases is not recorded. |
+| AC13 | Chat-launched in-game suites passed IC 118/118, NOM 10/10 and FBG 6/6. | Debug Key bindings and dependency coverage are not established. FBG's result is from 1.0.0, not the current 1.2.0; TimCollectibles and the library lack the required interface. |
+
+## AutoNomNom dependency feedback
+
+The [ESOUI listing comment](https://www.esoui.com/downloads/info4897) flags
+missing dependency version checks and visible dependency information.
+The draft ReadMe header now names both required libraries; publication is
+still pending. The comment also raises server-dependent SavedVariables as
+optional, not as a required change.
+
+The [LibAddonMenu listing](https://www.esoui.com/downloads/info7-LibAddonMenu.html)
+documents minimum-version syntax such as `LibAddonMenu-2.0>=30`; it lists
+version 2.0 r43. The
+[LibFoodDrinkBuff listing](https://www.esoui.com/downloads/info1902-LibFoodDrinkBuff.html)
+lists version 19. These published versions do not prove which versions were
+used in the recorded NOM test, or the oldest versions NOM supports. Do not
+invent minimums: record tested dependency versions, then update the manifest
+and publishing header consistently using supported evidence.
+
+NOM calls `LIB_FOOD_DRINK_BUFF:IsFoodBuffActiveAndGetTimeLeft("player")`
+and uses its three returns. The library's published history says its global
+appeared in version 8, but does not establish when that particular method
+appeared. NOM also uses `LibAddonMenu2:RegisterAddonPanel` and
+`RegisterOptionControls`, including header, slider, checkbox, divider and
+description controls. LAM's history records the divider in r22 and the
+`LibAddonMenu2` global in r28; it does not establish compatibility of every
+option NOM uses. The installed libraries were observed at AddOnVersion 19
+and 43 respectively, but their loaded versions were not recorded for NOM's
+10/10 test. Neither observation establishes a tested minimum.
+[ESOUI dependency guidance](https://www.esoui.com/forums/showthread.php?t=10790)
+describes `>=` in terms of the dependency's integer `AddOnVersion`.
+
+## Proposed first-release review scopes and change summaries
+
+The [review template](../../Processes/Templates/ReleaseReview.md) permits
+`Baseline review: NONE` and `Review mode: FULL` when no approved baseline is
+available. For both addons, review the entire manifest-listed runtime and
+tests, plus publishing material, under that standard. Compare against the
+verified published ZIP backup as historical evidence, not as an approved
+source-review baseline. These comparisons are not release reviews; the
+reviews remain subject to release authorization.
+
+- **FBG:** Review runtime behavior, Debug Key routing, diagnostics, the
+  release suite and publishing documents. Compared with the published backup,
+  the manifest changes from `2026-09-26` to `1.2.0`, adds AddOnVersion
+  `10200`, diagnostics and the test file; the init file adds the runtime
+  version. The main runtime adds diagnostics and suite execution in place of
+  the former debug group listing. Bindings, variables and utils were unchanged
+  in this comparison. The `1.2.0` manifest and init changes are uncommitted;
+  the publishing body and header are untracked drafts. ESOUI's published
+  listing says `2026-10-06`, not the ZIP manifest's `2026-09-26`; the header
+  reflects that listing. The prior 6/6 test used `1.0.0`.
+- **NOM:** Review warning and state behavior, dependency API use, Debug Key
+  routing, diagnostics, the release suite and publishing documents. Compared
+  with the published backup, the manifest changes from `1.01` to `1.1.0` and
+  adds AddOnVersion `10100` and diagnostics. Runtime changes include
+  synchronized versioning, testable food detection and warning intervals,
+  diagnostics, `/autonomnomloop` and suite execution. The tests were
+  substantially revised, including warning timing and bounded synthetic
+  performance checks. Bindings and utils were unchanged in this comparison.
+  The publishing body and header are untracked drafts. The listing says
+  `2026-09-30`, unlike the ZIP manifest's `1.01`; the header reflects the
+  listing. The 10/10 result does not establish dependency minima.
+
+These are historical comparison summaries, not required baselines or
+completed release reviews. FBG and NOM have initial source Changelogs under
+`[current version]`. Their old listing/manifest differences do not block
+development.
+
+## TimCollectibles interface inventory and proposed scope
+
+The installed manifest lists `timCollectibles.lua` and `bindings.xml`, version
+`2026-08-30`, API `101046` and optional `VotansKeybinder`. It has no
+SavedVariables, AddOnVersion, Debug Key or suite. Its runtime has a lowercase
+`name`, but not the interface's `Name`, `SettingsName` and `Version` identity
+literals. It handles collectible cooldowns, assistant tap/hold and mount
+behavior. There is no MAS profile or common diagnostics result.
+
+The [shared review template](../../Processes/Templates/ReleaseReview.md)
+contains prefilled author certifications, including submission rights and
+fork/takeover permission. Preserve those fields; check their applicability and
+supporting evidence with Tim for each addon rather than assuming an IC
+certification resolves a different addon's provenance.
+
+The addon's existing `readme.txt` identifies
+[tralce's Collectible Keybinds](https://github.com/tralce/tralceCollectibles)
+as its source, itself a fork of
+[code65536's addon](https://www.esoui.com/downloads/info2309-KeybindingMiscellaneousMementos.html).
+That README credits [RidinDirty](https://www.esoui.com/downloads/info3560-RidinDirty.html)
+for mount code; `timCollectibles.lua` also credits Essential Housing Tools for
+key-chording code. Both source-code credit comments were already present in
+tralce's upstream code. The draft publishing body now names these sources.
+On the original addon's ESOUI page, code65536 encouraged tralce to create an
+independent version; that exchange does not by itself establish the rights for
+every subsequent use. No licence file was visible in the root of tralce's
+repository during this check. The upstream ESOUI listing was last updated on
+2025-06-03. Tim reports contacting the author without a response, requesting
+permission and offering to remove his addon if requested; he says permission
+has not been granted. The existing
+[Tim's Collectibles listing](https://www.esoui.com/downloads/fileinfo.php?id=4822)
+explicitly attributes the original work and is public; Tim reports it was
+accepted by ESOUI moderators with that attribution. A moderator also commented
+on the listing about general upload guidance, and sinnereso suggested posting
+it as a patch to tralce's addon. This history does not itself establish
+permission for a further release. This is not a completed review.
+
+For discussion, scope the missing identity and version declarations, profile,
+Debug Key suite and diagnostics result, preserving existing behavior. Cover the
+cooldown, assistant and mount decisions with safe synthetic functional tests
+and a bounded synthetic performance case; tests must not invoke live
+collectible actions. Lua 5.1 and the normal in-game suite requirements apply.
+The current profile contract requires a settings SavedVariables identifier
+followed by diagnostics, but this addon has no settings. Whether to add an
+otherwise unnecessary settings table or change the shared contract is an open
+design decision, not approval of either approach. Specification, independent
+review and implementation gates still apply.
+
+## LibTimsUtilities dependency-name research
+
+[LibManifest](https://www.esoui.com/downloads/info2357-LibManifest.html)
+documents a standalone installation and `DependsOn: LibManifest`, and
+describes its file name as the folder and manifest file name. The
+[LibAddonMenu listing](https://www.esoui.com/downloads/info7-LibAddonMenu.html)
+gives `LibAddonMenu-2.0>=30` as a dependency example.
+[ESOUI author guidance](https://www.esoui.com/forums/showthread.php?t=11595)
+describes required dependencies as controlling load order and disabling an
+addon when a dependency is unmet.
+
+A consistent proposed identity is folder `LibTimsUtilities`, manifest
+`LibTimsUtilities.txt`, and eventual `DependsOn: LibTimsUtilities` with a
+tested integer minimum when one exists. These examples do not prove all ESO
+loader naming rules or load order for this library. Verify those in game when
+a runtime exists; leave the unfinished SharedUtilities specification and its
+design decisions for their normal discussion and approval gates.
+
+## Basic setup (2026-12-16)
+
+- IC, NOM and FBG already declare diagnostics SavedVariables and have
+  in-game test suites. Their existing results and limitations are recorded
+  above; no new in-game run was performed.
+- NOM now has an initial source Changelog and its profile enables packaging
+  and publishing for ESOUI ID 4897. Its ReadMe remains a draft.
+- TimCollectibles now has draft ReadMe body and Changelog sources. Its new
+  [offline tests](../../AddOns/TimCollectibles/Tests/TimCollectiblesTests.lua)
+  passed 8/8 under Lua 5.1 using stubs; no live collectible action or
+  SavedVariables was touched. They do not replace the required in-game
+  Debug Key suite.
+- LibTimsUtilities has placeholder ReadMe body and Changelog sources; they do
+  not claim the unimplemented library is available.
+
+Run the TimCollectibles offline tests from MAS with the existing `lupa`
+Lua 5.1 runtime:
+
+```powershell
+$addon = 'C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\TimCollectibles\timCollectibles.lua'
+$test = '.\AddOns\TimCollectibles\Tests\TimCollectiblesTests.lua'
+python -c "from lupa.lua51 import LuaRuntime; import sys; r=LuaRuntime(); r.globals().arg=r.table_from({1:sys.argv[1]}); r.execute(open(sys.argv[2], encoding='utf-8').read())" $addon $test
+```
+
+## FBG publishing preparation (2026-12-16)
+
+The source Changelog records the changes since the verified published ZIP
+under `[current version]`; it does not assert an approved review baseline.
+The profile now enables packaging and ESOUI publication for listing 4920.
+The profile, capabilities and three nonempty publishing sources were checked;
+the isolated packaging and publisher suites passed 46 and 18 assertions.
+The ReadMe header still identifies the published date-style version and must
+be updated for the agreed release. No package or upload was produced.
+
+## Current progress (2026-12-15)
+
+Done: MAS holds the shared processes, templates, release tools and addon
+profiles. The single-installation release tools were reworked in `dfe59a3`
+and the process docs in `c678bc1`; PackageRelease, Publish-ESOUI and
+Read-ReleaseSuiteResult pass (46, 18 and 11 assertions). IC's offline tests
+and docs are in MAS (625/625 pass, after removing three DEV-only tests). The
+MAS/addon interface is written
+([AddonInterface.md](../../Processes/AddonInterface.md)). IC, NOM and FBG
+have a Debug Key release suite that writes the common result line. On
+2026-12-15 every addon repository was committed with release names, the old
+release folders and all settings files were backed up to
+`live\SingleInstallSwitch-backup-20261215-013341`, and IC's `_dev` settings
+became `InventoryCompanion.lua`. Details are in the
+[implementation plan](<002 SharedProjectGuidance - Implementation Plan.md>).
+
+Completed on 2026-12-15:
+
+- An AC1–AC13 evidence and limitations snapshot is assembled above; it is
+  not an acceptance decision. IC's offline suite was rerun and passed
+  625/625 with Lua 5.1 syntax checks.
+- NOM's ESOUI dependency feedback was assessed and linked above; tested
+  dependency minimum versions remain unestablished.
+- The switch to single installations is complete: every addon repository is
+  committed with release names, the old release folders and settings files are
+  backed up, IC's `_dev` settings became `InventoryCompanion.lua`, and all five
+  `_DEV` folders were renamed to their release names and reopened in the
+  workspaces.
+- In-game release suites invoked by chat and saved after reload, verified
+  using the standard result reader: IC 1.10.1 118/118, NOM 1.1.0 10/10, and
+  FBG 1.0.0 6/6. These results do not verify Debug Key bindings or dependency
+  coverage.
+- FBG has a MAS profile and its ESOUI listing ID is 4920. Its source Changelog
+  is prepared under `[current version]`, and packaging and publishing are
+  configured. This does not constitute a release review or authorization.
+- FBG's published ZIP was downloaded in memory and its MD5 matched ESOUI's
+  API (`dbc3cb49f14300ef1dd3f1a5aa971612`). Every file matched the old
+  local release backup byte-for-byte; the ZIP manifest reports `2026-09-26`
+  although the ESOUI listing reports `2026-10-06`.
+- FBG's checkout was deliberately moved to `1.0.0` in commit `80c890f`.
+  A draft publishing ReadMe body has been added; it is not release approval.
+- Tim subsequently selected `1.2.0` for FBG's checkout; its manifest version,
+  numeric AddOnVersion, and runtime version have been updated together. The
+  prior 1.0.0 in-game result does not test this changed runtime.
+- Each addon project now has a publishing ReadMe header with the same AI
+  disclosure. Published-version and dependency text is specific to each addon;
+  the library header is marked unreleased.
+- The release tools now ignore semicolon-prefixed manifest comments when
+  identifying runtime files. The package test suite passed 46 assertions,
+  the result-reader suite passed 11, and RuntimeIdentity succeeded for FBG
+  and NOM. Independent review found no significant issues.
+- Synthetic package tests now exercise two distinct addon identities and
+  backup paths, including rejection of an invalid second profile without
+  changing the first addon's data. Independent review found no significant
+  issues.
+- NOM now has a draft publishing ReadMe body. Its published ESOUI ZIP was
+  checked in memory against ESOUI's MD5
+  (`5fa34332f1ed58b75a7eff27bcb10e16`); every ZIP file matches the
+  pre-switch NOM backup. The listing reports `2026-09-30`, but the shipped
+  manifest reports `1.01` and has no AddOnVersion. No release tag or
+  approved source-review baseline was found in the checkout.
+- Comparing those verified published files with the current checkouts shows
+  FBG added release diagnostics and a test suite in place of its former Debug
+  action. NOM added release diagnostics and tests, moved its prior Debug loop
+  to `/autonomnomloop`, and synchronized its version declarations. These are
+  preliminary change summaries, not completed release reviews.
+- NOM does not need a separate offline suite for this workspace migration:
+  its in-game release suite passed 10/10. That result does not establish
+  coverage of all behavior; future changes may warrant offline tests.
+- Tim confirmed TimCollectibles loads and works normally. MAS is not installed
+  as an ESO addon; IC, NOM and FBG loaded to run their in-game suites.
+- A static search of IC, NOM, FBG and TimCollectibles Lua, XML and text files
+  found no references to named MAS release tools or the MAS repository. This
+  supplements, rather than replaces, package and independent-load checks.
+- TimCollectibles is in scope; `TimCollectibles_DEV` was created and added to
+  the workspace.
+- TimCollectibles is public at
+  [timparr/TimCollectibles](https://github.com/timparr/TimCollectibles).
+  Tim decided not to add a licence: it forks tralce's unlicensed
+  tralceCollectibles (itself a fork of code65536's addon), already credits
+  tralce, and its source is already published on ESOUI.
+- `Project\Processes`, `Tasks` and `Resources` were removed from IC.
+  `Project\Publishing` remains and holds IC's authoritative publishing sources.
+- MIT applies to MAS, InventoryCompanion, LibTimsUtilities, AutoNomNom and
+  Flobot's Blame Game; each has an MIT `LICENSE`. Tim confirmed this for all
+  on 2026-12-14. TimCollectibles remains unlicensed, as Tim decided above.
+- All repositories are public or are in the process of being reconciled:
+  MAS, IC (`feature/debug-panel`),
+  [LibTimsUtilities](https://github.com/timparr/LibTimsUtilities),
+  [AutoNomNom](https://github.com/timparr/AutoNomNom) and
+  [FlobotsBlameGame](https://github.com/timparr/FlobotsBlameGame).
+  Local repositories use the GitHub no-reply email.
 
 ## Release process redesign
 
@@ -33,74 +360,6 @@ release installations. The New column is for the single-installation design.
 | 14. **Push and GitHub Release (separate approval).** Push commit and tag; publish the verified ZIP as the GitHub Release asset. | Durable public copy of source and package; frees the working folder for next time. | Covered by the 8a approval (no separate GO): push the addon repo and tag, push MAS, publish the verified ZIP and the review as the GitHub Release assets. |
 | Other split-only items: the DEV/release naming table, backups labelled DEV/RELEASE, the "don't enable both copies" rule, the hotfix waiver's DEV UAT evidence, the `AGENTS.md` DEV rules. | Keep two installations of the same addon from interfering. | |
 
-## Current progress (2026-12-15)
-
-Done: MAS holds the shared processes, templates, release tools and addon
-profiles. The single-installation release tools were reworked in `dfe59a3`
-and the process docs in `c678bc1`; PackageRelease, Publish-ESOUI and
-Read-ReleaseSuiteResult pass (42, 18 and 11 assertions). IC's offline tests
-and docs are in MAS (625/625 pass, after removing three DEV-only tests). The
-MAS/addon interface is written
-([AddonInterface.md](../../Processes/AddonInterface.md)). IC, NOM and FBG
-have a Debug Key release suite that writes the common result line. On
-2026-12-15 every addon repository was committed with release names, the old
-release folders and all settings files were backed up to
-`live\SingleInstallSwitch-backup-20261215-013341`, and IC's `_dev` settings
-became `InventoryCompanion.lua`. Details are in the
-[implementation plan](<002 SharedProjectGuidance - Implementation Plan.md>).
-
-Still to do before this work can be accepted:
-
-- [ ] **Switch to single installations.** Done 2026-12-15 except the folder
-  renames: release names committed in every repository (IC also dropped
-  LoadCheck), old release folders moved to the backup, IC settings converted,
-  `_dev` settings files removed, `generated-eso-api` moved to MAS (ignored) with
-  the update script, setup doc and IC/LIB editor settings repointed, IC's Python
-  entry dropped, MAS profiles, tests and links repointed. **Still to do:** rename
-  the five `<Name>_DEV` folders to `<Name>` (blocked while VS Code has them
-  open), delete IC's empty `generated-eso-api` folder, reopen the workspaces on
-  the new folders, then run IC's offline tests without `--addon-root`.
-- [ ] **In-game Debug Key runs (Tim).** After the renames, press the Debug Key
-  in IC, NOM and FBG (with AutoCategory, FCO and TTC loaded for IC, because
-  warnings count as failures), reload, then check each saved result with
-  `Read-ReleaseSuiteResult.ps1 -ExpectedVersion <version>`. Evidence for AC12/AC13.
-- [ ] **AC11 load without MAS and a staged release run.** Confirm each addon
-  loads with MAS absent, and run the MAS release tools end to end at IC's next
-  release.
-- [x] **TimCollectibles.** In scope; `TimCollectibles_DEV` created and in the
-  workspace. Still open: how it fits the interface without SavedVariables.
-- [x] **TimCollectibles licence.** Tim's decision: no licence, public
-  repository. It forks tralce's unlicensed tralceCollectibles (itself a fork
-  of code65536's addon), already credits tralce, and its source is already
-  published on ESOUI. Public at
-  [timparr/TimCollectibles](https://github.com/timparr/TimCollectibles).
-- [ ] **Flobot's Blame Game gaps.** Public at
-  [timparr/FlobotsBlameGame](https://github.com/timparr/FlobotsBlameGame)
-  (MIT). Diagnostics SavedVariable, Debug Key suite (6/6 offline) and version
-  1.0.0 done. Still needs a profile, publishing source documents and ESOUI ID.
-- [ ] **AutoNomNom gaps.** Version is now 1.1.0 (manifest, AddOnVersion and
-  runtime agree); ESOUI ID is 4897. Still needs publishing source documents
-  (ReadMe header/body, Changelog) before packaging and publishing can be
-  enabled in its profile; decide whether it needs an offline suite.
-- [ ] **LibTimsUtilities.** Independent review and approval of the
-  [SharedUtilities spec](<../../AddOns/LibTimsUtilities/Current Plans/SharedUtilities/001 SharedUtilities - Specification.md>)
-  and plan before any code. Decide how dependents' `DependsOn` names the
-  library. Add a
-  profile, Debug Key suite and result line once code exists.
-- [x] **Empty IC folders.** `Project\Processes`, `Tasks` and `Resources`
-  removed 2026-12-15. `Project\Publishing` stays: it holds IC's authoritative
-  publishing sources.
-- [x] **Q5.** MIT for all: MAS, InventoryCompanion, LibTimsUtilities,
-  AutoNomNom and Flobot's Blame Game each have an MIT `LICENSE`, confirmed by
-  Tim 2026-12-14 ("mit for all!"). TimCollectibles is excluded until its
-  upstream licence question is settled.
-- [x] **Version control.** All public: MAS, IC (`feature/debug-panel`),
-  [LibTimsUtilities](https://github.com/timparr/LibTimsUtilities),
-  [AutoNomNom](https://github.com/timparr/AutoNomNom) and
-  [FlobotsBlameGame](https://github.com/timparr/FlobotsBlameGame). Each local
-  repository commits with the GitHub no-reply email.
-- [ ] **Acceptance.** Tim reviews the evidence against AC1–AC13 and accepts.
-
 ## Overview / proposed changelog text
 
 Draft, not a claim that the work is finished:
@@ -110,8 +369,8 @@ Draft, not a claim that the work is finished:
   tools are maintained and run from MAS. MAS selects an addon and works with
   its development checkout; the addon does not call MAS tools.
 - **Reusable release workflow.** A single release process and configurable
-  tools support each addon independently, including DEV/release identities,
-  testing, staging, review, packaging and publication safeguards.
+  tools support each addon independently, including single-installation
+  identity, testing, review, freeze, packaging and publication safeguards.
 
 Addons must run independently of MAS. The previous drafts also assumed that
 the maintainer's development and tests must work without MAS; that approach
@@ -122,12 +381,15 @@ This revision does not imply that the migration or generic tools are complete.
 
 | ID | Question | Blocking phase and why |
 |---|---|---|
-| Q5 | RESOLVED 2026-12-14: MIT for MAS and every addon ("mit for all!"). | None. |
+| Q5 | RESOLVED: MIT for MAS and the addons covered by Tim's confirmation; TimCollectibles remains unlicensed at Tim's direction. | None. |
 
 Preserve uncertain material and bring a genuine change or unresolved
 disposition to Tim rather than assuming it is approved.
 
-### Checks completed
+### Earlier checks (historical)
+
+These observations predate the switch and may have been superseded by the
+current progress and checklist above.
 
 - IC's Debug Key runs its in-game tests, including performance checks, and
   saves detailed reports. Its existing diagnostic `testReports` is a history
@@ -422,7 +684,10 @@ requirement.
   rather than redesigning them. Investigate actual differences and report a
   genuine incompatibility or required behavior change for decision.
 
-## Current state, preservation and compatibility
+## Pre-switch state, preservation and compatibility
+
+The state described here is the pre-switch planning snapshot, not a current
+inventory. Refer to Current progress above for completed work.
 
 - `C:\Git\ESOAddonDevelopment` exists as MAS. Shared process files, templates,
   release scripts, IC plans and publishing materials have already been moved
@@ -472,6 +737,9 @@ requirement.
 | AC13 | Each in-scope addon meets the agreed interface, including a Debug Key and a release unit-test suite with at least one functional correctness test and one performance test with a defined limit, or its specific missing implementation remains explicitly pending. Every test in the release suite must pass before release. | Check each addon against the contract and run applicable suites where implemented; inspect persisted results and record actual results and gaps. |
 
 ## Options and product decisions
+
+The earlier DEV/release split decisions below are retained for history and
+superseded by the single-installation workflow described above.
 
 | ID | Decision | Evidence |
 |---|---|---|

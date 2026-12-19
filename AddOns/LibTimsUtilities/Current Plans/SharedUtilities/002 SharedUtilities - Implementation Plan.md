@@ -10,8 +10,9 @@ Updated: 2026-12-13
 ## Specification review boundary
 
 Retain the completed IC panel R1 review. The separately published library reopens
-only dependency, ownership and multi-consumer requirements. Review the new library
-spec and affected IC sections, not the unchanged panel requirements. Initial
+only dependency, ownership and multi-consumer requirements, including the shared
+panel and addon selection. Review the new library spec and affected IC sections,
+not the unchanged panel requirements. Initial
 finding closure is part of that review; later routine spec re-review is not.
 
 ## Current delivery note - 2026-12-13
@@ -30,7 +31,30 @@ implementation plan still require their recorded review/approval gates.
 | ID | Question | Resolution needed |
 |---|---|---|
 | Q1 | Does the proposed instance/registration contract cover both real consumers without feature knowledge? | **Investigation:** trace AutoNomNom test/message lifecycle before its migration; prove with synthetic adapters. |
-| Q2 | What license and first release metadata should be published? | **Decision/investigation:** confirm public availability of the selected name `LibTimsUtilities` and author's license/metadata choices before remote/publication setup. |
+| Q2 | What first release metadata should be published? | **Investigation:** confirm public availability of the selected name `LibTimsUtilities` and publication metadata before release. MIT is already confirmed and present in the checkout. |
+| Q3 | How should switching addons interact with an active walkthrough or running test? | **Decision:** preserve safe cancellation/recovery and ownership; agree the visible switching behavior before spec approval. |
+
+### Preliminary independent assessment
+
+A rubber-duck agent assessed the draft on 2026-12-15. The library spec SHA-256
+was `9CD2571EF34B418A2E1F89DB792FA28BF0D7D5FBE6A2D4BC9322EBD61DDA172B`
+and the linked IC spec SHA-256 was
+`034585AA2665923766A4098CB7AEAC7F4201C2DE5C9252C6855FDB16DA265557`.
+This was an early assessment, not the formal spec review required after
+blocking product decisions are agreed.
+
+- Confirmed Q3: the shared spec does not define switching, closing, pending
+  confirmations or result visibility while another consumer has an active
+  guide or asynchronous action. IC's existing Close/restore requirements must
+  remain intact.
+- The proposed snapshot-scope conflict is not confirmed: IC's spec explicitly
+  excludes other addons' settings and restricts snapshots to IC's settings
+  global. FBG is described as available once integrated, not as a required
+  initial consumer.
+- Registration/load timing, bounded message retention, async failure handling,
+  utility compatibility and confirmation ownership need concrete contracts
+  and tests during specification/plan development; the assessment does not
+  decide them.
 
 ## Scope Creep Check
 
@@ -42,7 +66,7 @@ configuration only. Consumer source changes require their approved migration pla
 | LibTimsUtilities.lua | New | Public versioned factory and instance registration. |
 | Utils.lua | Extract IC Core\Utils.lua | Generic utility implementation, all mutable locals per instance. |
 | DebugPanel.xml | Extract planned panel layout | Reusable templates; never fixed consumer-global control names. |
-| DebugPanel.lua | New shared implementation | Per-instance windows, messages, action catalog and guide presentation. |
+| DebugPanel.lua | New shared implementation | One switchable window with consumer-owned messages, action catalogs and guide presentation. |
 | Tests\LibraryTests.lua | New | Two-consumer and registration/lifecycle regressions. |
 | Tests\Run-LibraryTests.py | New minimal harness, if required | Lua 5.1 stubs; no live settings or inventory. Reuse existing runner conventions. |
 
@@ -82,7 +106,10 @@ Names below are proposals, not implemented exports:
   DebugPanel, DiagnosticLog or a consuming addon. User messages and synthetic
   capture retain their existing semantics.
 
-The consumer wires its utility callback to its own panel instance. Explicit test
+The consumer wires its utility callback to its own panel workspace. The shared
+window selects among connected workspaces; opening it from one participating
+addon must make the others accessible without separately mapped Debug Keys.
+Explicit test
 callbacks route diagnostic user/error results; never intercept unrelated gameplay.
 No framework-owned test discovery/execution is required: existing runners register
 as actions and adapt their own reports.
@@ -101,13 +128,14 @@ synthetic consumers. No consumer migration or live data change in this step.
 
 ### L2. Implement shared panel mechanics
 
-Depends on L1. Create templates and per-instance control names, visibility,
-bounded messages, direct action catalog and walkthrough presentation. Implement
+Depends on L1. Create templates and a shared switchable window with isolated
+per-consumer state, bounded messages, action catalogs and walkthrough presentation. Implement
 the agreed IC panel UX without depending on IC modules. Validate registrations,
 required callbacks, eligibility, consent identity and completion at boundaries.
 No automatic test/setup execution from opening/selecting/window operations.
 
-Verification: LAC2-LAC7; exercise two consumers with overlapping action/guide IDs,
+Verification: LAC2-LAC7 and LAC10; exercise switching and launching tests for
+connected consumers without separate mapped keys, overlapping action/guide IDs,
 cancelled/stale dialogs, async failure/completion and missing optional capabilities.
 No global `d()`/HUD monkeypatching.
 
@@ -136,7 +164,7 @@ then approved in-game smoke checks with IC independently and together.
 
 ### L5. Package and document the public library
 
-Depends on L3/L4 evidence and explicit release approval. Resolve name/license,
+Depends on L3/L4 evidence and explicit release approval. Resolve name availability,
 version/dependency floor, author documentation and distribution. Publish the
 library before consumer releases require it. Separate repositories/versions;
 do not bundle competing copies or reuse IC's release script without review.

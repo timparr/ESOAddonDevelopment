@@ -94,5 +94,5 @@ Reviewed document revision/source identity: PENDING
 - Feature acceptance: PENDING
 - Actual acceptance evidence and disclosed limitations: PENDING
 
-Spec approval does not authorize coding. Record plan approval and GO to code in
-the implementation plan.
+Spec approval does not authorize coding. Record the clear GO to implement and
+the plan revision in the implementation plan.

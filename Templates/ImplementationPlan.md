@@ -16,7 +16,8 @@ List only genuinely open, unanswered questions, including choices to be made
 and matters requiring investigation. When a question is resolved, incorporate
 the answer into the relevant spec or plan section and remove it from this list.
 Do not retain answered questions, resolution notes, or question history here.
-Remove this section when no open questions remain.
+When present, this must be the first section after the plan metadata. Remove the
+entire section, including its heading, when no open questions remain.
 
 Bold the investigation and decision labels so the type of work is easy to scan.
 
@@ -94,8 +95,9 @@ phase affects the specified behavior or requirements. Record the change and
 reason for reopening, then review the affected requirements.
 
 The initial review includes resolving findings and any required focused
-follow-up before marking it complete. Completed spec review is not spec approval,
-plan approval or GO to code; those separate gates remain required.
+follow-up before marking it complete. Completed spec review is not spec approval
+or a GO to code; those gates remain required. A clear GO to implement also
+approves the plan.
 
 ## Current implementation and prior art
 
@@ -201,8 +203,7 @@ Reviewed plan/spec revision and source identity: PENDING
 ## Approvals
 
 - Explicit spec approval and revision: PENDING
-- Explicit plan approval and revision: PENDING
-- Explicit GO to code: PENDING
+- Clear GO to implement and plan revision: PENDING
 
 ## Implementation record and deviations
 

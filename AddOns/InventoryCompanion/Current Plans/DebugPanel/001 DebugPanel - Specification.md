@@ -43,8 +43,10 @@ ownership only; unchanged R1 panel behavior/catalog remains independently review
 - IC owns settings/diagnostic storage, validation, snapshots, interrupted recovery,
   test execution and item cleanup. The library uses explicit consumer interfaces;
   it never guesses how to restore IC settings or inspect unrelated addons.
-- Each consumer has isolated utility/panel state. IC DEV and release identities
-  remain separate; no shared limiter, history, active guide or snapshot.
+- One shared library panel can switch among connected addons; opening it from IC
+  also provides access to their registered tests without separate mapped Debug
+  Keys. Each consumer retains isolated utility/panel state: no shared limiter,
+  history, active guide or snapshot.
 - AutoNomNom is a second library consumer, not extra IC product functionality.
   Its runtime migration requires separate planning/approval.
 - Current live behavior/manifests remain unchanged until approved implementation.

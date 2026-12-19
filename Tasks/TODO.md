@@ -1,8 +1,8 @@
 # Suite Master To-Do List
 
-All current entries belong to InventoryCompanion and use `ICxxx` IDs.
-Previous letter-number IDs are retained in parentheses for historical references.
-Sections retain their existing grouping; new items receive the next unused ID.
+Entries use addon-specific IDs. Previous letter-number IDs are retained in
+parentheses for historical references. Sections retain their existing grouping;
+new items receive the next unused ID for their addon.
 
 Selecting, specifying, planning, implementing, and accepting an item follows the
 [feature development process](../Processes/FeatureDevelopment.md).
@@ -13,20 +13,55 @@ with supporting plans and evidence in the
 [AutoCategory archive](<../AddOns/InventoryCompanion/Archived Plans/AutoCategory>). It is no longer a
 pending roadmap item.
 
-Unapproved designs are kept in [IC Proposals](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Tasks/Proposals>), including the
-[settings/editor UI mockup](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Tasks/Proposals/SettingsUIUXMockup.md>). They are discussion
-material, not approved implementation scope.
+The [settings/editor UI mockup](<../AddOns/InventoryCompanion/Archived Plans/prehistoric/SettingsUIUXMockup.md>)
+is an unapproved proposal for discussion, not approved implementation scope.
 
 ## Section A: 🛠️ In Progress & Immediate Tasks
 
-- No immediate tasks listed. FCO marker editing, Debug Key acceptance checks,
-  installation identity, selective-test isolation, Item Transfer Groups (D12),
-  Group Pattern Filters (D9) and Group Summaries (D11) are completed and archived;
-  see the [completed-work index](<../AddOns/InventoryCompanion/Archived Plans/CompletedWork.md>).
-  Actual schema-11 to schema-15 migration passed on 26 November 2026.
-  Actual schema-15 to schema-16 migration passed release UAT on 5 December 2026;
-  other unperformed D9 in-game checks remain identified in its archived records.
-  Normal F16 crafting/banking observation remains open under F16 below.
+- **TPS001. TimsPrivateTestSuite:** Set up a private, reusable in-game test
+  addon, initially for testing LibTimsUtilities' icon and colour picker with
+  synthetic data. The [implementation and plans](../AddOns/TimsPrivateTestSuite/README.md)
+  provide the panel and picker action; independent code review is complete and
+  in-game acceptance remains pending.
+- **QT001. QuestingTools:** Maintain a list of quests to drop immediately,
+  using the same `AbandonQuest` method as AutoAbandonContracts. Provide a UI
+  listing the current character's active quests so the user can choose quests
+  to block, plus hotkeys and UI to enable or disable the addon as a whole.
+  Include QuestCycleHotKeys' previous/next quest hotkeys and preserve existing
+  key bindings during migration.
+  Specify list management, storage scope, handling of already-active quests
+  and safeguards before implementation; add focused tests and the MAS Debug
+  Key suite. The current [addon scaffold](../AddOns/QuestingTools/README.md)
+  does not refuse quests or modify AutoAbandonContracts.
+- **AAM001. AssistantsAndMore:** Specify and implement hotkeys for assistants,
+  mementos and companions, with focused tests and the MAS Debug Key suite.
+  The current [addon scaffold](../AddOns/AssistantsAndMore/README.md) has no
+  hotkey behavior and does not modify TimCollectibles.
+- **LIB002. LibTimsUtilities shared utility library:** Port generic messaging,
+  formatting, small geometry, markup and timing helpers, and the icon/colour
+  picker and catalogue into a standalone, independently testable and
+  publishable library.
+  Item-focused interaction helpers remain in IC.
+  The IC copy remains in use until the dependent IC039 migration.
+  See the [library specification](<../AddOns/LibTimsUtilities/Current Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>),
+  [implementation plan](<../AddOns/LibTimsUtilities/Current Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
+  and [wash-up](<../AddOns/LibTimsUtilities/Current Plans/UtilityLibrary/003 UtilityLibrary - Post-Implementation Wash-Up.md>).
+- **IC039. InventoryCompanion LibTimsUtilities migration:** After LIB002 is
+  published, remove IC's duplicate shared utilities while retaining IC-owned
+  interaction helpers, depend on the published minimum, verify behavior, and
+  publish IC.
+  See the [IC specification](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/001 LibUtilities - Specification.md>),
+  [implementation plan](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/002 LibUtilities - Implementation Plan.md>)
+  and [wash-up](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/003 LibUtilities - Post-Implementation Wash-Up.md>).
+
+FCO marker editing, Debug Key acceptance checks, installation identity,
+selective-test isolation, Item Transfer Groups (D12), Group Pattern Filters
+(D9) and Group Summaries (D11) are completed and archived; see the
+[completed-work index](<../AddOns/InventoryCompanion/Archived Plans/CompletedWork.md>).
+Actual schema-11 to schema-15 migration passed on 26 November 2026. Actual
+schema-15 to schema-16 migration passed release UAT on 5 December 2026; other
+unperformed D9 in-game checks remain identified in its archived records.
+Normal F16 crafting/banking observation remains open under F16 below.
 
 ---
 
@@ -48,6 +83,32 @@ material, not approved implementation scope.
   Craft Bag and Furniture Vault stacks into the backpack, plus Stow 1, N-1,
   or the full stack from eligible backpack stacks into the Craft Bag. See the
   [archived combined specification and implementation plan](<../AddOns/InventoryCompanion/Archived Plans/Plans/CraftBagAndFurnitureVaultWithdrawalsPlan.md>).
+- **NOM002. AutoNomNom timer and debug mode:** Correct the nil update namespace
+  (`nn.name` versus `nn.Name`) and ensure enabling debug logging does not stop
+  the normal food-handling loop. Check registration failures and verify both
+  debug states; actual ESO timer behavior remains untested.
+- **NOM003. AutoNomNom manifest encoding:** Replace the invalid UTF-8 byte in
+  the manifest comment and verify the manifest remains valid UTF-8 without a
+  BOM.
+- **NOM004. AutoNomNom global functions:** Remove the unprefixed messaging and
+  snapshot globals without changing their behavior. The diagnostic review did
+  not establish an actual collision with another addon.
+- **NOM005. AutoNomNom saved-data validation:** Validate externally editable
+  settings across profiles before the ZOS constructors, reporting malformed
+  values and preserving unrelated data. Assess migration and schema protection
+  before changing stored data; no live data loss was established.
+- **NOM006. AutoNomNom restricted-state assessment:** Verify whether food use
+  can run in restricted states not explicitly checked, including Tribute and
+  the Crown Store, and address any confirmed issue. The diagnostic review did
+  not test actual game behavior in those states.
+- **FBG002. Flobot's Blame Game death listener:** Correct the conflicting
+  `group` prefix and exact `player` filters on one event registration, while
+  avoiding duplicate announcements if the local player has both tags. Verify
+  actual player and group death-event delivery in ESO when testing is approved.
+- **FBG003. Flobot's Blame Game saved-data validation:** Validate externally
+  editable settings across profiles before the ZOS constructors, reporting
+  malformed values and preserving unrelated data. Assess migration and schema
+  protection before changing stored data; no live data loss was established.
 ---
 
 ## Section C: ✨ Quality of Life (QOL) & Tweaks
@@ -181,7 +242,7 @@ They may be refined or discarded during future triage.
 
 - **IC033 (F16). Tracker Drift Verification (Idea):** Two linked options arising from the
   unexplained 25 November tracker mismatch (see the Scanning Refactor plan).
-  Start with [Find this file when Tim reports an F16 error](<C:/Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Tasks/Find this file when Tim reports an F16 error.md>)
+  Start with [Find this file when Tim reports an F16 error](<../AddOns/InventoryCompanion/Archived Plans/prehistoric/Find this file when Tim reports an F16 error.md>)
   when presented with `Tracker mismatch logged - see TODO F16` or a
   `trackerMismatch` event; it records repeat evidence, diagnostic limits and
   the next-recurrence procedure.
@@ -228,11 +289,11 @@ They may be refined or discarded during future triage.
   backup/restore; settings retain only Debug Mode and panel launch.
   The current Debug Key advances the TTC guide or runs ordinary diagnostics;
   the panel will replace that immediate-run routing. R1 independent spec review
-  and finding closure are complete. R2 reopens only shared-library dependency/
-  ownership/isolation: utilities and reusable panel move to sibling LibTimsUtilities;
-  IC keeps action/test/settings/recovery adapters. AutoNomNom is the second target
-  consumer, with separate migration approval. Library project/trio and a multi-root
-  workspace are set up; no runtime moved. Plan/API review is pending. Explicit
+  and finding closure are complete. The utility-library work is now tracked
+  separately as LIB002 followed by IC039; no utility runtime has moved.
+  AutoNomNom remains outside these two features and would need separate approval.
+  Library project/trio and a multi-root workspace are set up; no runtime moved.
+  Plan/API review is pending. Explicit
   approvals and GO to code remain pending. See the
   [reviewed specification](<../AddOns/InventoryCompanion/Current Plans/DebugPanel/001 DebugPanel - Specification.md>),
   [implementation plan](<../AddOns/InventoryCompanion/Current Plans/DebugPanel/002 DebugPanel - Implementation Plan.md>)
@@ -263,3 +324,21 @@ plus [Adaptive Tracker Sizing](<../AddOns/InventoryCompanion/Archived Plans/Item
   draft, separate from that HUD work. Historical documents remain in the
   [D10 archive](<../AddOns/InventoryCompanion/Archived Plans/HUDLayoutAndVisibility/README.md>); the active
   standalone plan and spec are linked under D10.3 above.
+
+## Section H: Release Process Tests
+
+Verify the shared release process during each addon's next actual release; no
+special version-only release is required. Follow the normal review, testing and
+approval gates. These TODOs do not themselves authorize a release or block
+ongoing development.
+
+- **IC038. InventoryCompanion release process test:** Verify the shared process
+  during its next release.
+- **NOM001. AutoNomNom release process test:** Verify the shared process during
+  its next release.
+- **FBG001. Flobot's Blame Game release process test:** Verify the shared
+  process during its next release.
+- **TC001. TimCollectibles release process test:** Verify the shared process
+  during its next release.
+- **LIB001. LibTimsUtilities release process test:** Verify the shared process
+  when the implemented library is released.

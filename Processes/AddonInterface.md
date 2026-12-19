@@ -28,6 +28,7 @@ Each addon has `Release Profiles\<Addon>.psd1`, loaded with `Get-AddonProfile -N
 - `RuntimeIdentity` contains the release literals `Name` and `SettingsName`. `Name` equals the profile `Name`; `SettingsName` equals the first manifest SavedVariables identifier. Runtime identity hashes the manifest and manifest-listed files; no initialization-file conversion is performed.
 - `MasAddonFolder` identifies the MAS add-on data folder. `ESOUI` contains `Supported` and `AddonId`; `Capabilities` declares `PackageRelease` and `Publish`; `Unsupported` gives a reason for unsupported capabilities and offline-test entry points.
 - The version comes from the checkout manifest (`## Version`, `## AddOnVersion`) and runtime init version, not from the profile.
+- Runtime identity and packaging ignore blank lines and manifest comments beginning with `#`, `--`, or `;` after whitespace.
 
 Each addon profile validates its own structure and external paths/data at the boundary. Unsupported capabilities require a reason. `Publish` must agree with `ESOUI.Supported`.
 
@@ -54,4 +55,4 @@ When `OfflineTestEntryPoint` is set, MAS runs it against `CheckoutPath`. It must
 
 ## Current profile coverage
 
-InventoryCompanion has packaging and ESOUI publishing configured, plus its offline rule-test entry point. AutoNomNom currently has packaging and publishing disabled because its publishing source documents are not set up yet (its ESOUI ID is 4897). Other addons need a profile before these shared release tools can manage them.
+InventoryCompanion has packaging and ESOUI publishing configured, plus its offline rule-test entry point. FlobotsBlameGame and AutoNomNom have packaging and ESOUI publishing configured for IDs 4920 and 4897 respectively; neither has a configured offline test entry point. Configuration does not authorize or complete a release. Other addons need a profile before these shared release tools can manage them.

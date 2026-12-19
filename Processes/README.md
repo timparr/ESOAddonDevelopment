@@ -14,9 +14,9 @@ Completed feature folders belong in that project's `Archived Plans` folder.
 
 ## Review findings
 
-For any review, verify a suspected finding before acting. Fix a confirmed
-issue without stopping when the correction is obvious and needs no decision;
-record the finding and fix, run relevant checks, and repeat the appropriate
+For any review, verify a suspected finding before acting. During the review,
+fix confirmed issues that need no decision from Tim without stopping to ask;
+record each finding and fix, run relevant checks, and repeat the appropriate
 review of the change. Stop for Tim if there is disagreement, uncertainty, or a
 product, design, scope, or other decision to make. Do not silently change agreed
 behavior or bypass independent-review, acceptance, release, or publication

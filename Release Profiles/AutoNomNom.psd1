@@ -15,17 +15,17 @@
     DiagnosticsSavedVariable = 'AutoNomNom_Diagnostics'
     MasAddonFolder = 'AddOns\AutoNomNom'
     ESOUI = @{
-        Supported = $false
-        AddonId = $null
+        Supported = $true
+        AddonId = 4897
     }
     OfflineTestEntryPoint = $null
     Capabilities = @{
-        PackageRelease = $false
-        Publish = $false
+        PackageRelease = $true
+        Publish = $true
     }
     Unsupported = @{
-        PackageRelease = 'Packaging not yet configured.'
-        Publish = 'ESOUI addon ID is 4897; enable publication once packaging is configured.'
+        PackageRelease = ''
+        Publish = ''
         OfflineTestEntryPoint = 'No offline test entry point is configured; the manifest lists only in-game Lua unit tests.'
     }
 }

@@ -184,6 +184,9 @@ function Get-FileSha256([byte[]]$Bytes) {
         $sha.Dispose()
     }
 }
+function Test-ManifestIgnoredLine([string]$Line) {
+    return -not $Line -or $Line.StartsWith('#') -or $Line.StartsWith('--') -or $Line.StartsWith(';')
+}
 function Get-RuntimeIdentity([hashtable]$AddonProfile) {
     $root = $AddonProfile.CheckoutPath
     $manifestPath = Join-Path $root $AddonProfile.ManifestFileName
@@ -198,7 +201,7 @@ function Get-RuntimeIdentity([hashtable]$AddonProfile) {
     $seen.Add([System.IO.Path]::GetFullPath($manifestPath)) | Out-Null
     foreach ($line in ($manifestText -split '\r?\n')) {
         $relative = $line.Trim().Replace('/', '\')
-        if (-not $relative -or $relative.StartsWith('#') -or $relative.StartsWith('--')) {
+        if (Test-ManifestIgnoredLine $relative) {
             continue
         }
         if ([System.IO.Path]::IsPathRooted($relative)) {

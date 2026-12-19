@@ -78,15 +78,15 @@ deciding.
 - Use a different agent from the authoring agent, not a self-review. Give it the
   current spec, provisional plan, relevant source/context, and a bounded,
   read-only objective. Identify the reviewer and the document revision/commit
-  reviewed. Review permits obvious corrections under the review findings
-  workflow, but does not authorize implementation.
+  reviewed. Fix confirmed issues that need no decision under the review findings
+  workflow; review does not authorize implementation.
 - Assess clarity, consistency, completeness, user-visible edge cases,
   compatibility, scope, feasibility, and whether acceptance criteria are
   measurable. Separate confirmed defects, questions, and optional suggestions.
-- Verify findings and correct obvious defects under the review findings workflow.
-  Present decisions to Tim before changing agreed behavior. Record findings and
-  decisions, revise both documents as needed, and repeat focused independent
-  review of revisions affecting the assessed requirements.
+- Verify findings and fix issues that need no decision under the review
+  findings workflow. Present decisions to Tim before changing agreed behavior.
+  Record findings and decisions, revise both documents as needed, and repeat
+  focused independent review of revisions affecting the assessed requirements.
 - Obtain explicit spec approval with no unresolved blocking findings or product
   questions. Plan drafting may continue; spec approval alone does not authorize
   coding.
@@ -119,11 +119,14 @@ deciding.
   explicit method contracts/caller wiring, and adequacy of the verification
   strategy. Do not substitute product redesign
   for assessment of the agreed requirements.
-- Verify findings and correct obvious defects under the review findings workflow.
-  Discuss decisions with Tim, resolve blocking questions, update documents, and
-  repeat focused independent review when relevant changes are made.
-- Record explicit plan approval and a separate explicit GO to code. Do not infer
-  either from spec approval or a favorable review.
+- Verify findings and fix issues that need no decision under the review
+  findings workflow. Discuss decisions with Tim, resolve blocking questions,
+  update documents, and repeat focused independent review when relevant changes
+  are made.
+- Record Tim's clear GO to implement and the plan revision. The GO approves the
+  plan; a separate plan approval is not needed. It may be given before review
+  completes, subject to resolving findings and completing the review gates.
+  Do not infer a GO from spec approval or a favorable review.
 
 ## 4. Implement and verify
 
@@ -146,9 +149,10 @@ deciding.
   behavior preservation, internal/external boundaries, migration, lifecycle,
   performance, and all relevant UX surfaces. Tests support review; they do not
   replace source inspection.
-- Verify findings and correct obvious defects under the review findings workflow.
-  Record corrections, run focused tests, and independently re-review material
-  corrections. Product or design changes return to their earlier approval gates.
+- Verify findings and fix issues that need no decision under the review
+  findings workflow. Record corrections, run focused tests, and independently
+  re-review material corrections. Product or design changes return to their
+  earlier approval gates.
 - An exploitable-vulnerability review follows the dedicated security-review
   workflow; ordinary code review is not a substitute for it.
 
