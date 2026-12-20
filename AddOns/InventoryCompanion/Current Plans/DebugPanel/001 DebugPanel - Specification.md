@@ -9,6 +9,15 @@ Post-implementation record: [wash-up](<003 DebugPanel - Post-Implementation Wash
 
 Follow the [feature development process](../../../../Processes/FeatureDevelopment.md).
 
+## Follow-up for scope review
+
+Tim is considering keeping guided tests in the private test addon, while the
+debug panel provides addon diagnostics, logs, fixes and unit-test launchers.
+Before progressing this spec, review the
+[private tester's guided-test work](<../../../TimsPrivateTestSuite/Archived Plans/LibraryTesting/003 LibraryTesting - Post-Implementation Wash-Up.md>)
+and decide how to avoid duplicating it. This is a proposed scope change, not
+an approved replacement for the existing walkthrough requirements below.
+
 ## Overview / proposed changelog text
 
 This is a draft idea, not shipped behavior.

@@ -71,6 +71,15 @@ $variable =
     $result = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
     Assert $result.Passed 'Complete matching result must pass.'
     Assert ($result.PassedCount -eq 628 -and $result.Total -eq 628) 'Parsed counts are wrong.'
+    $detailsBlock = ' ["unitTestResults"] = { ["tests"] = { [1] = { ["detail"] = "brace { and [\"releaseSuite\"] = { plus \\ path" } } },'
+    $suiteBlock = ' ["releaseSuite"] = { ["testReports"] = "1765843200 | 1.10.1 | 628/628 tests passed", },'
+    foreach ($body in @(("$detailsBlock`n$suiteBlock"), ("$suiteBlock`n$detailsBlock"))) {
+        $withDetails = "InventoryCompanion_Diagnostics =`n{`n$body`n}`n"
+        [IO.File]::WriteAllText($good, $withDetails, [Text.UTF8Encoding]::new($false))
+        $parsed = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+        Assert ($parsed.Passed -and $parsed.Total -eq 628 -and $parsed.Timestamp -eq 1765843200) 'Separate details must not affect summary parsing.'
+    }
+    [IO.File]::WriteAllText($good, $passingSuite, [Text.UTF8Encoding]::new($false))
     $default = & (Join-Path $tools 'Read-ReleaseSuiteResult.ps1') -Addon InventoryCompanion -ProfileRoot $profiles -ExpectedVersion '1.10.1'
     Assert $default.Passed 'Wrapper default SavedVariables path must use CheckoutPath leaf.'
     foreach ($case in @(

@@ -1,13 +1,13 @@
 # InventoryCompanion LibTimsUtilities migration: implementation plan
 
-Status: PROVISIONAL - blocked on LIB002 publication; not approved; coding not authorized
+Status: PROVISIONAL - LIB002 published; not approved; coding not authorized
 TODO item: [IC039, InventoryCompanion library migration](../../../../Tasks/TODO.md)
 Spec: [feature specification](<001 LibUtilities - Specification.md>)
 Spec review: PENDING
 Owner: @Tim-P
 Updated: 2026-12-17
-Library prerequisite: [LIB002 specification](<../../../LibTimsUtilities/Current Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>)
-Library plan: [LIB002 implementation plan](<../../../LibTimsUtilities/Current Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
+Library prerequisite: [LIB002 specification](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>)
+Library plan: [LIB002 implementation plan](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
 
 Follow the [feature development process](../../../../Processes/FeatureDevelopment.md).
 

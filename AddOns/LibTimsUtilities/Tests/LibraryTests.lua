@@ -28,6 +28,9 @@ local function MakeControl(name)
 end
 
 LibTimsUtilities_IconPickerWindow = MakeControl("picker")
+LibTimsUtilities_IconPickerCursorLock = MakeControl("pickerCursorLock")
+TOPLEVEL_LOCKS_UI_MODE = true
+SCENE_MANAGER = { RegisterTopLevel = function() end }
 GuiRoot = MakeControl("root")
 TOPLEFT = 1
 function CreateControlFromVirtual(prefix, parent, template, index)
@@ -88,6 +91,25 @@ function GetLibraryTests()
         LibTimsUtilities_Diagnostics = { releaseSuite = { testReports = "123 | 0.1.0 | 1/2 tests passed" } }
         EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
         assert(lib.Diagnostics.releaseSuite.testReports == "123 | 0.1.0 | 1/2 tests passed")
+        local malformed = { state = "unexpected" }
+        LibTimsUtilities_Diagnostics = {
+            releaseSuite = { testReports = "123 | 0.1.0 | 1/2 tests passed", other = true },
+            unitTestResults = malformed, unrelated = 41,
+        }
+        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
+        assert(lib.Diagnostics.unitTestResults == malformed and lib.Diagnostics.unrelated == 41)
+        assert(lib.Diagnostics.releaseSuite.other and chat[#chat]:find("unitTestResults", 1, true))
+        local valid = {
+            timestamp = 123, libraryVersion = "0.1.0", state = "complete", outcome = "fail",
+            tests = { { name = "first", status = "pass" }, { name = "second", status = "fail", detail = "failed" } },
+        }
+        LibTimsUtilities_Diagnostics.unitTestResults = valid
+        local before = #chat
+        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
+        assert(lib.Diagnostics.unitTestResults == valid and #chat == before)
+        valid.timestamp = 124
+        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
+        assert(lib.Diagnostics.unitTestResults == valid and chat[#chat]:find("does not match", 1, true))
         LibTimsUtilities_Diagnostics = { unrelated = 42, releaseSuite = { other = true } }
         EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
     end)
@@ -169,6 +191,36 @@ function GetLibraryTests()
         assert(chat[#chat] == "|c888888[Sender B Dupe Suppressed]:|r identity")
     end)
 
+    Add("rate limit diagnostics belong to the sending registration and exclude synthetic capture", function()
+        local a = lib.RegisterAddon("Counter A", function() return false end)
+        local b = lib.RegisterAddon("Counter B", function() return false end)
+        assert(not pcall(lib.GetRateLimitHitCount, {}))
+        now = now + 100000
+        for index = 1, 5 do
+            lib.UserMessage(a, "counter " .. index, "alert")
+            now = now + 1
+        end
+        assert(lib.GetRateLimitHitCount(a) == 0 and lib.GetRateLimitHitCount(b) == 0)
+        lib.UserMessage(b, "limited", "alert")
+        assert(lib.GetRateLimitHitCount(a) == 0 and lib.GetRateLimitHitCount(b) == 1)
+        now = now + 1
+        lib.UserMessage(a, "limited", "alert")
+        assert(lib.GetRateLimitHitCount(a) == 0 and lib.GetRateLimitHitCount(b) == 1)
+        lib.UserMessage(a, "limited again", "alert")
+        assert(lib.GetRateLimitHitCount(a) == 1 and lib.GetRateLimitHitCount(b) == 1)
+        local syntheticClock = 100000
+        lib.BeginMessageCapture(function() return syntheticClock end)
+        for index = 1, 7 do
+            lib.UserMessage(b, "synthetic " .. index, "alert")
+            syntheticClock = syntheticClock + 1
+        end
+        lib.EndMessageCapture()
+        assert(lib.GetRateLimitHitCount(a) == 1 and lib.GetRateLimitHitCount(b) == 1)
+        now = now + 3001
+        lib.UserMessage(b, "after reset", "alert")
+        assert(lib.GetRateLimitHitCount(b) == 1)
+    end)
+
     Add("formatting and geometry preserve outputs and required inputs", function()
         assert(lib.FormatTime(0) == "0s" and lib.FormatTime(60) == "1m" and lib.FormatTime(61) == "1m 1s")
         assert(lib.FormatBigNumber(nil) == "0" and lib.FormatBigNumber(false) == "0")
@@ -239,7 +291,183 @@ function GetLibraryTests()
     Add("release suite records the required result without touching unrelated data", function()
         lib.RunReleaseUnitTests()
         assert(lib.Diagnostics.unrelated == 42 and lib.Diagnostics.releaseSuite.other)
-        assert(lib.Diagnostics.releaseSuite.testReports == "123456 | 0.1.0 | 3/3 tests passed")
+        assert(lib.Diagnostics.releaseSuite.testReports == "123456 | " .. lib.Version .. " | 5/5 tests passed")
+        local details = lib.Diagnostics.unitTestResults
+        assert(details.timestamp == 123456 and details.libraryVersion == lib.Version)
+        assert(details.state == "complete" and details.outcome == "pass" and #details.tests == 5)
+        for _, result in ipairs(details.tests) do
+            assert(result.name ~= "" and result.status == "pass" and result.detail == nil)
+        end
+    end)
+
+    Add("release suite records individual failure details and replaces the previous run", function()
+        local previous = lib.Diagnostics.unitTestResults
+        local original = lib.FormatTime
+        lib.FormatTime = function() return "unexpected" end
+        local ok, failure = pcall(lib.RunReleaseUnitTests)
+        lib.FormatTime = original
+        assert(ok, tostring(failure))
+        local details = lib.Diagnostics.unitTestResults
+        assert(details ~= previous and details.state == "complete" and details.outcome == "fail")
+        assert(lib.Diagnostics.releaseSuite.testReports == "123456 | " .. lib.Version .. " | 4/5 tests passed")
+        assert(#details.tests == 5 and details.tests[4].name == "formatting and geometry")
+        assert(details.tests[4].status == "fail")
+        assert(details.tests[4].detail:find("expected 1m 1s, got unexpected", 1, true))
+        assert(details.tests[5].status == "pass")
+    end)
+
+    Add("release suite restores summary and details on execution error", function()
+        local summary, details, oldChat = lib.Diagnostics.releaseSuite.testReports,
+            lib.Diagnostics.unitTestResults, d
+        d = function() error("synthetic chat failure") end
+        local ok, failure = pcall(lib.RunReleaseUnitTests)
+        d = oldChat
+        assert(not ok and tostring(failure):find("synthetic chat failure", 1, true))
+        assert(lib.Diagnostics.releaseSuite.testReports == summary and lib.Diagnostics.unitTestResults == details)
+    end)
+
+    Add("paced messaging emits numbered batches and cancels stale callbacks", function()
+        local oldLater, oldChat, oldAlerts, oldNow = zo_callLater, chat, alerts, now
+        local tasks, completed = {}, nil
+        zo_callLater = function(callback, delay)
+            tasks[#tasks + 1] = { callback = callback, due = now + delay }
+        end
+        local function Start()
+            tasks, chat, alerts, completed = {}, {}, {}, nil
+            lib.RunObservedTest("messaging", function(ok, reason, metadata) completed = { ok, reason, metadata } end)
+            assert(not pcall(lib.RunObservedTest, "messaging", function() end))
+        end
+        local function RunNext(extraDelay)
+            table.sort(tasks, function(a, b) return a.due < b.due end)
+            local task = table.remove(tasks, 1)
+            now = math.max(now, task.due) + (extraDelay or 0)
+            task.callback()
+        end
+        local function RunTasks()
+            while #tasks > 0 do RunNext() end
+            assert(completed and completed[1] == true)
+        end
+        local ok, failure = pcall(function()
+            local definitions = lib.GetObservedTestDefinitions()
+            assert(#definitions == 2 and definitions[1].id == "messaging" and not definitions[1].stopOnFailure)
+            assert(definitions[2].id == "picker" and definitions[2].manual)
+            assert(definitions[2].instructions:find("picker", 1, true))
+            assert(#definitions[1].instructions <= 65 and not definitions[1].instructions:find("\n", 1, true))
+            definitions[1].expectedChat[1] = "changed"
+            definitions[1].expectedHud[1].text = "changed"
+            definitions = lib.GetObservedTestDefinitions()
+            local definition = definitions[1]
+            assert(definition.expectedChat[1] == "|cFFFFFFLTU Test A: |r1 - Normal chat [LTU-MSG]")
+            assert(definition.expectedHud[1].text == "|cFFFFFF2 - Small white [LTU-MSG]|r")
+            assert(#definition.expectedChat == 8 and #definition.expectedHud == 11)
+            now = now + 100000
+            Start()
+            local batches, batch, numbered, waits, executed = {}, {}, {}, 0, {}
+            local previousLast, firstBatchMessage, lastBatchMessage
+            while #tasks > 0 do
+                local previousChat, previousHud = #chat, #alerts
+                RunNext(#executed == 1 and 5000 or 0)
+                executed[#executed + 1] = now
+                for position = previousChat + 1, #chat do
+                    batch[#batch + 1] = chat[position]
+                    firstBatchMessage = firstBatchMessage or now
+                    lastBatchMessage = now
+                end
+                for position = previousHud + 1, #alerts do
+                    local text = alerts[position].text
+                    if text == "|cFFFFFFWait...|r" or text == "|c00FF00TEST OVER|r" then
+                        assert(#batch > 0 and #batch <= 5)
+                        if previousLast then assert(firstBatchMessage - previousLast >= 3001) end
+                        previousLast = lastBatchMessage
+                        batches[#batches + 1] = batch
+                        batch, firstBatchMessage, lastBatchMessage = {}, nil, nil
+                        if text == "|cFFFFFFWait...|r" then
+                            waits = waits + 1
+                            assert(not text:find(definition.watchTag, 1, true))
+                        else
+                            assert(now - previousLast == 1500)
+                        end
+                    else
+                        batch[#batch + 1] = text
+                        firstBatchMessage = firstBatchMessage or now
+                        lastBatchMessage = now
+                    end
+                end
+            end
+            assert(completed and completed[1] and not completed[3].rateLimitHit)
+            assert(waits == 3 and #batches == 4)
+            for index, expected in ipairs({ 5, 5, 5, 3 }) do assert(#batches[index] == expected) end
+            for _, messages in ipairs(batches) do
+                for _, text in ipairs(messages) do
+                    local plain = text:gsub("|c%x%x%x%x%x%x", ""):gsub("|r", "")
+                    local number = tonumber(plain:match("(%d+) %- %S"))
+                    assert(number and not numbered[number], "Message needs a distinct number: " .. plain)
+                    numbered[number] = true
+                end
+            end
+            for index = 1, 18 do assert(numbered[index], "Missing message " .. index) end
+            assert(#chat == #definition.expectedChat)
+            for position, message in ipairs(chat) do assert(message == definition.expectedChat[position]) end
+            local actualHud = {}
+            for _, alert in ipairs(alerts) do
+                if alert.text ~= "|cFFFFFFWait...|r" then actualHud[#actualHud + 1] = alert end
+            end
+            assert(#actualHud == #definition.expectedHud)
+            for position, alert in ipairs(actualHud) do
+                assert(alert.text == definition.expectedHud[position].text)
+                assert(alert.category == definition.expectedHud[position].category)
+            end
+            for _, pair in ipairs({ {1, 2}, {4, 5}, {7, 8} }) do
+                assert(executed[pair[2]] - executed[pair[1]] >= 1500)
+            end
+
+            now = now + 100000
+            local other = lib.RegisterAddon("Other", function() return false end)
+            for index = 1, 5 do
+                lib.UserMessage(other, "preload " .. index, nil)
+                now = now + 1
+            end
+            Start()
+            RunTasks()
+            assert(completed[3].rateLimitHit)
+            Start()
+            RunTasks()
+            assert(not completed[3].rateLimitHit)
+
+            now = now + 100000
+            Start()
+            RunNext()
+            local stale = tasks
+            local cancelled
+            lib.CancelObservedTest()
+            assert(completed[1] == false and completed[2] == "Observed test cancelled")
+            tasks, chat, alerts = {}, {}, {}
+            lib.RunObservedTest("messaging", function(ok, reason)
+                cancelled = not ok and reason
+            end)
+            for _, task in ipairs(stale) do task.callback() end
+            assert(not cancelled and #chat == 0 and #alerts == 0)
+            lib.CancelObservedTest()
+            assert(cancelled == "Observed test cancelled")
+
+            local calls = 0
+            zo_callLater = function(callback, delay)
+                calls = calls + 1
+                if calls == 2 then error("scheduler failure") end
+                tasks[#tasks + 1] = { callback = callback, due = now + delay }
+            end
+            tasks, completed = {}, nil
+            assert(pcall(lib.RunObservedTest, "messaging", function(ok, reason) completed = { ok, reason } end))
+            RunNext()
+            assert(completed and not completed[1] and completed[2]:find("scheduler failure", 1, true))
+            zo_callLater = function(callback, delay)
+                tasks[#tasks + 1] = { callback = callback, due = now + delay }
+            end
+            assert(pcall(lib.RunObservedTest, "messaging", function() end))
+        end)
+        lib.CancelObservedTest()
+        zo_callLater, chat, alerts, now = oldLater, oldChat, oldAlerts, oldNow
+        if not ok then error(failure, 0) end
     end)
 
     return tests

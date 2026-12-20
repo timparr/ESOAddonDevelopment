@@ -1,6 +1,6 @@
 # LibTimsUtilities shared utilities: implementation plan
 
-Status: IMPLEMENTED - independent code review complete; in-game acceptance pending
+Status: ACCEPTED - historical implementation and review record
 TODO item: [LIB002, LibTimsUtilities utility library](../../../../Tasks/TODO.md)
 Spec: [feature specification](<001 UtilityLibrary - Specification.md>)
 Spec review: focused independent re-review complete; approved by Tim on 2026-12-19.
@@ -9,6 +9,10 @@ Updated: 2026-12-19
 Dependent consumer plan: [InventoryCompanion migration](<../../../InventoryCompanion/Current Plans/LibUtilities/002 LibUtilities - Implementation Plan.md>)
 
 Follow the [feature development process](../../../../Processes/FeatureDevelopment.md).
+
+Tim accepted the completed feature on 2026-12-20 after the library's in-game
+checks and publication. Earlier pending statements below are historical; see
+the specification and wash-up for actual acceptance evidence and limitations.
 
 **LIB002 implementation boundary:** Do not change any InventoryCompanion
 files in this build. IC source is read-only prior art; its migration belongs

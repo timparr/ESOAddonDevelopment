@@ -1,9 +1,9 @@
 # LibTimsUtilities shared utilities: feature specification
 
-Status: APPROVED - independently reviewed and approved by Tim on 2026-12-19
+Status: ACCEPTED - Tim accepted the completed feature on 2026-12-20
 TODO item: [LIB002, LibTimsUtilities utility library](../../../../Tasks/TODO.md)
 Owner: @Tim-P
-Updated: 2026-12-19
+Updated: 2026-12-20
 Implementation plan: [plan](<002 UtilityLibrary - Implementation Plan.md>)
 Post-implementation record: [wash-up](<003 UtilityLibrary - Post-Implementation Wash-Up.md>)
 
@@ -11,7 +11,7 @@ Follow the [feature development process](../../../../Processes/FeatureDevelopmen
 
 ## Overview / proposed changelog text
 
-Draft, not shipped:
+Delivered in the published library:
 
 - **Shared utility library.** LibTimsUtilities provides the existing generic
   ESO functions: addon-name formatting; large, medium, and small center-screen
@@ -27,8 +27,8 @@ Draft, not shipped:
 
 ## Open questions
 
-No open product questions are currently recorded here. See the implementation
-plan for remaining scope and technical planning work.
+No open product questions remain for this feature. The implementation plan
+retains historical planning and review records.
 
 ## Scope and non-goals
 
@@ -151,6 +151,24 @@ release-test results belong in its own diagnostics, not in a consumer's data.
 | AC9 | The library exposes the selected stateless geometry and ESO markup helpers with agreed behavior. | Focused Lua 5.1 edge-case tests and agreed in-game checks. |
 | AC10 | Consumers can use the icon/colour picker and catalogue without IC installed; selection, colour, preview, confirmation and cancellation preserve IC's existing behavior. | Synthetic API/behavior tests with multiple consumers and approved in-game interactive checks; inspect package and load order. |
 | AC11 | Shared timing records elapsed time and nested phases, preserves all operation arguments and returns, and propagates operation errors. | Lua 5.1 tests with a controlled clock, nested operations, nil-containing arguments/returns and failures; approved in-game checks. |
+
+### Acceptance evidence
+
+Tim explicitly accepted the feature on 2026-12-20. The published 1.0.0
+runtime identity `005FDF44F2E742BD23E94924DC8F445E3D17B70D5244810183EF7A4D1FB47A1A`
+passed the in-game release suite, 5/5, and the saved guided report records
+automatic and human passes for messaging and a human pass for the picker
+question. Tim separately reported that the picker works fine. The library's
+offline Lua 5.1 suite passed 28/28; private tester and library integration
+checks passed 50/50. Package and publication evidence is in the
+[1.0.0 release review](https://github.com/timparr/LibTimsUtilities/releases/download/v1.0.0/ReleaseReview.md).
+
+The manifest has no required addon dependencies. A separate in-game load with
+no consumer was not recorded, nor did the saved picker-question report record
+individual selection or cancellation paths; those paths have synthetic
+coverage. Timing/error cases also have synthetic coverage rather than a
+separately recorded in-game check. Tim accepted the feature with the available
+evidence; do not infer additional observations.
 
 ## Options and product decisions
 

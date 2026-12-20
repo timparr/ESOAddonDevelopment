@@ -1,8 +1,9 @@
 # Suite Master To-Do List
 
-Entries use addon-specific IDs. Previous letter-number IDs are retained in
-parentheses for historical references. Sections retain their existing grouping;
-new items receive the next unused ID for their addon.
+Entries use addon-specific IDs; MAS IDs identify suite-wide work. Previous
+letter-number IDs are retained in parentheses for historical references.
+Sections retain their existing grouping; new items receive the next unused ID
+for their addon or suite-wide work.
 
 Selecting, specifying, planning, implementing, and accepting an item follows the
 [feature development process](../Processes/FeatureDevelopment.md).
@@ -18,8 +19,19 @@ is an unapproved proposal for discussion, not approved implementation scope.
 
 **TPS001** is complete; see the [private tester records](../AddOns/TimsPrivateTestSuite/README.md).
 
+**LIB002** is complete and published; see the archived
+[specification](<../AddOns/LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>),
+[implementation plan](<../AddOns/LibTimsUtilities/Archived Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
+and [wash-up](<../AddOns/LibTimsUtilities/Archived Plans/UtilityLibrary/003 UtilityLibrary - Post-Implementation Wash-Up.md>).
+IC's copy remains in use until the separately approved IC039 migration.
+
 ## Section A: 🛠️ In Progress & Immediate Tasks
 
+- **TPS002. Testing All Apps:** Extend the private tester for supported
+  addons' unit and guided tests, retaining addon-owned scenarios. Use it for
+  the intended InventoryCompanion release-acceptance checks. Scope and
+  behavior are under discussion; see the [draft spec](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
+  and [provisional plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/002 TestingAllApps - Implementation Plan.md>).
 - **QT001. QuestingTools:** Maintain a list of quests to drop immediately,
   using the same `AbandonQuest` method as AutoAbandonContracts. Provide a UI
   listing the current character's active quests so the user can choose quests
@@ -34,16 +46,7 @@ is an unapproved proposal for discussion, not approved implementation scope.
   mementos and companions, with focused tests and the MAS Debug Key suite.
   The current [addon scaffold](../AddOns/AssistantsAndMore/README.md) has no
   hotkey behavior and does not modify TimCollectibles.
-- **LIB002. LibTimsUtilities shared utility library:** Port generic messaging,
-  formatting, small geometry, markup and timing helpers, and the icon/colour
-  picker and catalogue into a standalone, independently testable and
-  publishable library.
-  Item-focused interaction helpers remain in IC.
-  The IC copy remains in use until the dependent IC039 migration.
-  See the [library specification](<../AddOns/LibTimsUtilities/Current Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>),
-  [implementation plan](<../AddOns/LibTimsUtilities/Current Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
-  and [wash-up](<../AddOns/LibTimsUtilities/Current Plans/UtilityLibrary/003 UtilityLibrary - Post-Implementation Wash-Up.md>).
-- **IC039. InventoryCompanion LibTimsUtilities migration:** After LIB002 is
+- **IC039. InventoryCompanion LibTimsUtilities migration:** With LIB002 now
   published, remove IC's duplicate shared utilities while retaining IC-owned
   interaction helpers, depend on the published minimum, verify behavior, and
   publish IC.
@@ -174,6 +177,13 @@ Normal F16 crafting/banking observation remains open under F16 below.
   unrelated saved data; verify existing behavior without changing the saved
   schema merely for a refactor. Discuss and plan any resulting changes before
   implementation.
+- **IC040. Suite-wide timing-assumption audit:** Review maintained addons for
+  delayed actions or polling that assume an asynchronous transition has
+  finished. Start with IC's 50 ms group-dialog cursor resets and IC and
+  AutoNomNom's 50 ms context-menu additions. Investigate actual ESO lifecycle
+  events, hooks and state before replacing confirmed timing guesses; retain
+  intentional pacing, debouncing and timeouts. Plan and test fixes without
+  changing unrelated behavior.
 
 ---
 
@@ -287,9 +297,10 @@ They may be refined or discarded during future triage.
   The current Debug Key advances the TTC guide or runs ordinary diagnostics;
   the panel will replace that immediate-run routing. R1 independent spec review
   and finding closure are complete. The utility-library work is now tracked
-  separately as LIB002 followed by IC039; no utility runtime has moved.
+  separately as completed LIB002 followed by IC039; IC's utilities have not
+  yet been migrated.
   AutoNomNom remains outside these two features and would need separate approval.
-  Library project/trio and a multi-root workspace are set up; no runtime moved.
+  The library is published and a multi-root workspace is set up.
   Plan/API review is pending. Explicit
   approvals and GO to code remain pending. See the
   [reviewed specification](<../AddOns/InventoryCompanion/Current Plans/DebugPanel/001 DebugPanel - Specification.md>),
@@ -322,7 +333,16 @@ plus [Adaptive Tracker Sizing](<../AddOns/InventoryCompanion/Archived Plans/Item
   [D10 archive](<../AddOns/InventoryCompanion/Archived Plans/HUDLayoutAndVisibility/README.md>); the active
   standalone plan and spec are linked under D10.3 above.
 
-## Section H: Release Process Tests
+## Section H: Release Process
+
+- **MAS001. Streamline the release process:** Identify the essential
+  requirements for releasing these addons, including standalone libraries,
+  and make the process proportionate to their risks. Review and relax the
+  criteria for author-accepted failures on less important points, recording
+  the actual outcome, risks and decision while distinguishing genuinely
+  mandatory requirements. Consider both first and subsequent releases.
+
+### Release process tests
 
 Verify the shared release process during each addon's next actual release; no
 special version-only release is required. Follow the normal review, testing and

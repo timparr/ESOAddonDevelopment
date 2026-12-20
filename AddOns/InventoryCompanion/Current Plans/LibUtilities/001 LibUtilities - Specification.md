@@ -1,13 +1,13 @@
 # InventoryCompanion LibTimsUtilities migration: feature specification
 
-Status: DRAFT - dependent on LIB002 library release; independent review and explicit spec approval pending
+Status: DRAFT - LIB002 published; independent review and explicit spec approval pending
 TODO item: [IC039, InventoryCompanion library migration](../../../../Tasks/TODO.md)
 Owner: @Tim-P
 Updated: 2026-12-17
 Implementation plan: [plan](<002 LibUtilities - Implementation Plan.md>)
 Post-implementation record: [wash-up](<003 LibUtilities - Post-Implementation Wash-Up.md>)
-Library prerequisite: [LIB002 specification](<../../../LibTimsUtilities/Current Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>)
-Library plan: [LIB002 implementation plan](<../../../LibTimsUtilities/Current Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
+Library prerequisite: [LIB002 specification](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>)
+Library plan: [LIB002 implementation plan](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
 
 Follow the [feature development process](../../../../Processes/FeatureDevelopment.md).
 
@@ -56,7 +56,7 @@ explicitly; IC does not silently fall back to its removed shared implementation.
 ## Preservation and compatibility
 
 Preserve the utility method surface and observable behavior documented in
-[LIB002](<../../../LibTimsUtilities/Current Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>).
+[LIB002](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>).
 Keep the existing IC-owned debug setting and pass a getter that reads its
 current value. The library must not receive or inspect IC's SavedVariables.
 

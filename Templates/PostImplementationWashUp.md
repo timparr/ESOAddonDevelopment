@@ -16,6 +16,17 @@ checks as passed.
 1. **W1:** <Pending feature work>
 2. **W2:** <Pending feature work>
 
+## Open questions
+
+List unresolved decisions using stable `Q1`, `Q2`, and subsequent IDs, along
+with their related work IDs. Do not renumber or reuse question IDs. Remove each
+question when resolved, retaining its ID, decision and rationale in the issue
+or process record below. Use `None.` when no questions remain.
+
+| ID | Work | Open question |
+|---|---|---|
+| Q1 | W1 | <Decision needed before this work can proceed> |
+
 ## Process and acceptance
 
 List only unfinished process and acceptance steps in a grid, using stable

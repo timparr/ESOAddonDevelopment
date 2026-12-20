@@ -41,7 +41,7 @@ entries = [
 expected = [
     "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua",
     "Timing.lua", "IconPickerCatalog.lua", "IconTextureBounds.lua", "IconPicker.xml",
-    "IconPicker.lua", "LibTimsUtilities_UnitTests.lua", "Bindings.xml",
+    "IconPicker.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua", "Bindings.xml",
 ]
 if entries != expected:
     raise SystemExit(f"Unexpected manifest order: {entries}")

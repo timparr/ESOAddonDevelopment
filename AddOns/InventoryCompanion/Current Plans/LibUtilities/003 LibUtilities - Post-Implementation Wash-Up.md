@@ -1,9 +1,9 @@
 # InventoryCompanion LibTimsUtilities migration: post-implementation wash-up
 
-Status: PRE-IMPLEMENTATION - blocked on LIB002; no IC runtime changes authorized
+Status: PRE-IMPLEMENTATION - LIB002 published; no IC runtime changes authorized
 Spec: [feature specification](<001 LibUtilities - Specification.md>)
 Plan: [implementation plan](<002 LibUtilities - Implementation Plan.md>)
-Library prerequisite: [LIB002 plan](<../../../LibTimsUtilities/Current Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
+Library prerequisite: [LIB002 plan](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
 
 ## Remaining Work
 

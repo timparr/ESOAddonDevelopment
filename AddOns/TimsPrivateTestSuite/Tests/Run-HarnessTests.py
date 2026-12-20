@@ -82,7 +82,7 @@ if (compact is None or any(compact.get(name) != "true" for name in
                            ("hidden", "movable", "mouseEnabled", "clampedToScreen"))
         or any(compact.find(f".//*[@name='$(parent){child}']") is None
                for child in ("Title", "KeepCursor", "Expand", "Close", "Instructions",
-                             "Run", "Pass", "Fail", "ActionFail", "FailureNote", "FailureNoteBackdrop"))
+                             "Run", "Pass", "Fail", "FailureNote", "FailureNoteBackdrop"))
         or cursor_lock is None or cursor_lock.get("hidden") != "true"
         or cursor_lock.get("mouseEnabled") != "false"):
     raise SystemExit("The compact tester and independent cursor lock must be present.")
@@ -110,7 +110,7 @@ if not (int(title.find("Anchor").get("offsetY", "0"))
         < int(note_backdrop.find("Anchor").get("offsetY", "0"))):
     raise SystemExit("The guided title, instruction and feedback must occupy three ordered rows.")
 for button, relative in (("Run", "FailureNoteBackdrop"), ("Pass", "Run"),
-                         ("Fail", "Pass"), ("ActionFail", "FailureNoteBackdrop")):
+                         ("Fail", "Pass")):
     anchor = compact.find(f"./Controls/Button[@name='$(parent){button}']/Anchor")
     if anchor is None or anchor.get("relativeTo") != f"$(parent){relative}":
         raise SystemExit(f"The guided {button} button must be on the feedback row.")
@@ -244,7 +244,7 @@ try:
         button.handlers.OnClicked()
         assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitResult").text == "5/5 passed")
         assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text == "Passed: 5/5 tests passed.")
-        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports == "1000 | 0.1.0 | 5/5 tests passed")
+        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports == "1000 | " .. LibTimsUtilities.Version .. " | 5/5 tests passed")
         local details = LibTimsUtilities.Diagnostics.unitTestResults
         assert(details.state == "complete" and details.outcome == "pass" and #details.tests == 5)
         assert(LibTimsUtilities.Diagnostics.unrelated == "preserved")
@@ -270,7 +270,7 @@ try:
         function CHAT_ROUTER:AddDebugMessage(text) chat[#chat + 1] = text end
         function d(text) CHAT_ROUTER:AddDebugMessage(text) end
         function zo_callLater(callback, delay)
-            scheduled[#scheduled + 1] = { callback = callback, delay = delay }
+            scheduled[#scheduled + 1] = { callback = callback, due = clock + delay }
         end
         SOUNDS = { NONE = 0 }
         CSA_CATEGORY_LARGE_TEXT, CSA_CATEGORY_MAJOR_TEXT, CSA_CATEGORY_SMALL_TEXT = 1, 2, 3
@@ -295,144 +295,103 @@ try:
     lua.execute("""
         FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
         local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        local function FinishRun()
-            local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-            while report.state == "in-progress" do
-                if inventoryScene.callbacks.StateChange then
-                    inventoryScene:SetState(SCENE_SHOWN)
-                    inventoryScene:SetState(SCENE_HIDDEN)
-                else
-                    if not compact:GetNamedChild("Fail").enabled then
-                        scheduled = {}
-                        compact:GetNamedChild("Run").handlers.OnClicked()
-                        table.sort(scheduled, function(a, b) return a.delay < b.delay end)
-                        local start = clock
-                        for _, task in ipairs(scheduled) do
-                            clock = start + task.delay
-                            task.callback()
-                        end
-                    end
-                    compact:GetNamedChild("Fail").handlers.OnClicked()
-                end
-            end
+        local function StartAttempt()
+            scheduled = {}
+            compact:GetNamedChild("Run").handlers.OnClicked()
+            assert(#scheduled == 1 and not compact:GetNamedChild("Pass").enabled)
         end
+        local function RunNext()
+            table.sort(scheduled, function(a, b) return a.due < b.due end)
+            local task = table.remove(scheduled, 1)
+            clock = math.max(clock, task.due)
+            task.callback()
+        end
+        local function RunScheduled()
+            while #scheduled > 0 do RunNext() end
+        end
+        local function FinishPicker()
+            assert(compact:GetNamedChild("Title").text:find("2/2", 1, true))
+            assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("Pass").enabled)
+            compact:GetNamedChild("Pass").handlers.OnClicked()
+            local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[2]
+            assert(result.id == "picker" and result.humanStatus == "pass" and result.automaticStatus == nil)
+        end
+
         assert(window:GetNamedChild("Guided").enabled)
         window:GetNamedChild("Guided").handlers.OnClicked()
         assert(window:GetNamedChild("GuidedResult").text == "In progress")
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        assert(not compact:GetNamedChild("Pass").enabled and #scheduled == 2)
-        table.sort(scheduled, function(a, b) return a.delay < b.delay end)
-        local started = clock
-        for _, task in ipairs(scheduled) do
-            clock = started + task.delay
-            task.callback()
-        end
-        assert(alerts[#alerts].text == "|c00FF00TEST OVER|r")
-        assert(compact:GetNamedChild("Pass").enabled)
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1].status == "fail")
-        assert(compact:GetNamedChild("Title").text:find("2/8", 1, true))
-        scheduled = {}
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        local oldDebug = LibTimsUtilities.DebugMessage
-        LibTimsUtilities.DebugMessage = function(token, message, alert)
-            if message and message:find("other debug chat", 1, true) then d(message) end
-            oldDebug(token, message, alert)
-        end
-        table.sort(scheduled, function(a, b) return a.delay < b.delay end)
-        started = clock
-        for _, task in ipairs(scheduled) do
-            clock = started + task.delay
-            task.callback()
-        end
-        LibTimsUtilities.DebugMessage = oldDebug
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.tests[2].automaticStatus == "fail")
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.tests[2].status == "fail")
-        assert(compact:GetNamedChild("Title").text:find("3/8", 1, true))
-        scheduled = {}
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        LibTimsUtilities.CancelObservedTest()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.state == "in-progress" and report.outcome == "pending")
-        assert(report.tests[3].automaticDetails == "Test error: Observed test cancelled")
-        assert(report.tests[3].automaticStatus == "fail")
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        assert(report.tests[3].status == "fail" and report.tests[3].humanStatus == "fail")
-        for _, task in ipairs(scheduled) do task.callback() end
-        FinishRun()
-        clock = clock + 100000
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        scheduled = {}
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        started = clock
-        scheduled[1].callback()
+        StartAttempt()
+        RunNext()
         local unrelated = LibTimsUtilities.RegisterAddon("Unrelated LTU", function() return false end)
         for index = 1, 4 do
             clock = clock + 1
             LibTimsUtilities.UserMessage(unrelated, "unrelated LTU " .. index, "unrelated LTU")
         end
         assert(LibTimsUtilities.GetRateLimitHitCount(unrelated) == 1)
-        clock = started + scheduled[2].delay
-        scheduled[2].callback()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1].automaticStatus == "pass")
-        FinishRun()
+        RunScheduled()
+        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
+        assert(#report.tests == 2 and report.tests[1].automaticStatus == "pass", report.tests[1].automaticDetails)
+        assert(alerts[#alerts].text == "|c00FF00TEST OVER|r")
+        compact:GetNamedChild("Pass").handlers.OnClicked()
+        FinishPicker()
+        assert(report.outcome == "pass")
+
+        clock = clock + 100000
+        window:GetNamedChild("Guided").handlers.OnClicked()
+        StartAttempt()
+        local oldDebug = LibTimsUtilities.DebugMessage
+        LibTimsUtilities.DebugMessage = function(token, message, alert)
+            if message and message:find("other debug chat", 1, true) then d(message) end
+            oldDebug(token, message, alert)
+        end
+        RunScheduled()
+        LibTimsUtilities.DebugMessage = oldDebug
+        report = TimsPrivateTestSuite_SavedVariables.guidedReport
+        assert(report.tests[1].automaticStatus == "fail")
+        assert(report.tests[1].automaticDetails:find("SHOULD NOT APPEAR", 1, true))
+        compact:GetNamedChild("Fail").handlers.OnClicked()
+        FinishPicker()
+        assert(report.outcome == "fail")
+
+        clock = clock + 100000
+        window:GetNamedChild("Guided").handlers.OnClicked()
+        StartAttempt()
+        RunNext()
+        LibTimsUtilities.CancelObservedTest()
+        report = TimsPrivateTestSuite_SavedVariables.guidedReport
+        assert(report.tests[1].automaticDetails == "Test error: Observed test cancelled")
+        assert(report.tests[1].automaticStatus == "fail")
+        local chatCount, alertCount = #chat, #alerts
+        RunScheduled()
+        assert(#chat == chatCount and #alerts == alertCount)
+        compact:GetNamedChild("Fail").handlers.OnClicked()
+        FinishPicker()
+
         clock = clock + 100000
         window:GetNamedChild("Guided").handlers.OnClicked()
         compact:GetNamedChild("FailureNote"):SetText("Keep this note")
-        for attempt = 1, 7 do
-            scheduled, alerts = {}, {}
-            compact:GetNamedChild("Run").handlers.OnClicked()
-            table.sort(scheduled, function(a, b) return a.delay < b.delay end)
-            started = clock
-            for _, task in ipairs(scheduled) do
-                clock = started + task.delay
-                task.callback()
-            end
-            local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1]
-            if attempt <= 2 then
-                assert(result.automaticStatus == "pass", result.automaticDetails)
-            else
-                assert(result.automaticStatus == "rate-limit" and result.status == "not-run")
-                assert(compact:GetNamedChild("Title").text:find("Rate limit hit", 1, true))
-                assert(not compact:GetNamedChild("Pass").enabled and compact:GetNamedChild("Run").enabled)
-                assert(compact:GetNamedChild("FailureNote"):GetText() == "Keep this note")
-                if attempt == 3 then
-                    assert(alerts[2].text:find("...check chat for more!", 1, true))
-                else
-                    assert(#alerts == 1 and alerts[1].text == "|c00FF00TEST OVER|r")
-                end
-            end
+        for index = 1, 5 do
+            LibTimsUtilities.UserMessage(unrelated, "preload " .. index, nil)
+            clock = clock + 1
         end
-        clock = clock + 3001
-        scheduled = {}
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        started = clock
-        for _, task in ipairs(scheduled) do
-            clock = started + task.delay
-            task.callback()
+        alerts = {}
+        StartAttempt()
+        RunScheduled()
+        local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1]
+        assert(result.automaticStatus == "rate-limit" and result.status == "not-run")
+        assert(compact:GetNamedChild("Title").text:find("Rate limit hit", 1, true))
+        assert(not compact:GetNamedChild("Pass").enabled and compact:GetNamedChild("Run").enabled)
+        local warning
+        for _, alert in ipairs(alerts) do
+            if alert.text:find("...check chat for more!", 1, true) then warning = true end
         end
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1].automaticStatus == "pass")
-        assert(compact:GetNamedChild("Pass").enabled)
+        assert(warning)
+        StartAttempt()
+        RunScheduled()
+        assert(result.automaticStatus == "pass", result.automaticDetails)
         assert(compact:GetNamedChild("FailureNote"):GetText() == "Keep this note")
-        FinishRun()
-        clock = clock + 100000
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        for index = 1, 7 do
-            scheduled = {}
-            compact:GetNamedChild("Run").handlers.OnClicked()
-            table.sort(scheduled, function(a, b) return a.delay < b.delay end)
-            started = clock
-            for _, task in ipairs(scheduled) do
-                clock = started + task.delay
-                task.callback()
-            end
-            local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[index]
-            assert(result.automaticStatus == "pass", result.automaticDetails)
-            compact:GetNamedChild("Pass").handlers.OnClicked()
-        end
-        inventoryScene:SetState(SCENE_SHOWN)
-        inventoryScene:SetState(SCENE_HIDDEN)
+        compact:GetNamedChild("Pass").handlers.OnClicked()
+        FinishPicker()
         assert(TimsPrivateTestSuite_SavedVariables.guidedReport.outcome == "pass")
     """)
 except (Exception, SystemExit) as error:
@@ -460,11 +419,12 @@ try:
         }
         originalSaved = TimsPrivateTestSuite_SavedVariables
     """)
+    older_tester = "787c4554bca6cf0a73a0ce35142cd9cebf87d96b"
     for entry in ("main.lua", "LibraryTests.lua"):
         source = subprocess.check_output(
-            ["git", "-C", str(root), "show", f"HEAD:{entry}"], text=True
+            ["git", "-C", str(root), "show", f"{older_tester}:{entry}"], text=True
         )
-        lua.execute(source, name=f"HEAD:{entry}")
+        lua.execute(source, name=f"{older_tester}:{entry}")
     lua.execute("""
         FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
         FireEvent(EVENT_PLAYER_ACTIVATED)

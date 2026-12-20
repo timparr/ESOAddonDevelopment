@@ -23,11 +23,9 @@ and an optional reason retained. Run can repeat the current check.
 If a test hits the shared message rate limit, the panel says "Rate limit hit"
 instead of reporting a content mismatch. Wait for the limiter to reset and
 rerun; the reason is retained, and the affected attempt cannot be passed.
-The final test starts automatically, releases the tester cursor lock while Tim
-opens and closes inventory, and then advances. To report an action failure,
-switch to cursor mode and use its feedback field and Fail button. Other UI locks
-are not released. When the guided run finishes, a visible compact view returns
-to the full panel; a closed panel stays closed.
+The library's picker question is a manual Pass/Fail check; note any issues on
+failure. It does not open or operate the picker. When the guided run finishes,
+a visible compact view returns to the full panel; a closed panel stays closed.
 The Unit Tests and Guided Tests labels show this session's counts or run status;
 after a reload they show "Nothing new", or "Interrupted" for an unfinished
 guided run. ReloadUI saves results and applies the chosen addon setup.
@@ -46,6 +44,8 @@ Run the isolated tests from the MAS root with
 The addon is not part of the library release package and has no publishing
 target.
 
+- [Testing All Apps: draft feature](<Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
+- [Testing All Apps: wash-up](<Current Plans/TestingAllApps/003 TestingAllApps - Post-Implementation Wash-Up.md>)
 - [Test harness specification](<Archived Plans/LibraryTesting/001 LibraryTesting - Specification.md>)
 - [Implementation plan](<Archived Plans/LibraryTesting/002 LibraryTesting - Implementation Plan.md>)
 - [Post-implementation wash-up](<Archived Plans/LibraryTesting/003 LibraryTesting - Post-Implementation Wash-Up.md>)

@@ -3,6 +3,7 @@ LibTimsUtilities = {}
 local colorPickerCallback
 local lastColorPickerColor
 local scrollRefreshes = 0
+local cameraUIMode = false
 
 local function MakeControl(name)
     local control = { name = name, children = {}, handlers = {}, hidden = false }
@@ -18,6 +19,7 @@ local function MakeControl(name)
         if changed and hidden and self.handlers.OnHide then self.handlers.OnHide(self) end
     end
     function control:IsHidden() return self.hidden end
+    function control:IsControlHidden() return self.hidden end
     function control:SetHandler(event, handler) self.handlers[event] = handler end
     function control:SetColor(r, g, b, a) self.color = { r, g, b, a } end
     function control:SetTexture(texture) self.texture = texture end
@@ -38,8 +40,36 @@ local function MakeControl(name)
 end
 
 LibTimsUtilities_IconPickerWindow = MakeControl("LibTimsUtilities_IconPickerWindow")
+LibTimsUtilities_IconPickerCursorLock = MakeControl("LibTimsUtilities_IconPickerCursorLock")
+LibTimsUtilities_IconPickerWindow.hidden = true
+LibTimsUtilities_IconPickerCursorLock.hidden = true
 LibTimsUtilities_GroupsWindow = MakeControl("LibTimsUtilities_GroupsWindow")
 GuiRoot = MakeControl("GuiRoot")
+TOPLEVEL_LOCKS_UI_MODE = true
+SCENE_MANAGER = { registered = {}, shown = 0 }
+function SCENE_MANAGER:RegisterTopLevel(control, locksUIMode)
+    control.locksUIMode = locksUIMode
+    self.registered[control] = true
+end
+function SCENE_MANAGER:ShowTopLevel(control)
+    assert(self.registered[control])
+    if control:IsControlHidden() then
+        control:SetHidden(false)
+        self.shown = self.shown + 1
+        cameraUIMode = true
+    end
+end
+function SCENE_MANAGER:HideTopLevel(control)
+    assert(self.registered[control])
+    if not control:IsControlHidden() then
+        control:SetHidden(true)
+        self.shown = self.shown - 1
+        if self.shown == 0 then cameraUIMode = false end
+    end
+end
+function SCENE_MANAGER:IsInUIMode() return cameraUIMode end
+function SCENE_MANAGER:SetInUIMode(value) cameraUIMode = value end
+function SCENE_MANAGER:ShowBaseScene() end
 function CreateControlFromVirtual(prefix, parent, template, index)
     local control = MakeControl(prefix .. index)
     parent.children[prefix .. index] = control
@@ -151,6 +181,43 @@ function GetIconPickerTests()
         colorPickerCallback(0.2, 0.3, 0.4, 1)
         picker.Confirm()
         assert(selected[1] == oldPath and selected[2][1] == 0.2)
+    end)
+
+    AddTest("color dialog leaves cursor mode locked until the picker closes", function()
+        local picker = LibTimsUtilities.IconPicker
+        local button = LibTimsUtilities_IconPickerWindow:GetNamedChild("BtnColor")
+        local dialog = MakeControl("ColorDialog")
+        dialog.hidden = true
+        SCENE_MANAGER:RegisterTopLevel(dialog, TOPLEVEL_LOCKS_UI_MODE)
+        picker.Open(LibTimsUtilities_GroupsWindow, "Select Group Icon", "First.dds", nil, function() end)
+        assert(cameraUIMode and SCENE_MANAGER.shown == 1)
+        button.handlers.OnClicked()
+        SCENE_MANAGER:ShowTopLevel(dialog)
+        colorPickerCallback(0.2, 0.3, 0.4, 1)
+        SCENE_MANAGER:HideTopLevel(dialog)
+        assert(cameraUIMode and SCENE_MANAGER.shown == 1)
+
+        button.handlers.OnClicked()
+        SCENE_MANAGER:ShowTopLevel(dialog)
+        colorPickerCallback(0.2, 0.3, 0.4, 1)
+        SCENE_MANAGER:HideTopLevel(dialog)
+        assert(cameraUIMode and SCENE_MANAGER.shown == 1)
+
+        button.handlers.OnClicked()
+        local staleCallback = colorPickerCallback
+        SCENE_MANAGER:ShowTopLevel(dialog)
+        picker.Cancel()
+        picker.Open(LibTimsUtilities_GroupsWindow, "Select Group Icon", "Second.dds", nil, function() end)
+        staleCallback(0.2, 0.3, 0.4, 1)
+        SCENE_MANAGER:HideTopLevel(dialog)
+        assert(cameraUIMode and SCENE_MANAGER.shown == 1)
+        picker.Cancel()
+        assert(not cameraUIMode and SCENE_MANAGER.shown == 0)
+        local cancelled = 0
+        picker.Open(LibTimsUtilities_GroupsWindow, "Select Group Icon", "Third.dds", nil,
+            function() end, function() cancelled = cancelled + 1 end)
+        SCENE_MANAGER:HideTopLevel(LibTimsUtilities_IconPickerCursorLock)
+        assert(not picker.IsOpen() and cancelled == 1 and SCENE_MANAGER.shown == 0)
     end)
 
     AddTest("icon picker opens at Groups using screen-relative coordinates for dragging", function()
@@ -345,6 +412,7 @@ function GetIconPickerTests()
         window:SetHidden(true)
         assert(cancelCount == 1, "Closing the picker must cancel the draft once")
         assert(window:IsHidden())
+        assert(SCENE_MANAGER.shown == 0, "Externally hiding the picker must release its UI-mode lock")
     end)
 
     AddTest("icon picker rejects malformed initial color and callback contracts", function()
@@ -402,6 +470,7 @@ function GetIconPickerTests()
         assert(not pcall(picker.Open, anchor, "Other consumer", nil, nil, function() end))
         window:SetHidden(true)
         assert(not picker.IsOpen() and cancelled == 1)
+        assert(SCENE_MANAGER.shown == 0)
         picker.Open(anchor, "Other consumer", nil, nil, function() end)
         assert(window:GetNamedChild("Title").text == "Other consumer")
         picker.Cancel()

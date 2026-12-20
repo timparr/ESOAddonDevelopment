@@ -205,21 +205,6 @@ function SCENE_MANAGER:IsLockedInUIMode()
     end
     return false
 end
-SCENE_SHOWN, SCENE_HIDDEN = 1, 2
-inventoryScene = { callbacks = {}, state = SCENE_HIDDEN }
-function inventoryScene:IsShowing() return self.state == SCENE_SHOWN end
-function inventoryScene:RegisterCallback(name, callback) self.callbacks[name] = callback end
-function inventoryScene:UnregisterCallback(name, callback)
-    assert(self.callbacks[name] == callback)
-    self.callbacks[name] = nil
-end
-function inventoryScene:SetState(state)
-    local old = self.state
-    self.state = state
-    if self.callbacks.StateChange then self.callbacks.StateChange(old, state) end
-end
-function SCENE_MANAGER:GetScene(name) if name == "inventory" then return inventoryScene end end
-function IsInGamepadPreferredMode() return false end
 CENTER_SCREEN_ANNOUNCE = {}
 function CENTER_SCREEN_ANNOUNCE:DisplayMessage(params) end
 LibTimsUtilities = { Version = "0.1.0", IconPicker = {}, Diagnostics = { releaseSuite = {} } }
@@ -232,6 +217,8 @@ function LibTimsUtilities.GetObservedTestDefinitions()
           expectedChat = {}, expectedHud = {} },
         { id = "second", name = "Second", instructions = "See second", stopOnFailure = false, watchTag = "LTUOBS SECOND",
           expectedChat = {}, expectedHud = {} },
+        { id = "picker", name = "Picker", instructions = "Happy with picker? Note issues on a fail.",
+          stopOnFailure = false, manual = true },
     }
 end
 function LibTimsUtilities.RunObservedTest(id, callback)
@@ -690,10 +677,9 @@ function GetHarnessTests()
         compact:GetNamedChild("Run").handlers.OnClicked()
         observedCallback(true)
         compact:GetNamedChild("Pass").handlers.OnClicked()
-        inventoryScene:SetState(SCENE_SHOWN)
-        inventoryScene:SetState(SCENE_HIDDEN)
+        compact:GetNamedChild("Pass").handlers.OnClicked()
         local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.tests[3].automaticStatus == "pass" and report.tests[3].humanStatus == nil)
+        assert(report.tests[3].automaticStatus == nil and report.tests[3].humanStatus == "pass")
         local summary = LibTimsUtilities.Diagnostics.releaseSuite.testReports
         assert(window:GetNamedChild("UnitResult").text == "3/3 passed")
         assert(window:GetNamedChild("GuidedResult").text == "3/3 passed")
@@ -727,8 +713,7 @@ function GetHarnessTests()
         compact:GetNamedChild("Fail").handlers.OnClicked()
         local report = TimsPrivateTestSuite_SavedVariables.guidedReport
         assert(report.state == "in-progress" and report.tests[2].status == "fail")
-        inventoryScene:SetState(SCENE_SHOWN)
-        inventoryScene:SetState(SCENE_HIDDEN)
+        compact:GetNamedChild("Pass").handlers.OnClicked()
         assert(report.state == "complete" and report.outcome == "fail")
         assert(report.tests[2].status == "fail" and report.tests[2].note == "Unexpected output")
         assert(window:GetNamedChild("GuidedResult").text == "2/3 passed")
@@ -870,104 +855,62 @@ function GetHarnessTests()
         assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("Could not watch test output", 1, true))
     end)
 
-    Add("action fail records feedback and unregisters its scene callback", function()
+    Add("manual picker failure records feedback without opening the picker", function()
         Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
         local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("KeepCursor").toggle(nil, false)
         window:GetNamedChild("Guided").handlers.OnClicked()
-        assert(SCENE_MANAGER.shown == 1 and window.hidden and not compact.hidden)
-        local other = MakeControl()
-        SCENE_MANAGER:RegisterTopLevel(other, true)
-        for index = 1, 2 do
+        for _ = 1, 2 do
             compact:GetNamedChild("Run").handlers.OnClicked()
             observedCallback(true)
-            if index == 2 then SCENE_MANAGER:ShowTopLevel(other) end
             compact:GetNamedChild("Pass").handlers.OnClicked()
         end
-        assert(SCENE_MANAGER.shown == 1 and not other.hidden)
-        assert(compact:GetNamedChild("Instructions").text:find("other UI", 1, true))
-        assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("Pass").hidden)
-        assert(not compact:GetNamedChild("ActionFail").hidden and compact:GetNamedChild("ActionFail").enabled)
-        local stale = inventoryScene.callbacks.StateChange
+        assert(compact:GetNamedChild("Instructions").text:find("picker", 1, true))
+        assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("Pass").enabled)
+        assert(compact:GetNamedChild("Fail").enabled and pickerState.calls == 0)
         compact:GetNamedChild("FailureNote"):SetText("Cannot open it")
-        compact:GetNamedChild("ActionFail").handlers.OnClicked()
+        compact:GetNamedChild("Fail").handlers.OnClicked()
         local report = TimsPrivateTestSuite_SavedVariables.guidedReport
         local result = report.tests[3]
         assert(report.state == "complete" and report.outcome == "fail")
         assert(result.status == "fail" and result.humanStatus == "fail" and result.automaticStatus == nil)
-        assert(result.note == "Cannot open it" and inventoryScene.callbacks.StateChange == nil)
-        stale(SCENE_SHOWN, SCENE_HIDDEN)
-        assert(report.outcome == "fail" and result.automaticStatus == nil)
-        assert(SCENE_MANAGER.shown == 1 and not other.hidden)
-        SCENE_MANAGER:HideTopLevel(other)
+        assert(result.note == "Cannot open it")
         for _, source in ipairs(RuntimeSources) do assert(loadstring(source))() end
         Initialize()
         assert(TimsPrivateTestSuite_SavedVariables.guidedReport == report)
         assert(result.humanStatus == "fail" and result.note == "Cannot open it")
     end)
 
-    Add("automatic inventory action handles open, hidden and maximized panels", function()
-        Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("KeepCursor").toggle(nil, false)
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        for _ = 1, 2 do
-            compact:GetNamedChild("Run").handlers.OnClicked()
-            observedCallback(true)
-            compact:GetNamedChild("Pass").handlers.OnClicked()
+    Add("manual picker question works as the first guided test", function()
+        LibTimsUtilities.GetObservedTestDefinitions = function()
+            return { { id = "picker", name = "Picker", instructions = "Happy with picker?",
+                stopOnFailure = false, manual = true } }
         end
-        assert(inventoryScene.callbacks.StateChange and SCENE_MANAGER.shown == 0)
-        local completing = inventoryScene.callbacks.StateChange
-        compact:GetNamedChild("Close").handlers.OnClicked()
-        inventoryScene:SetState(SCENE_SHOWN)
-        inventoryScene:SetState(SCENE_HIDDEN)
+        Initialize()
+        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
+        window:GetNamedChild("Guided").handlers.OnClicked()
+        assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("Pass").enabled)
+        assert(pickerState.calls == 0)
+        compact:GetNamedChild("Pass").handlers.OnClicked()
         local report = TimsPrivateTestSuite_SavedVariables.guidedReport
         assert(report.state == "complete" and report.outcome == "pass")
-        assert(report.tests[3].automaticStatus == "pass" and report.tests[3].humanStatus == nil)
-        completing(SCENE_SHOWN, SCENE_HIDDEN)
-        assert(SCENE_MANAGER.shown == 0 and compact.hidden and window.hidden and not SCENE_MANAGER.cursorMode)
-        assert(inventoryScene.callbacks.StateChange == nil)
-        SLASH_COMMANDS["/tptest"]()
-        assert(not window.hidden and compact.hidden and SCENE_MANAGER.shown == 0)
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        for index = 1, 2 do
-            compact:GetNamedChild("Run").handlers.OnClicked()
-            observedCallback(true)
-            if index == 2 then inventoryScene.state = SCENE_SHOWN end
-            compact:GetNamedChild("Pass").handlers.OnClicked()
-        end
-        assert(compact:GetNamedChild("Instructions").text:find("Close, then", 1, true))
-        inventoryScene:SetState(SCENE_HIDDEN)
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.state == "in-progress")
-        compact:GetNamedChild("Expand").handlers.OnClicked()
-        assert(not window.hidden and compact.hidden and SCENE_MANAGER.shown == 0)
-        inventoryScene:SetState(SCENE_SHOWN)
-        inventoryScene:SetState(SCENE_HIDDEN)
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.outcome == "pass")
-        assert(not window.hidden and compact.hidden and window:GetNamedChild("SetupReload").enabled)
-        assert(SCENE_MANAGER.shown == 0)
-        assert(not window:GetNamedChild("KeepCursor").checked)
+        assert(report.tests[1].humanStatus == "pass" and report.tests[1].automaticStatus == nil)
     end)
 
-    Add("an unavailable action can be failed with feedback", function()
-        IsInGamepadPreferredMode = function() return true end
-        Initialize()
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        for _ = 1, 2 do
-            compact:GetNamedChild("Run").handlers.OnClicked()
-            observedCallback(true)
-            compact:GetNamedChild("Pass").handlers.OnClicked()
+    Add("invalid manual flag leaves the previous report intact", function()
+        local old = {
+            state = "complete", startedAt = 100, libraryVersion = "0.1.0", outcome = "pass",
+            tests = { { id = "old", status = "pass" } },
+        }
+        TimsPrivateTestSuite_SavedVariables = { schemaVersion = 1, guidedReport = old }
+        LibTimsUtilities.GetObservedTestDefinitions = function()
+            return { { id = "picker", name = "Picker", instructions = "Happy with picker?",
+                stopOnFailure = false, manual = "yes" } }
         end
-        assert(compact:GetNamedChild("Title").text:find("Auto: FAILED", 1, true))
-        assert(compact:GetNamedChild("Instructions").text:find("keyboard mode", 1, true))
-        compact:GetNamedChild("FailureNote"):SetText("Gamepad")
-        compact:GetNamedChild("ActionFail").handlers.OnClicked()
-        local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[3]
-        assert(result.status == "fail" and result.automaticStatus == "fail")
-        assert(result.humanStatus == "fail" and result.note == "Gamepad")
+        Initialize()
+        local window = TimsPrivateTestSuiteWindow
+        window:GetNamedChild("Guided").handlers.OnClicked()
+        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == old)
+        assert(window:GetNamedChild("Result").text:find("invalid guided test", 1, true))
     end)
 
     Add("interrupted guided reports are preserved and identified on reload", function()
