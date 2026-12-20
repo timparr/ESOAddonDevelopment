@@ -4,14 +4,48 @@ The installed checkout is `TimsPrivateTestSuite` under ESO's `live\AddOns`.
 Its MAS profile is [TimsPrivateTestSuite.psd1](../../Release%20Profiles/TimsPrivateTestSuite.psd1).
 
 This private addon provides a startup panel and a LibTimsUtilities picker
-action using synthetic data. Close the panel with X and reopen it with
-`/tptest`. The action is disabled when the optional library picker is
-unavailable. The implementation has not yet been tested in-game.
+action using synthetic data. The panel starts at the top-left. Keep cursor mode
+is checked on startup; uncheck it to allow gameplay while the tester stays visible.
+Minimise shows a compact, movable guided-test view with a short instruction,
+feedback field and Run/Pass/Fail. Max returns to the main panel without ending
+an active run.
+Close either view with X and reopen or expand it with `/tptest`. Remembered
+addon checkbox choices configure the
+test addons; ReloadUI applies that exact setup and disables other addons.
+Mandatory test addons and dependencies are included, and unavailable choices
+stay grey but toggleable.
+Guided Tests switches to the compact view and records the latest report. The
+tester compares the submitted chat and HUD content automatically; Tim checks
+whether messages are actually visible, readable and correctly presented.
+The library defines its messaging scenarios and their expected content.
+An automatic failure or a human failure makes the test fail, with both results
+and an optional reason retained. Run can repeat the current check.
+If a test hits the shared message rate limit, the panel says "Rate limit hit"
+instead of reporting a content mismatch. Wait for the limiter to reset and
+rerun; the reason is retained, and the affected attempt cannot be passed.
+The final test starts automatically, releases the tester cursor lock while Tim
+opens and closes inventory, and then advances. To report an action failure,
+switch to cursor mode and use its feedback field and Fail button. Other UI locks
+are not released. When the guided run finishes, a visible compact view returns
+to the full panel; a closed panel stays closed.
+The Unit Tests and Guided Tests labels show this session's counts or run status;
+after a reload they show "Nothing new", or "Interrupted" for an unfinished
+guided run. ReloadUI saves results and applies the chosen addon setup.
+The unit report
+stores individual outcomes and failure details in the library diagnostics.
+The library's picker and release-unit-test actions appear whenever
+the optional library is loaded, regardless of the selected addons. A missing
+library produces no warning; unavailable APIs disable their actions.
+Finished enables Addon Selector, reloads and logs out after confirmation;
+configure its per-character logout pack first. Tim reported that Finished and
+the guided-test UI work in game and accepted the tester feature as complete.
+The archived wash-up distinguishes unverified checks from actual observations.
 
 Run the isolated tests from the MAS root with
 `python .\AddOns\TimsPrivateTestSuite\Tests\Run-HarnessTests.py`.
 The addon is not part of the library release package and has no publishing
 target.
 
-- [Test harness specification](<Current Plans/LibraryTesting/001 LibraryTesting - Specification.md>)
-- [Implementation plan](<Current Plans/LibraryTesting/002 LibraryTesting - Implementation Plan.md>)
+- [Test harness specification](<Archived Plans/LibraryTesting/001 LibraryTesting - Specification.md>)
+- [Implementation plan](<Archived Plans/LibraryTesting/002 LibraryTesting - Implementation Plan.md>)
+- [Post-implementation wash-up](<Archived Plans/LibraryTesting/003 LibraryTesting - Post-Implementation Wash-Up.md>)

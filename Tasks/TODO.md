@@ -16,13 +16,10 @@ pending roadmap item.
 The [settings/editor UI mockup](<../AddOns/InventoryCompanion/Archived Plans/prehistoric/SettingsUIUXMockup.md>)
 is an unapproved proposal for discussion, not approved implementation scope.
 
+**TPS001** is complete; see the [private tester records](../AddOns/TimsPrivateTestSuite/README.md).
+
 ## Section A: 🛠️ In Progress & Immediate Tasks
 
-- **TPS001. TimsPrivateTestSuite:** Set up a private, reusable in-game test
-  addon, initially for testing LibTimsUtilities' icon and colour picker with
-  synthetic data. The [implementation and plans](../AddOns/TimsPrivateTestSuite/README.md)
-  provide the panel and picker action; independent code review is complete and
-  in-game acceptance remains pending.
 - **QT001. QuestingTools:** Maintain a list of quests to drop immediately,
   using the same `AbandonQuest` method as AutoAbandonContracts. Provide a UI
   listing the current character's active quests so the user can choose quests

@@ -1,11 +1,16 @@
 # Private library testing: implementation plan
 
-Status: IMPLEMENTED - independent code review complete; in-game acceptance pending
+Status: HISTORICAL - implemented and accepted
 TODO item: [TPS001](../../../../Tasks/TODO.md)
 Spec: [approved specification](<001 LibraryTesting - Specification.md>)
 Spec review: complete; approved SHA-256 `E5CF49F83AF04C85194669C243DE7AAD367EBC14E54CB0DF7DBDEC87B7C37FF9`.
 Owner: @Tim-P
 Updated: 2026-12-19
+
+The later W1-W17 decisions and implementation in the
+[wash-up](<003 LibraryTesting - Post-Implementation Wash-Up.md>) supersede
+conflicting details in this original plan, which is retained as a historical
+record rather than current instructions.
 
 ## Scope Creep Check
 
@@ -192,5 +197,6 @@ for the uncommitted source. This is not an in-game result.
 
 Independent `private-suite-code-review` reviewed the uncommitted runtime
 identified above, against the approved spec and plan, and found no significant
-issues. Actual in-game observations and feature acceptance remain PENDING.
+issues. Later in-game observations and Tim's feature acceptance are recorded
+in the wash-up.
 InventoryCompanion and library runtime were not changed.

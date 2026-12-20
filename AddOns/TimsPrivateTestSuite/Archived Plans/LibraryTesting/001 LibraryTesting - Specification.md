@@ -1,14 +1,22 @@
 # Private library testing: feature specification
 
-Status: APPROVED - independently reviewed and approved by Tim
+Status: ACCEPTED - development complete
 TODO item: [TPS001](../../../../Tasks/TODO.md)
 Owner: @Tim-P
 Updated: 2026-12-19
 Implementation plan: [plan](<002 LibraryTesting - Implementation Plan.md>)
 
+Tim accepted the tester feature as complete on 2026-12-20. The delivered
+behavior is described in the [tester README](../../README.md) and the agreed
+W1-W17 changes in the [wash-up](<003 LibraryTesting - Post-Implementation Wash-Up.md>).
+They supersede conflicting details in the original specification below,
+including addon selection, guided tests, optional-library visibility, picker
+anchoring and saved-data use. The original scope and criteria are retained as
+historical context, not current instructions.
+
 ## Overview / proposed changelog text
 
-Draft, not implemented:
+Original proposal:
 
 - **Private in-game test window.** When this addon is enabled, a reusable
   test window appears at startup, making it obvious that the private test
@@ -77,7 +85,7 @@ The library remains usable without the test addon.
 | D1 | Separate private addon versus test-only UI in the library. | Separate addon to exercise the real picker without adding test UI to the library. | Tim requested the separate addon named TimsPrivateTestSuite. |
 | D2 | Centralize all addon tests versus start with libraries. | Start with library UI checks; retain each normal addon's own Debug Key suite. | Tim agreed to start with library projects. |
 | D3 | Startup panel versus opening the panel only on demand. | Show the private panel at startup so an accidentally enabled test addon is conspicuous; allow reopening with a slash command. | Tim requested the startup panel and agreed to the slash command on 2026-12-19. |
-| D4 | Required library dependency versus optional load ordering. A required dependency prevents the reminder from appearing if the library is disabled. | Keep the library optional and show its unavailability in the panel. | Technical correction to preserve Tim's stated startup-reminder requirement; re-review pending. |
+| D4 | Required library dependency versus optional load ordering. A required dependency prevents the reminder from appearing if the library is disabled. | Keep the library optional and show its unavailability in the panel. | Technical correction to preserve Tim's stated startup-reminder requirement; independently re-reviewed. Later W3 changed unavailable-library presentation. |
 
 ## Feasibility notes
 
@@ -114,4 +122,6 @@ Latest re-reviewed spec SHA-256:
 - Spec approval: Tim said "go" on 2026-12-19 after the corrected specification
   passed independent review. Earlier he said "no open questions. good. go for
   implementation" before the corrections.
-- Feature acceptance and in-game evidence: PENDING.
+- Feature acceptance: on 2026-12-20 Tim said the test project feature passes
+  and is complete. His actual reports and remaining unverified checks are
+  recorded in the wash-up; acceptance does not imply they were all performed.
