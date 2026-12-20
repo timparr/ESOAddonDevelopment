@@ -6,6 +6,9 @@ The [master TODO](../Tasks/TODO.md) is the shared work list. Each addon meets th
 [MAS and addon interface](AddonInterface.md), covering its profile, Debug Key
 release suite and result line.
 
+Use the [release process](Release.md) for releases and the
+[first-release route](FirstRelease.md) for a new ESOUI listing.
+
 Copy the [feature specification](../Templates/FeatureSpec.md),
 [implementation plan](../Templates/ImplementationPlan.md), and
 [post-implementation wash-up](../Templates/PostImplementationWashUp.md)

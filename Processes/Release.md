@@ -2,26 +2,36 @@
 
 Use this workflow for every ESO add-on release. Follow the [release review template](Templates/ReleaseReview.md) for the standards and evidence. A hotfix may skip that review only with Tim's explicit authorization and the [hotfix waiver](Templates/HotfixReleaseWaiver.md).
 
+For a new ESOUI listing without an ID, follow the manual route in [FirstRelease.md](FirstRelease.md) alongside this workflow.
+
 The add-on checkout contains the runtime, manifest, publishing source documents, and the root release documents. `Project\Publishing\Source Documents` is authoritative for the ReadMe header/body and Changelog. The MAS add-on folder contains release tools, backups, plans, and the frozen package area. The release profile identifies both locations.
 
 ## Preparation and review sequence
 
 0. **Stop and outline.** Briefly outline the release steps and wait for Tim's approval to begin.
-1. **Agree the version.** Establish the published baseline from the annotated `v<version>` tag and closeout records. Review cumulative changes, update the working Changelog from them, verify the current checkout's manifest/runtime version and release tool, then recommend a version and reason. Wait for agreement. Do not recommend below the checkout version; a successful prior release's `Advance` has already moved it to the next patch.
-2. **Prepare the release documents.** After version agreement, replace `[current version]` with the agreed version. Keep `## Version`, `## AddOnVersion`, and the init-file `Version` synchronized. Build root `ReadMe.bbcode` from `ReadMe-Header.bbcode` followed by `ReadMe-Body.bbcode`; copy `Project\Publishing\Source Documents\Changelog.bbcode` byte-for-byte to root `Changelog.bbcode`. Create root `ReleaseReview.md` from the template, or use the hotfix waiver only when authorized. Do not keep a second `Publish\Archive` ZIP copy.
-3. **Compare the baseline and agree on the change summary.** Compare committed checkout source with the last approved review. Draft **Changes reviewed** and present the scope, changed files/methods, and summary to Tim. Wait for agreement before standards review; do not imply review or tests are complete.
-4. **Review the source.** Assess applicable template criteria against current code and publishing materials, inspect changed paths and callers, and cite prior PASS results only where source and behavior are unchanged. Verify findings; fix confirmed issues that need no decision and repeat focused review/tests. Stop for decisions or disagreements.
-5. **Run relevant synthetic/offline tests.** Use safe tests relevant to the release. Record actual pass rates; tests do not replace source review.
-6. **Review the documentation and report.** Check the header, body, and Changelog against the template. Complete the report's source review, documentation checks, version recommendation, and findings. Keep unassessed criteria pending.
-7. **Present findings and obtain GO for UAT.** Present review results and synthetic-test evidence. Resolve decisions and findings. If ready, obtain Tim's explicit GO for the in-game test round. This is not the single release approval in step 8a.
-8. **Run the test round in the single installed checkout.** From the MAS root, back up the add-on's current SavedVariables and record the runtime identity:
+1. **Review the documents and agree the version.** Establish the published baseline from the annotated `v<version>` tag and closeout records. Review cumulative changes and update the working Changelog from them, keeping unreleased changes under `[current version]` until the version is agreed. List the authoritative ReadMe header, ReadMe body and Changelog for Tim to review; discuss them and make agreed changes together before recommending a version. Verify the current checkout's manifest/runtime version and release tool, then recommend a version and reason. Wait for agreement. Do not recommend below the checkout version; a successful prior release's `Advance` has already moved it to the next patch. Version agreement authorizes the release preparation, scope, reviews and packaging preparation without further routine approval stops. Continue through the steps, stopping for review failures or unexpected problems requiring Tim's decision, and retain the separate GO for UAT and single release approval in steps 7 and 8a.
+1a. **Back up SavedVariables.** Immediately after version agreement, ensure the on-disk SavedVariables reflect the state to protect; coordinate a reload or logout only if needed. From the MAS root, back up the add-on's complete SavedVariables file:
 
    ```powershell
    & '.\Release Tools\PackageRelease.ps1' -Addon <Addon> -Action Backup
+   ```
+
+   Backup verifies its copy and reports its hash; if the expected file is missing it warns and creates no backup. Record that absence rather than claiming a backup exists.
+
+2. **Prepare the release documents.** After version agreement, replace `[current version]` with the agreed version. Keep `## Version`, `## AddOnVersion`, and the init-file `Version` synchronized. Build root `ReadMe.bbcode` from `ReadMe-Header.bbcode` followed by `ReadMe-Body.bbcode`; copy `Project\Publishing\Source Documents\Changelog.bbcode` byte-for-byte to root `Changelog.bbcode`. Create root `ReleaseReview.md` from the template, or use the hotfix waiver only when authorized. Do not keep a second `Publish\Archive` ZIP copy.
+3. **Compare the baseline and record the change summary.** Compare committed checkout source with the last approved review. Draft **Changes reviewed** and present the scope, changed files/methods, and summary to Tim. Continue directly to standards review; do not imply review or tests are complete.
+4. **Review the source.** Assess applicable template criteria against current code and publishing materials, inspect changed paths and callers, and cite prior PASS results only where source and behavior are unchanged. Verify findings; fix confirmed issues that need no decision and repeat focused review/tests. Stop for decisions or disagreements.
+5. **Run relevant synthetic/offline tests.** Use safe tests relevant to the release. Record actual pass rates; tests do not replace source review.
+6. **Review the documentation and report.** Check the header, body, and Changelog against the template. Complete the report's source review, documentation checks, version recommendation, and findings. Keep unassessed criteria pending.
+7. **Prepare UAT, then obtain GO.** Complete the review, resolve decisions and findings, and commit the manifest and runtime files to be tested. From the MAS root, record the runtime identity:
+
+   ```powershell
    & '.\Release Tools\PackageRelease.ps1' -Addon <Addon> -Action RuntimeIdentity
    ```
 
-   Backup verifies its copy and reports its hash; if the expected file is missing it warns and creates no backup. RuntimeIdentity requires the manifest and manifest-listed runtime files to be clean and committed. Run the add-on's Debug Key suite on that same runtime. Reload or log out, then verify the result:
+   RuntimeIdentity requires the manifest and manifest-listed runtime files to be clean and committed. If the schema changed, identify and verify the actual older-schema backup and prepare the logout, restore and recovery safeguards before requesting GO; do not restore it before approval. Only once preparation is complete, present the review, synthetic-test evidence, backup status and runtime identity, then ask Tim to run the in game tests.
+
+8. **Tim Runs the test round in the single installed checkout.** Run the add-on's Debug Key suite on the prepared runtime. Reload or log out, then verify the result:
 
    ```powershell
    & '.\Release Tools\Read-ReleaseSuiteResult.ps1' -Addon <Addon> -ExpectedVersion <version>
@@ -37,7 +47,7 @@ The add-on checkout contains the runtime, manifest, publishing source documents,
    & '.\Release Tools\PackageRelease.ps1' -Addon <Addon> -Action Freeze
    ```
 
-   Freeze requires a clean Git checkout whose folder and manifest have release names, whose manifest/init identities match the profile, and whose version fields agree. Until Tim's physical folder switch, the existing checkout paths do not yet satisfy release naming and cannot be frozen. Freeze also requires the root documents and Changelog source to match. It validates the review or authorized hotfix waiver, requires its UAT identity to match the runtime, checks the exact package paths, fills the package rows, sets final status, and commits the completed review. It builds and byte-verifies the ZIP under the MAS add-on's `Publish\Current release`, then writes `freeze.json`. Record the reported ZIP hash and **Freeze commit**. No separate release installation is created or tested.
+   Freeze requires a clean Git checkout whose folder and manifest have release names, whose manifest/init identities match the profile, and whose version fields agree. Until Tim's physical folder switch, the existing checkout paths do not yet satisfy release naming and cannot be frozen. Freeze also requires the root documents and Changelog source to match. It validates the review or authorized hotfix waiver, requires its UAT identity to match the runtime, checks the exact package paths, fills the package rows, sets final status, and commits the completed review. It includes a root `LICENSE` file when present. It builds and byte-verifies the ZIP under the MAS add-on's `Publish\Current release`, then writes `freeze.json`. Record the reported ZIP hash and **Freeze commit**. No separate release installation is created or tested.
 
 10–11. **Removed.** There is no test round against another folder or extra package step. Step 8 is the UAT; Freeze performs final package verification and builds the ZIP.
 

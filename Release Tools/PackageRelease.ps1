@@ -559,6 +559,9 @@ if ($Action -eq 'Freeze') {
         }
     }
     $requiredPackagePaths = @('ReadMe.bbcode', 'Changelog.bbcode', 'ReleaseReview.md')
+    if (Test-Path -LiteralPath (Join-Path $addonRoot 'LICENSE') -PathType Leaf) {
+        $requiredPackagePaths += 'LICENSE'
+    }
     $paths = @($profile.ManifestFileName) + $runtimePaths + $requiredPackagePaths | Select-Object -Unique
     Assert-PackagePaths $paths
     $zipName = "$($profile.Name)-v$version.zip"

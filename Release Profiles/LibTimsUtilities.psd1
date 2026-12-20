@@ -15,17 +15,17 @@
     DiagnosticsSavedVariable = 'LibTimsUtilities_Diagnostics'
     MasAddonFolder = 'AddOns\LibTimsUtilities'
     ESOUI = @{
-        Supported = $false
-        AddonId = $null
+        Supported = $true
+        AddonId = 5263
     }
     OfflineTestEntryPoint = 'AddOns\LibTimsUtilities\Tests\Run-LibraryTests.py'
     Capabilities = @{
-        PackageRelease = $false
-        Publish = $false
+        PackageRelease = $true
+        Publish = $true
     }
     Unsupported = @{
-        PackageRelease = 'The first release uses a manual package; the release procedure and evidence remain to be agreed.'
-        Publish = 'No ESOUI listing ID has been created.'
+        PackageRelease = ''
+        Publish = ''
         OfflineTestEntryPoint = ''
     }
 }

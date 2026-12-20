@@ -353,6 +353,37 @@ finally {
     Cleanup $fixture
     $fixtures.Clear()
 }
+$fixture = NewFixture
+$fixtures.Add($fixture)
+try {
+    $license = Join-Path $fixture.Checkout 'LICENSE'
+    [IO.File]::WriteAllText($license, 'Synthetic license notice', [Text.UTF8Encoding]::new($false))
+    Commit $fixture.Checkout 'Add license notice'
+    Run $fixture 'Freeze' | Out-Null
+    $current = Join-Path $fixture.Mas 'AddOns\InventoryCompanion\Publish\Current release'
+    $state = Get-Content (Join-Path $current 'freeze.json') -Raw | ConvertFrom-Json
+    $record = @($state.Records | Where-Object Path -CEQ 'LICENSE')
+    Assert ($record.Count -eq 1 -and $record[0].Hash -ceq (Get-FileHash -LiteralPath $license -Algorithm SHA256).Hash) 'Freeze must record the license notice.'
+    $archive = [IO.Compression.ZipFile]::OpenRead((Join-Path $current $state.ArchiveName))
+    try {
+        $entry = $archive.GetEntry('InventoryCompanion/LICENSE')
+        Assert ($null -ne $entry) 'Freeze must include the license notice in the ZIP.'
+        $reader = [IO.StreamReader]::new($entry.Open())
+        try {
+            Assert ($reader.ReadToEnd() -ceq 'Synthetic license notice') 'ZIP license notice differs from the checkout.'
+        }
+        finally {
+            $reader.Dispose()
+        }
+    }
+    finally {
+        $archive.Dispose()
+    }
+}
+finally {
+    Cleanup $fixture
+    $fixtures.Clear()
+}
 function RefreshUat([object]$fixture) {
     $addonProfile = Get-AddonProfile -Name InventoryCompanion -ProfileRoot $fixture.ProfileRoot
     $id = Get-RuntimeIdentity $addonProfile
