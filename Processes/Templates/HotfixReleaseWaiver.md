@@ -21,7 +21,7 @@ Publication approval: NOT GRANTED
 
 The author explicitly authorized skipping the full release standards review for
 this hotfix. No full code, standards, or documentation review is claimed by this
-record. Run the Debug Key release suite and UAT against the single installed
+record. Run the Release Test Suite and UAT against the single installed
 checkout before Freeze. Record the suite rate and runtime version in `Diagnostic`,
 retain its output at `Diagnostic evidence`, and record the runtime hash and actual
 user report in the UAT fields. Freeze verifies that runtime identity and the

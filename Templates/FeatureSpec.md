@@ -30,7 +30,8 @@ has shipped.
 List only genuinely OPEN, unanswered questions. When a question is resolved,
 incorporate the answer into the relevant document requirements and remove it
 from this list. Do not retain answered questions, resolution notes, or a
-question history here. Remove this section when no open questions remain.
+question history here. When no open questions remain, remove the entire
+section, including its heading, rather than writing `None`.
 
 | ID | Question | Blocking phase and why |
 |---|---|---|

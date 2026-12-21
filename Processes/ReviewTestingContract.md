@@ -1,25 +1,20 @@
 # Contract for review testing
 
-Status: DRAFT - for discussion; not approved or implemented
+Status: AUTHORITATIVE - applies to addons opting into TimsPrivateTestSuite; implementation pending
 Feature: [Testing All Apps specification](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
 Plan and current addon inventory: [implementation plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/002 TestingAllApps - Implementation Plan.md>)
 
 ## Tim's summary
 
-These are the rules an addon must meet for its tests to be reviewed: expose
-its tests, include a unit suite, and store the latest results and failure
-details in its own SavedVariables. The reviewer keeps evidence in the review
-document.
+This contract defines the requirements for addons that opt into testing
+through TimsPrivateTestSuite. It does not apply to every addon or replace the
+broader addon-review requirements. An opted-in addon must expose its tests,
+include a unit suite, and store the latest results and failure details in its
+own SavedVariables. The reviewer keeps evidence in the review document, and
+the tester must implement this contract for participating addons.
 
-This draft covers testing. It still needs the other review requirements
-consolidated here before it can become the single source of truth for review.
-
-## Open questions
-
-| ID | Question | What is needed to resolve it |
-|---|---|---|
-| IQ2 | How are addon methods initialized and the SavedVariables root mapped? | Investigate integration and load ordering in the [plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/002 TestingAllApps - Implementation Plan.md>). |
-| Q6 | How are incomplete or interrupted runs handled and represented? | Resolve active-run lifecycle and result handling in the [specification](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>). |
+Addons that do not opt into tester coverage are not subject to these
+requirements.
 
 Implementation investigations, including SavedVariables root mapping, legacy
 reports, review evidence, late callbacks and the review-guidance audit, are
@@ -50,10 +45,10 @@ by the test utility.
 |  | `addon.reviewtests.SetRemote(remote)` | Register the test utility's interface for addon notifications. |
 |  | `addon.reviewtests.TriggerUI(triggerID)` | Invoke the addon-owned UI action identified by `triggerID`. |
 |  | `addon.reviewtests.TriggerUnitTests(reviewId)` | Run the addon's unit suite for the review, store its result and notify the runner when finished. |
-|  | `addon.reviewtests.TriggerTestStep(reviewId, guidedTestId)` | Set up and run the identified guided test for the review when it starts or is rerun. |
+|  | `addon.reviewtests.TriggerTestStep(reviewId, guidedTestId)` | Set up and run the identified guided test for the review when it starts or is rerun; invoke its declared UI trigger, if any. |
 |  | `addon.reviewtests.onPass(reviewId, guidedTestId)` | Count the identified guided test as passed in its list's review result. |
 |  | `addon.reviewtests.onFail(reviewId, guidedTestId, text)` | Count the identified guided test as failed in its list's review result and record `text` as its failure detail. |
-|  | `addon.reviewtests.writeReviewProgress(reviewId, passed, total)` | Update the release-reader line with the supplied counts, addon version and generated timestamp, associated with the review ID. |
+|  | `addon.reviewtests.writeReviewProgress(reviewId, apiVersion, passed, total)` | Update the release-reader line with the supplied counts, addon version and generated timestamp; store the runner-observed ESO API version alongside it and associate both with the review ID. |
 
 **Runner Provides**
 
@@ -76,8 +71,8 @@ stable IDs within the addon.
 
 The guided-test list and UI-trigger definitions are at
 `SVROOT.releaseSuite.testEntries`, where `SVROOT` is its diagnostics
-SavedVariables root. The root is addon-specific; mapping it is tracked under
-IQ2 in the implementation plan.
+SavedVariables root. The root is addon-specific; its mapping is tracked in the
+implementation plan.
 
 The table contains `guidedTestLists` and `uiTriggers` tables. It contains data,
 not functions. The unit suite is exposed through
@@ -100,8 +95,9 @@ SVROOT.releaseSuite.testEntries = {
                 },
                 {
                     stepNumber = 2,
-                    label = "Watch the messages",
-                    actions = { "run", "pass", "fail" },
+                    label = "In the picker, select an icon and change its colour. Did both actions work as expected?",
+                    actions = { "pass", "fail" },
+                    triggerId = "picker",
                 },
             },
         },
@@ -113,8 +109,7 @@ SVROOT.releaseSuite.testEntries = {
 ```
 
 The required methods are addon-owned Lua functions and use these IDs to
-identify the requested entry or guided test. Their initialization remains to
-be specified.
+identify the requested entry or guided test.
 
 #### Guided-test list schema
 
@@ -136,10 +131,13 @@ Each `guidedTest` in the list has:
 | `stepNumber` | Position of the test within its list. |
 | `label` | Instruction shown for the test. |
 | `actions` | Available user actions, selected from `run`, `pass` and `fail`. |
+| `triggerId` (optional) | ID of the declared UI trigger the addon invokes when this step starts or is rerun. It must match an entry in `uiTriggers`. |
 
 The runner constructs `guidedTestId` from the list ID and step number, joined
 by a period (for example, `guide1.2`), and passes it to the addon methods. It
 is unique within the addon for that run; it is not saved as a separate field.
+When a step declares `triggerId`, the addon opens that UI before presenting
+the step's actions; the user can then report the observation with Pass or Fail.
 
 ### UI triggers
 
@@ -209,12 +207,19 @@ SavedVariables. Illustrative layout:
 ```lua
 SVROOT.releaseSuite.testReports = "1735689600 | 1.2.3 | 1/2 tests passed"
 SVROOT.releaseSuite.testReportsReviewId = "review-123"
+SVROOT.releaseSuite.testReportsApiVersion = 101051
 ```
 
 | Field | Purpose |
 |---|---|
 | `testReports` | Text line in the existing `timestamp \| version \| x/y tests passed` format. |
 | `testReportsReviewId` | Review round associated with the progress line. |
+| `testReportsApiVersion` | Positive integer ESO runtime API version captured by the runner for the same review round. |
+
+The release-result reader exposes `testReportsApiVersion` as runtime API
+metadata. Its absence remains valid for addons and saved results that predate
+this opt-in contract; a present malformed value is invalid. The API version
+must not be added to or otherwise change the progress-line format.
 
 In the progress line, `x` is the number of passed unit suites and guided-test
 lists; `y` is the number exposed. Neither counts individual guided tests or
@@ -235,7 +240,8 @@ UI-only triggers.
 6. [ ] Does `TriggerUI` invoke the identified action? Is the trigger excluded
       from review-test totals without requiring it to produce a test result?
 7. [ ] Does the remote call `TriggerTestStep` when each step starts and again
-      on Run, offer the declared actions, and pass textbox text to `onFail`?
+      on Run, invoke any declared UI trigger, offer the declared actions, and
+      pass textbox text to `onFail`?
 8. [ ] Do the addon methods run, pass or fail the identified step and record
       the failure detail where applicable, without inferring human answers or
       observations from automated results?
@@ -243,6 +249,7 @@ UI-only triggers.
       the supplied review ID, counts and one detail line per failure? Are
       results retained across addon loads? An addon may keep separate history.
 10. [ ] Does the addon write the requested progress line with the supplied
-      review ID, running version and `GetTimeStamp()` timestamp? Does the
-      remote update progress only for passing entries, excluding UI triggers?
-Incomplete or interrupted run handling remains open under spec Q6.
+      review ID, running version and `GetTimeStamp()` timestamp, and store the
+      runner-observed runtime API version with that same review result? Does
+      the remote update progress only for passing entries, excluding UI
+      triggers?

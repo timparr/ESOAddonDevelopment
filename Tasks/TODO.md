@@ -49,7 +49,8 @@ IC's copy remains in use until the separately approved IC039 migration.
 - **IC039. InventoryCompanion LibTimsUtilities migration:** With LIB002 now
   published, remove IC's duplicate shared utilities while retaining IC-owned
   interaction helpers, depend on the published minimum, verify behavior, and
-  publish IC.
+  publish IC. Include using Lib's shared review-testing functions for IC
+  when the testing contract is ready; keep IC's tests and results IC-owned.
   See the [IC specification](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/001 LibUtilities - Specification.md>),
   [implementation plan](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/002 LibUtilities - Implementation Plan.md>)
   and [wash-up](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/003 LibUtilities - Post-Implementation Wash-Up.md>).

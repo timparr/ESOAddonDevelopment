@@ -71,6 +71,37 @@ $variable =
     $result = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
     Assert $result.Passed 'Complete matching result must pass.'
     Assert ($result.PassedCount -eq 628 -and $result.Total -eq 628) 'Parsed counts are wrong.'
+    Assert ($null -eq $result.RuntimeApiVersion) 'A legacy result without API metadata must remain compatible.'
+    $nestedSuite = @"
+InventoryCompanion_Diagnostics =
+{
+ ["releaseSuite"] =
+ {
+  ["testEntries"] =
+  {
+   ["guidedTestLists"] =
+   {
+    [1] = { ["id"] = "messaging", ["guidedTests"] = { [1] = { ["label"] = "Brace { example }" } } },
+   },
+   ["uiTriggers"] = { [1] = { ["id"] = "picker" } },
+  },
+  ["unitSuite"] =
+  {
+   ["reviewId"] = "review-123",
+   ["failures"] = {},
+  },
+  ["guidedTestLists"] =
+  {
+   ["messaging"] = { ["reviewId"] = "review-123", ["failures"] = {} },
+  },
+  ["testReports"] = "1765843200 | 1.10.1 | 2/2 tests passed",
+  ["testReportsApiVersion"] = 101051,
+ },
+}
+"@
+    [IO.File]::WriteAllText($good, $nestedSuite, [Text.UTF8Encoding]::new($false))
+    $nestedResult = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+    Assert ($nestedResult.Passed -and $nestedResult.PassedCount -eq 2 -and $nestedResult.Total -eq 2 -and $nestedResult.RuntimeApiVersion -eq 101051) 'Contract-shaped nested releaseSuite must expose its runtime API version.'
     $detailsBlock = ' ["unitTestResults"] = { ["tests"] = { [1] = { ["detail"] = "brace { and [\"releaseSuite\"] = { plus \\ path" } } },'
     $suiteBlock = ' ["releaseSuite"] = { ["testReports"] = "1765843200 | 1.10.1 | 628/628 tests passed", },'
     foreach ($body in @(("$detailsBlock`n$suiteBlock"), ("$suiteBlock`n$detailsBlock"))) {
@@ -106,6 +137,19 @@ $variable =
         $bad = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
         Assert (!$bad.Passed -and $bad.Reason.Contains($case.Reason)) "Expected rejection: $($case.Text)"
     }
+    $malformedApi = @"
+InventoryCompanion_Diagnostics =
+{
+ ["releaseSuite"] =
+ {
+  ["testReports"] = "1765843200 | 1.10.1 | 1/1 tests passed",
+  ["testReportsApiVersion"] = "101051",
+ },
+}
+"@
+    [IO.File]::WriteAllText($good, $malformedApi, [Text.UTF8Encoding]::new($false))
+    $badApi = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+    Assert (!$badApi.Passed -and $badApi.Reason.Contains('testReportsApiVersion')) 'Malformed API metadata must fail clearly.'
     $other = Join-Path $root 'other.lua'
     [IO.File]::WriteAllText($other, (SavedText 'AutoNomNom_Diagnostics' '1 | 1.10.1 | 1/1 tests passed'), [Text.UTF8Encoding]::new($false))
     $missing = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $other -ExpectedVersion '1.10.1'

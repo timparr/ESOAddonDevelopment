@@ -51,7 +51,17 @@ now = 10000
 function GetGameTimeMilliseconds() return now end
 function GetTimeStamp() return 123456 end
 chat, alerts = {}, {}
-function d(text) chat[#chat + 1] = text end
+CHAT_ROUTER = {}
+function CHAT_ROUTER:AddDebugMessage(text) chat[#chat + 1] = text end
+function d(text) CHAT_ROUTER:AddDebugMessage(text) end
+function ZO_PreHook(object, name, hook)
+    local original = assert(object[name])
+    object[name] = function(...)
+        if hook(...) then return end
+        return original(...)
+    end
+    return original
+end
 SOUNDS = { NONE = 0 }
 CSA_CATEGORY_LARGE_TEXT, CSA_CATEGORY_MAJOR_TEXT, CSA_CATEGORY_SMALL_TEXT = 1, 2, 3
 CENTER_SCREEN_ANNOUNCE_TYPE_DISPLAY_ANNOUNCEMENT = 1
@@ -59,6 +69,8 @@ CENTER_SCREEN_ANNOUNCE = {}
 function CENTER_SCREEN_ANNOUNCE:CreateMessageParams(category)
     local params = { category = category }
     function params:SetText(text) self.text = text end
+    function params:GetMainText() return self.text end
+    function params:GetCategory() return self.category end
     function params:SetCSAType(value) self.csaType = value end
     function params:MarkSuppressIconFrame() self.suppressedIcon = true end
     return params
@@ -91,6 +103,12 @@ function GetLibraryTests()
         LibTimsUtilities_Diagnostics = { releaseSuite = { testReports = "123 | 0.1.0 | 1/2 tests passed" } }
         EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
         assert(lib.Diagnostics.releaseSuite.testReports == "123 | 0.1.0 | 1/2 tests passed")
+        LibTimsUtilities_Diagnostics = {
+            releaseSuite = { testReportsApiVersion = "malformed" },
+        }
+        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
+        assert(lib.Diagnostics.releaseSuite.testReportsApiVersion == "malformed")
+        assert(chat[#chat]:find("testReportsApiVersion", 1, true))
         local malformed = { state = "unexpected" }
         LibTimsUtilities_Diagnostics = {
             releaseSuite = { testReports = "123 | 0.1.0 | 1/2 tests passed", other = true },
@@ -109,7 +127,7 @@ function GetLibraryTests()
         assert(lib.Diagnostics.unitTestResults == valid and #chat == before)
         valid.timestamp = 124
         EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
-        assert(lib.Diagnostics.unitTestResults == valid and chat[#chat]:find("does not match", 1, true))
+        assert(lib.Diagnostics.unitTestResults == valid and chat[#chat]:find("malformed", 1, true))
         LibTimsUtilities_Diagnostics = { unrelated = 42, releaseSuite = { other = true } }
         EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
     end)
@@ -288,10 +306,11 @@ function GetLibraryTests()
         assert(finalClockFailure.GetLastTiming().name == "after clock failure")
     end)
 
-    Add("release suite records the required result without touching unrelated data", function()
+    Add("direct release suite keeps detailed diagnostics without writing review progress", function()
+        local previousReport = lib.Diagnostics.releaseSuite.testReports
         lib.RunReleaseUnitTests()
         assert(lib.Diagnostics.unrelated == 42 and lib.Diagnostics.releaseSuite.other)
-        assert(lib.Diagnostics.releaseSuite.testReports == "123456 | " .. lib.Version .. " | 5/5 tests passed")
+        assert(lib.Diagnostics.releaseSuite.testReports == previousReport)
         local details = lib.Diagnostics.unitTestResults
         assert(details.timestamp == 123456 and details.libraryVersion == lib.Version)
         assert(details.state == "complete" and details.outcome == "pass" and #details.tests == 5)
@@ -300,8 +319,10 @@ function GetLibraryTests()
         end
     end)
 
-    Add("release suite records individual failure details and replaces the previous run", function()
+    Add("direct release suite replaces detailed diagnostics and reports individual failures", function()
         local previous = lib.Diagnostics.unitTestResults
+        local summary = "987 | " .. lib.Version .. " | 1/2 tests passed"
+        lib.Diagnostics.releaseSuite.testReports = summary
         local original = lib.FormatTime
         lib.FormatTime = function() return "unexpected" end
         local ok, failure = pcall(lib.RunReleaseUnitTests)
@@ -309,21 +330,113 @@ function GetLibraryTests()
         assert(ok, tostring(failure))
         local details = lib.Diagnostics.unitTestResults
         assert(details ~= previous and details.state == "complete" and details.outcome == "fail")
-        assert(lib.Diagnostics.releaseSuite.testReports == "123456 | " .. lib.Version .. " | 4/5 tests passed")
+        assert(lib.Diagnostics.releaseSuite.testReports == summary)
         assert(#details.tests == 5 and details.tests[4].name == "formatting and geometry")
         assert(details.tests[4].status == "fail")
         assert(details.tests[4].detail:find("expected 1m 1s, got unexpected", 1, true))
         assert(details.tests[5].status == "pass")
     end)
 
-    Add("release suite restores summary and details on execution error", function()
-        local summary, details, oldChat = lib.Diagnostics.releaseSuite.testReports,
-            lib.Diagnostics.unitTestResults, d
+    Add("contract unit suite replaces failed execution and notifies the runner", function()
+        local summary, oldChat = lib.Diagnostics.releaseSuite.testReports, d
+        local advanced
+        lib.reviewtests.SetRemote({ advanceTestEntry = function(stepId) advanced = stepId end })
+        local originalFormat = lib.FormatTime
+        lib.FormatTime = function() return "unexpected" end
         d = function() error("synthetic chat failure") end
-        local ok, failure = pcall(lib.RunReleaseUnitTests)
+        local ok, result = pcall(lib.reviewtests.TriggerUnitTests, "review-error")
+        lib.FormatTime = originalFormat
         d = oldChat
-        assert(not ok and tostring(failure):find("synthetic chat failure", 1, true))
-        assert(lib.Diagnostics.releaseSuite.testReports == summary and lib.Diagnostics.unitTestResults == details)
+        assert(ok and result.reviewId == "review-error" and result.passed == 0 and result.total == 5)
+        assert(result.failures[1]:find("synthetic chat failure", 1, true))
+        assert(lib.Diagnostics.releaseSuite.unitSuite == result and advanced == "unitTests")
+        assert(lib.Diagnostics.releaseSuite.testReports == summary)
+    end)
+
+    Add("contract data and review progress use the declared SavedVariables shape", function()
+        local suite = lib.Diagnostics.releaseSuite
+        local entries = suite.testEntries
+        assert(type(entries.guidedTestLists) == "table" and #entries.guidedTestLists == 1)
+        assert(entries.guidedTestLists[1].id == "messaging")
+        assert(#entries.guidedTestLists[1].guidedTests == 2)
+        assert(entries.guidedTestLists[1].guidedTests[1].stepNumber == 1)
+        assert(entries.guidedTestLists[1].guidedTests[1].actions[1] == "run")
+        local pickerStep = entries.guidedTestLists[1].guidedTests[2]
+        assert(pickerStep.stepNumber == 2 and pickerStep.triggerId == "picker")
+        assert(pickerStep.actions[1] == "pass" and pickerStep.actions[2] == "fail")
+        assert(type(entries.uiTriggers) == "table" and entries.uiTriggers[1].id == "picker")
+        local previous = suite.testReports
+        local previousReviewId, previousApiVersion = suite.testReportsReviewId, suite.testReportsApiVersion
+        assert(not pcall(lib.reviewtests.writeReviewProgress, "", 101051, 1, 2))
+        assert(not pcall(lib.reviewtests.writeReviewProgress, "review", 0, 1, 2))
+        assert(not pcall(lib.reviewtests.writeReviewProgress, "review", 101051, 3, 2))
+        lib.reviewtests.writeReviewProgress("review-progress", 101051, 1, 2)
+        assert(suite.testReports == "123456 | " .. lib.Version .. " | 1/2 tests passed")
+        assert(suite.testReportsReviewId == "review-progress")
+        assert(suite.testReportsApiVersion == 101051)
+        suite.testReports, suite.testReportsReviewId, suite.testReportsApiVersion =
+            previous, previousReviewId, previousApiVersion
+    end)
+
+    Add("guided provider stores passing results and ignores a replaced remote", function()
+        local oldLater, oldChat, oldAlerts, oldNow = zo_callLater, chat, alerts, now
+        local oldPickerOpen = lib.IconPicker.Open
+        local tasks, advances = {}, {}
+        local pickerCalls = 0
+        zo_callLater = function(callback, delay)
+            tasks[#tasks + 1] = { callback = callback, due = now + delay }
+        end
+        lib.IconPicker.Open = function() pickerCalls = pickerCalls + 1 end
+        local remote = { advanceTestEntry = function(stepId) advances[#advances + 1] = stepId end }
+        lib.reviewtests.SetRemote(remote)
+        chat, alerts = {}, {}
+        local function RunScheduled()
+            while #tasks > 0 do
+                table.sort(tasks, function(a, b) return a.due < b.due end)
+                local task = table.remove(tasks, 1)
+                now = math.max(now, task.due)
+                task.callback()
+            end
+        end
+        local ok, failure = pcall(function()
+            lib.reviewtests.TriggerTestStep("review-guided", "messaging.1")
+            RunScheduled()
+            local result = lib.Diagnostics.releaseSuite.guidedTestLists.messaging
+            assert(result.reviewId == "review-guided" and result.passed == 0,
+                table.concat(result.failures, "; "))
+            assert(#result.failures == 0, table.concat(result.failures, "; "))
+            local accepted, reason = lib.reviewtests.onPass("review-guided", "messaging.1")
+            assert(accepted, reason)
+            assert(result.passed == 1 and advances[1] == "messaging.1")
+
+            lib.reviewtests.TriggerTestStep("review-guided", "messaging.2")
+            assert(pickerCalls == 1 and result.total == 2 and result.passed == 1)
+            accepted, reason = lib.reviewtests.onPass("review-guided", "messaging.2")
+            assert(accepted, reason)
+            assert(result.passed == 2 and advances[2] == "messaging.2")
+
+            lib.IconPicker.Open = function() error("synthetic picker failure") end
+            assert(lib.reviewtests.TriggerTestStep("review-picker-error", "messaging.2"))
+            local failedResult = lib.Diagnostics.releaseSuite.guidedTestLists.messaging
+            assert(failedResult.reviewId == "review-picker-error" and failedResult.passed == 0
+                and failedResult.total == 2
+                and failedResult.failures[1]:find("UI trigger failed: ", 1, true)
+                and failedResult.failures[1]:find("synthetic picker failure", 1, true))
+            assert(advances[3] == "messaging.2")
+
+            lib.reviewtests.TriggerTestStep("review-stale", "messaging.1")
+            local oldRemote = lib.reviewtests.remote
+            local newAdvances = {}
+            lib.reviewtests.SetRemote({ advanceTestEntry = function(stepId) newAdvances[#newAdvances + 1] = stepId end })
+            lib.CancelObservedTest()
+            RunScheduled()
+            assert(lib.Diagnostics.releaseSuite.guidedTestLists.messaging.reviewId == "review-stale")
+            assert(#newAdvances == 0 and oldRemote == remote)
+        end)
+        lib.CancelObservedTest()
+        lib.IconPicker.Open = oldPickerOpen
+        zo_callLater, chat, alerts, now = oldLater, oldChat, oldAlerts, oldNow
+        if not ok then error(failure, 0) end
     end)
 
     Add("paced messaging emits numbered batches and cancels stale callbacks", function()

@@ -234,8 +234,56 @@ function Get-RuntimeIdentity([hashtable]$AddonProfile) {
     }
     return Get-FileSha256 ([System.Text.Encoding]::UTF8.GetBytes((@($identityLines | Sort-Object -CaseSensitive) -join "`n")))
 }
+function Find-LuaTableEnd([string]$Text, [int]$OpeningBrace) {
+    if ($OpeningBrace -lt 0 -or $OpeningBrace -ge $Text.Length -or $Text[$OpeningBrace] -ne '{') {
+        return -1
+    }
+    $depth = 0
+    $quote = [char]0
+    $escaped = $false
+    $lineComment = $false
+    for ($index = $OpeningBrace; $index -lt $Text.Length; $index++) {
+        $character = $Text[$index]
+        if ($lineComment) {
+            if ($character -eq "`n") {
+                $lineComment = $false
+            }
+            continue
+        }
+        if ($quote -ne [char]0) {
+            if ($escaped) {
+                $escaped = $false
+            }
+            elseif ($character -eq '\') {
+                $escaped = $true
+            }
+            elseif ($character -eq $quote) {
+                $quote = [char]0
+            }
+            continue
+        }
+        if ($character -eq '-' -and $index + 1 -lt $Text.Length -and $Text[$index + 1] -eq '-') {
+            $lineComment = $true
+            $index++
+            continue
+        }
+        if ($character -eq '"' -or $character -eq "'") {
+            $quote = $character
+        }
+        elseif ($character -eq '{') {
+            $depth++
+        }
+        elseif ($character -eq '}') {
+            $depth--
+            if ($depth -eq 0) {
+                return $index
+            }
+        }
+    }
+    return -1
+}
 function Get-ReleaseSuiteResult {
-    # Reads the common Debug Key result line from an ESO SavedVariables file. The file is external
+    # Reads the release-test result line from an ESO SavedVariables file. The file is external
     # input, so data problems return a failed result with a reason instead of throwing.
     [CmdletBinding()]
     param(
@@ -253,6 +301,7 @@ function Get-ReleaseSuiteResult {
         Line               = $null
         Timestamp          = $null
         Version            = $null
+        RuntimeApiVersion  = $null
         PassedCount        = $null
         Total              = $null
     }
@@ -261,27 +310,46 @@ function Get-ReleaseSuiteResult {
         return [pscustomobject]$result
     }
     if (-not (Test-Path -LiteralPath $SavedVariablesPath -PathType Leaf)) {
-        return Fail "SavedVariables file not found. Reload or log out after the Debug Key run so ESO writes it."
+        return Fail "SavedVariables file not found. Reload or log out after the Release Test Suite run so ESO writes it."
     }
     $content = [System.IO.File]::ReadAllText($SavedVariablesPath)
     $blocks = [regex]::Matches($content, "(?ms)^$([regex]::Escape($variable))[ \t]*=(?<body>.*?)(?=^[A-Za-z_][A-Za-z0-9_]*[ \t]*=|\z)")
     if ($blocks.Count -ne 1) {
         return Fail "Expected exactly one top-level '$variable' table; found $($blocks.Count)."
     }
-    $suites = [regex]::Matches($blocks[0].Groups['body'].Value, '\["releaseSuite"\]\s*=\s*\{(?<suite>[^{}]*)\}')
+    $diagnostics = $blocks[0].Groups['body'].Value
+    $suites = [regex]::Matches($diagnostics, '(?m)^[ \t]*\["releaseSuite"\]\s*=\s*\{')
     if ($suites.Count -eq 0) {
-        return Fail "releaseSuite is missing from '$variable'; run the Debug Key suite in this installation, then reload or log out."
+        return Fail "releaseSuite is missing from '$variable'; run the Release Test Suite in this installation, then reload or log out."
     }
     if ($suites.Count -ne 1) {
         return Fail "Expected exactly one releaseSuite table in '$variable'; found $($suites.Count)."
     }
-    $suite = $suites[0].Groups['suite'].Value
+    $openingBrace = $suites[0].Index + $suites[0].Length - 1
+    $closingBrace = Find-LuaTableEnd $diagnostics $openingBrace
+    if ($closingBrace -lt 0) {
+        return Fail "releaseSuite table is malformed or incomplete."
+    }
+    $suite = $diagnostics.Substring($openingBrace + 1, $closingBrace - $openingBrace - 1)
+    $apiVersions = [regex]::Matches($suite, '\["testReportsApiVersion"\]\s*=\s*(?<value>[^,\r\n}]+)')
+    if ($apiVersions.Count -gt 1) {
+        return Fail "Expected at most one releaseSuite.testReportsApiVersion value; found $($apiVersions.Count)."
+    }
+    if ($apiVersions.Count -eq 1) {
+        $apiVersionText = $apiVersions[0].Groups['value'].Value.Trim()
+        $apiVersion = [int]0
+        if ($apiVersionText -notmatch '^\d+$' -or
+            -not [int]::TryParse($apiVersionText, [ref]$apiVersion) -or $apiVersion -lt 1) {
+            return Fail "releaseSuite.testReportsApiVersion is malformed: '$apiVersionText'."
+        }
+        $result.RuntimeApiVersion = $apiVersion
+    }
     $reports = [regex]::Matches($suite, '\["testReports"\]\s*=\s*"(?<line>(?:[^"\\\r\n]|\\.)*)"')
     if ($reports.Count -ne 1) {
         if ($suite -match '\["testReports"\]') {
             return Fail "releaseSuite.testReports is not a single text value."
         }
-        return Fail "releaseSuite.testReports is missing; run the Debug Key suite in this installation."
+        return Fail "releaseSuite.testReports is missing; run the Release Test Suite in this installation."
     }
     $line = [regex]::Replace($reports[0].Groups['line'].Value, '\\(.)', '$1')
     $result.Line = $line

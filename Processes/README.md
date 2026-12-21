@@ -3,8 +3,8 @@
 Use the shared [feature development process](FeatureDevelopment.md) for
 discussion, specification, planning, review, implementation, and acceptance.
 The [master TODO](../Tasks/TODO.md) is the shared work list. Each addon meets the
-[MAS and addon interface](AddonInterface.md), covering its profile, Debug Key
-release suite and result line.
+[MAS and addon interface](AddonInterface.md), covering its profile, Release
+Test Suite and result line.
 
 Use the [release process](Release.md) for releases and the
 [first-release route](FirstRelease.md) for a new ESOUI listing.

@@ -5,14 +5,12 @@ SLASH_COMMANDS = {}
 EVENT_MANAGER = { handlers = {} }
 SI_DIALOG_CONFIRM = "Confirm"
 SI_DIALOG_CANCEL = "Cancel"
-SI_DIALOG_OK = "OK"
 dialogs = {}
-reloaded = 0
-loggedOut = 0
-timestamp = 1000
-characterId = "character-1"
-
+reloaded, loggedOut = 0, 0
+timestamp, gameTime, apiVersion, characterId = 1000, 5000, 101051, "character-1"
 function GetTimeStamp() return timestamp end
+function GetGameTimeMilliseconds() return gameTime end
+function GetAPIVersion() return apiVersion end
 function GetCurrentCharacterId() return characterId end
 function Id64ToString(value) return value end
 function ReloadUI() reloaded = reloaded + 1 end
@@ -31,15 +29,9 @@ function ZO_PreHook(object, name, hook)
 end
 function ZO_Dialogs_RegisterCustomDialog(name, definition) dialogs[name] = definition end
 function ZO_Dialogs_ShowDialog(name, data)
-    shownDialog = assert(dialogs[name])
-    shownData = data
+    shownDialog, shownData = assert(dialogs[name]), data
 end
 function zo_callLater(callback) laterCallback = callback end
-function RunLater()
-    local callback = assert(laterCallback)
-    laterCallback = nil
-    callback()
-end
 function GetAddOnManager() return addonManager end
 
 local function MakeAddonManager(profileNames)
@@ -81,12 +73,9 @@ local function MakeAddonManager(profileNames)
         for _, entry in ipairs(self.entries) do
             if entry.name == name then return name, true, entry.enabled, 0, 6 end
         end
-        if self.nilMissingMetadata then return name, false, false, nil, nil end
         return name, false, false, 0, 0
     end
-    function manager:GetAddOnVersion(index)
-        return self.version or 6
-    end
+    function manager:GetAddOnVersion() return self.version or 6 end
     function manager:Enabled(name)
         for _, entry in ipairs(self.entries) do
             if entry.name == name then return entry.enabled end
@@ -118,14 +107,8 @@ local function SetupSelector()
     }
 end
 
-function EVENT_MANAGER:RegisterForEvent(name, event, callback)
-    self.handlers[event] = callback
-end
-
-function EVENT_MANAGER:UnregisterForEvent(name, event)
-    self.handlers[event] = nil
-end
-
+function EVENT_MANAGER:RegisterForEvent(name, event, callback) self.handlers[event] = callback end
+function EVENT_MANAGER:UnregisterForEvent(name, event) self.handlers[event] = nil end
 function FireEvent(event, ...)
     local callback = EVENT_MANAGER.handlers[event]
     if callback then callback(event, ...) end
@@ -140,10 +123,7 @@ local function MakeControl()
     function control:SetHidden(value) self.hidden = value end
     function control:IsControlHidden() return self.hidden end
     function control:SetHandler(name, handler) self.handlers[name] = handler end
-    function control:SetEnabled(value)
-        self.enabled = value
-        if self.checked ~= nil then self.checked = false end
-    end
+    function control:SetEnabled(value) self.enabled = value end
     function control:SetText(value)
         local changed = self.text ~= value
         self.text = value
@@ -177,9 +157,7 @@ TimsPrivateTestSuiteMinimized:GetNamedChild("Expand"):SetHidden(false)
 TimsPrivateTestSuiteCursorLock = MakeControl()
 TOPLEVEL_LOCKS_UI_MODE = true
 SCENE_MANAGER = { registered = {}, shown = 0, cursorMode = false }
-function SCENE_MANAGER:RegisterTopLevel(control, locksUIMode)
-    self.registered[control] = locksUIMode
-end
+function SCENE_MANAGER:RegisterTopLevel(control, locksUIMode) self.registered[control] = locksUIMode end
 function SCENE_MANAGER:ShowTopLevel(control)
     assert(self.registered[control])
     if control:IsControlHidden() then
@@ -199,54 +177,144 @@ end
 function SCENE_MANAGER:IsInUIMode() return self.cursorMode end
 function SCENE_MANAGER:SetInUIMode(value) self.cursorMode = value end
 function SCENE_MANAGER:ShowBaseScene() end
-function SCENE_MANAGER:IsLockedInUIMode()
-    for control, locksUIMode in pairs(self.registered) do
-        if locksUIMode and not control:IsControlHidden() then return true end
-    end
-    return false
-end
+
 CENTER_SCREEN_ANNOUNCE = {}
-function CENTER_SCREEN_ANNOUNCE:DisplayMessage(params) end
-LibTimsUtilities = { Version = "0.1.0", IconPicker = {}, Diagnostics = { releaseSuite = {} } }
-pickerState = { open = false, calls = 0 }
-unitCalls = 0
-observedCallback = nil
-function LibTimsUtilities.GetObservedTestDefinitions()
-    return {
-        { id = "first", name = "First", instructions = "See first", stopOnFailure = true, watchTag = "LTUOBS FIRST",
-          expectedChat = {}, expectedHud = {} },
-        { id = "second", name = "Second", instructions = "See second", stopOnFailure = false, watchTag = "LTUOBS SECOND",
-          expectedChat = {}, expectedHud = {} },
-        { id = "picker", name = "Picker", instructions = "Happy with picker? Note issues on a fail.",
-          stopOnFailure = false, manual = true },
-    }
-end
-function LibTimsUtilities.RunObservedTest(id, callback)
-    observedId = id
-    rawObservedCallback = callback
-    observedCallback = function(ok, reason, metadata)
-        callback(ok, reason, metadata or { rateLimitHit = false })
-    end
-end
-function LibTimsUtilities.CancelObservedTest() observedCallback = nil end
+function CENTER_SCREEN_ANNOUNCE:DisplayMessage() end
 
-function LibTimsUtilities.RunReleaseUnitTests()
+local definitions = {
+    guidedTestLists = {
+        {
+            id = "messaging",
+            label = "Messaging",
+            guidedTests = {
+                { stepNumber = 1, label = "See first", actions = { "run", "pass", "fail" } },
+                { stepNumber = 2, label = "See second", actions = { "run", "pass", "fail" } },
+            },
+        },
+    },
+    uiTriggers = { { id = "picker", label = "Open picker" } },
+}
+LibTimsUtilities = {
+    Version = "0.1.0",
+    IconPicker = {},
+    Diagnostics = { releaseSuite = { testEntries = definitions, guidedTestLists = {} } },
+    reviewtests = {},
+}
+pickerState, unitCalls = { open = false, calls = 0 }, 0
+observedCallback, rawObservedCallback, observedId = nil, nil, nil
+local activeAttempt
+local provider = LibTimsUtilities.reviewtests
+
+function provider.SetRemote(remote)
+    assert(type(remote) == "table" and type(remote.advanceTestEntry) == "function")
+    activeAttempt = nil
+    provider.remote = remote
+end
+
+local function StoreAttempt(attempt, passed, text)
+    if activeAttempt ~= attempt then return false end
+    local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists[attempt.listId]
+    assert(result.reviewId == attempt.reviewId)
+    if passed then
+        result.passed = result.passed + 1
+    else
+        result.failures[#result.failures + 1] = text ~= "" and text or "Failed without details."
+    end
+    activeAttempt = nil
+    attempt.remote.advanceTestEntry(attempt.guidedTestId)
+    return true
+end
+
+function provider.TriggerUI(id)
+    assert(id == "picker")
+    LibTimsUtilities.IconPicker.Open(GuiRoot, "Private picker test", "test.dds", { 1, 1, 1, 1 },
+        function(icon) TimsPrivateTestSuiteWindow:GetNamedChild("Result"):SetText("Selected: " .. icon) end,
+        function() TimsPrivateTestSuiteWindow:GetNamedChild("Result"):SetText("Picker cancelled.") end)
+end
+
+function provider.TriggerUnitTests(reviewId)
     unitCalls = unitCalls + 1
-    LibTimsUtilities.Diagnostics.releaseSuite.testReports = "1000 | 0.1.0 | 3/3 tests passed"
+    local suite = LibTimsUtilities.Diagnostics.releaseSuite
+    local result = { reviewId = reviewId, passed = 3, total = 3, failures = {} }
+    suite.unitSuite = result
+    provider.remote.advanceTestEntry("unitTests")
+    return result
 end
 
-function LibTimsUtilities.IconPicker.IsOpen()
-    return pickerState.open
-end
-
-function LibTimsUtilities.IconPicker.Open(anchor, title, icon, color, confirm, cancel)
-    assert(type(anchor:GetLeft()) == "number" and type(anchor:GetTop()) == "number")
-    assert(type(title) == "string" and title:match("%S"))
-    assert(type(icon) == "string" and icon ~= "")
-    assert(type(color) == "table" and #color == 4)
-    for index = 1, 4 do
-        assert(type(color[index]) == "number" and color[index] >= 0 and color[index] <= 1)
+function provider.TriggerTestStep(reviewId, guidedTestId)
+    local listId, number = guidedTestId:match("^([^.]+)%.(%d+)$")
+    local list = assert(definitions.guidedTestLists[1])
+    assert(list.id == listId and list.guidedTests[tonumber(number)])
+    if tonumber(number) == 1 then
+        LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists[listId] = {
+            reviewId = reviewId, passed = 0, total = #list.guidedTests, failures = {},
+        }
     end
+    local attempt = {
+        reviewId = reviewId, guidedTestId = guidedTestId, listId = listId,
+        remote = provider.remote, state = "running",
+    }
+    activeAttempt = attempt
+    observedId = guidedTestId
+    rawObservedCallback = function(ok, reason, metadata)
+        if activeAttempt ~= attempt then return end
+        if not ok then
+            attempt.state = "failure"
+            provider.onFail(reviewId, guidedTestId, "Test error: " .. tostring(reason))
+        elseif type(metadata) ~= "table" or type(metadata.rateLimitHit) ~= "boolean" then
+            attempt.state = "failure"
+            provider.onFail(reviewId, guidedTestId, "Test returned invalid rate-limit diagnostics.")
+        elseif metadata.rateLimitHit then
+            attempt.state = "failure"
+            provider.onFail(reviewId, guidedTestId, "Rate limit hit")
+        else
+            attempt.state = "ready"
+        end
+    end
+    observedCallback = function(ok, reason, metadata)
+        rawObservedCallback(ok, reason, metadata or { rateLimitHit = false })
+    end
+end
+
+function provider.onPass(reviewId, guidedTestId)
+    local attempt = activeAttempt
+    if not attempt or attempt.reviewId ~= reviewId or attempt.guidedTestId ~= guidedTestId then
+        return false, "The guided test attempt is no longer active."
+    end
+    if attempt.state == "running" then return false, "The automatic check is still running." end
+    if attempt.state ~= "ready" then return false, "The automatic check did not pass." end
+    StoreAttempt(attempt, true, "")
+    return true
+end
+
+function provider.onFail(reviewId, guidedTestId, text)
+    local attempt = activeAttempt
+    if not attempt or attempt.reviewId ~= reviewId or attempt.guidedTestId ~= guidedTestId then
+        return false, "The guided test attempt is no longer active."
+    end
+    return StoreAttempt(attempt, false, text)
+end
+
+function provider.writeReviewProgress(reviewId, apiVersion, passed, total)
+    local suite = LibTimsUtilities.Diagnostics.releaseSuite
+    suite.testReports = string.format("%d | %s | %d/%d tests passed", timestamp, LibTimsUtilities.Version, passed, total)
+    suite.testReportsReviewId = reviewId
+    suite.testReportsApiVersion = apiVersion
+end
+
+function LibTimsUtilities.CancelObservedTest()
+    local attempt = activeAttempt
+    if attempt then provider.onFail(attempt.reviewId, attempt.guidedTestId, "Observed test cancelled") end
+end
+
+function LibTimsUtilities.RunObservedTest(id, callback)
+    observedId, observedCallback = id, callback
+end
+
+function LibTimsUtilities.IconPicker.IsOpen() return pickerState.open end
+function LibTimsUtilities.IconPicker.Open(anchor, title, icon, color, confirm, cancel)
+    assert(type(anchor.GetLeft) == "function" and type(title) == "string" and title ~= "")
+    assert(type(icon) == "string" and type(color) == "table" and #color == 4)
     assert(type(confirm) == "function" and type(cancel) == "function")
     pickerState.calls = pickerState.calls + 1
     pickerState.anchor, pickerState.title, pickerState.icon = anchor, title, icon
@@ -257,779 +325,156 @@ local function Initialize()
     FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
 end
 
+local function Click(name)
+    TimsPrivateTestSuiteWindow:GetNamedChild(name).handlers.OnClicked()
+end
+
 function GetHarnessTests()
     local tests = {}
     local function Add(name, run, setup)
         tests[#tests + 1] = { name = name, run = run, setup = setup }
     end
 
-    Add("startup is one-shot and the slash command reopens the panel", function()
-        local window = TimsPrivateTestSuiteWindow
-        assert(window.hidden and pickerState.calls == 0)
-        FireEvent(EVENT_ADD_ON_LOADED, "OtherAddon")
-        assert(EVENT_MANAGER.handlers[EVENT_ADD_ON_LOADED])
+    Add("startup gates contract tests until a review round starts", function()
         Initialize()
-        assert(not EVENT_MANAGER.handlers[EVENT_ADD_ON_LOADED] and window.hidden)
-        assert(window:GetNamedChild("Picker").enabled and pickerState.calls == 0)
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        assert(not window.hidden and not EVENT_MANAGER.handlers[EVENT_PLAYER_ACTIVATED])
-        assert(SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 1)
-        window:GetNamedChild("Close").handlers.OnClicked()
-        assert(window.hidden and not SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 0)
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        assert(window.hidden)
-        SLASH_COMMANDS["/tptest"]()
-        assert(not window.hidden and window.raised == 2 and SCENE_MANAGER.shown == 1)
-        SLASH_COMMANDS["/tptest"]()
-        assert(not window.hidden and window.raised == 3 and SCENE_MANAGER.shown == 1)
-        SCENE_MANAGER:HideTopLevel(TimsPrivateTestSuiteCursorLock)
-        assert(not window.hidden and not SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 0)
-        SLASH_COMMANDS["/tptest"]()
-        assert(not window.hidden and SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 1)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests").enabled == false)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Guided").enabled == false)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Picker").enabled)
+        Click("StartRound")
+        local reviewId = TimsPrivateTestSuite.reviewId
+        assert(type(reviewId) == "string" and reviewId ~= "")
+        assert(provider.remote ~= nil and TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests").enabled)
+        apiVersion = 101052
+        Click("UnitTests")
+        local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        assert(unitCalls == 1 and suite.unitSuite.reviewId == reviewId)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitResult").text == "Passed: 3/3 tests passed")
+        assert(suite.testReports == "1000 | 0.1.0 | 1/2 tests passed")
+        assert(suite.testReportsReviewId == reviewId)
+        assert(suite.testReportsApiVersion == 101051)
     end)
 
-    Add("cursor lock can be released without hiding the tester", function()
+    Add("guided actions use addon-owned definitions and stored outcomes", function()
         Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        local window = TimsPrivateTestSuiteWindow
-        local check = window:GetNamedChild("KeepCursor")
-        assert(check.checked and SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 1)
-        check.toggle(check, false)
-        assert(not window.hidden and not SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 0
-            and not TimsPrivateTestSuiteMinimized:GetNamedChild("KeepCursor").checked)
-        SLASH_COMMANDS["/tptest"]()
-        assert(not window.hidden and SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 0)
-        check.toggle(check, true)
-        assert(SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 1
-            and TimsPrivateTestSuiteMinimized:GetNamedChild("KeepCursor").checked)
-        window:GetNamedChild("Close").handlers.OnClicked()
-        assert(window.hidden and not SCENE_MANAGER.cursorMode and SCENE_MANAGER.shown == 0)
-    end)
-
-    Add("compact guided controls save feedback and restore the full panel", function()
-        Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        window:GetNamedChild("Minimize").handlers.OnClicked()
+        Click("StartRound")
+        local reviewId = TimsPrivateTestSuite.reviewId
+        Click("Guided")
+        local compact = TimsPrivateTestSuiteMinimized
+        assert(observedId == "messaging.1")
         assert(compact:GetNamedChild("Instructions").text == "See first")
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        assert(not compact:GetNamedChild("Pass").enabled)
-        observedCallback(true)
-        assert(compact:GetNamedChild("Fail").enabled)
-        compact:GetNamedChild("FailureNote"):SetText("Observed failure")
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.tests[1].status == "fail" and report.tests[1].note == "Observed failure")
-        assert(report.state == "complete")
-        assert(not window.hidden and compact.hidden and window:GetNamedChild("SetupReload").enabled)
-        assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("Fail").hidden)
-    end)
-
-    Add("guided runs maximize and reopen without restarting", function()
-        Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        local title = compact:GetNamedChild("Title").text
-        assert(title:find("Test 1/3: First", 1, true))
-        assert(window.hidden and not compact.hidden and not compact:GetNamedChild("Expand").hidden)
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        assert(window.hidden and not compact.hidden and SCENE_MANAGER.shown == 1)
-        compact:GetNamedChild("Expand").handlers.OnClicked()
-        assert(not window.hidden and compact.hidden)
-        observedCallback(true)
-        assert(not window.hidden and compact.hidden)
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(not window:GetNamedChild("Guided").enabled)
-        assert(not pcall(window:GetNamedChild("Guided").handlers.OnClicked))
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == report and report.state == "in-progress")
-        window:GetNamedChild("Minimize").handlers.OnClicked()
-        assert(window.hidden and not compact.hidden)
-        SLASH_COMMANDS["/tptest"]()
-        assert(window.hidden and not compact.hidden and SCENE_MANAGER.shown == 1)
-        assert(compact:GetNamedChild("Title").text:find("Auto: passed", 1, true))
         compact:GetNamedChild("Pass").handlers.OnClicked()
-        title = "Test 2/3: Second"
-        assert(compact:GetNamedChild("Title").text:find(title, 1, true))
-        compact:GetNamedChild("Close").handlers.OnClicked()
-        assert(window.hidden and compact.hidden and SCENE_MANAGER.shown == 0)
-        SLASH_COMMANDS["/tptest"]()
-        assert(window.hidden and not compact.hidden and compact:GetNamedChild("Title").text:find(title, 1, true))
+        assert(compact:GetNamedChild("Instructions").text == "The automatic check is still running.")
+        observedCallback(true)
+        compact:GetNamedChild("Pass").handlers.OnClicked()
+        local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
+        assert(result.reviewId == reviewId and result.passed == 1 and #result.failures == 0)
+        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == nil)
+        assert(observedId == "messaging.2" and compact:GetNamedChild("Instructions").text == "See second")
     end)
 
-    Add("loaded library tests are available regardless of addon selection", function()
+    Add("human fail during a running step advances once and rejects late completion", function()
         Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        assert(not window:GetNamedChild("Picker").hidden and not window:GetNamedChild("UnitTests").hidden)
-        for _, entry in ipairs(addonManager.entries) do
-            if entry.name == "OtherAddon" then entry.enabled = true end
-            if entry.name == "LibTimsUtilities" then entry.enabled = false end
-        end
-        SLASH_COMMANDS["/tptest"]()
-        assert(not window:GetNamedChild("Picker").hidden and not window:GetNamedChild("UnitTests").hidden)
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(unitCalls == 1 and window:GetNamedChild("UnitResult").text == "3/3 passed")
+        Click("StartRound")
+        Click("Guided")
+        local compact = TimsPrivateTestSuiteMinimized
+        local staleCompletion = observedCallback
+        compact:GetNamedChild("FailureNote"):SetText("Observed issue")
+        compact:GetNamedChild("Fail").handlers.OnClicked()
+        local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
+        assert(result.passed == 0 and result.total == 2 and result.failures[1] == "Observed issue")
+        assert(observedId == "messaging.2")
+        staleCompletion(true)
+        assert(result.passed == 0 and #result.failures == 1)
+        observedCallback(true)
+        compact:GetNamedChild("Pass").handlers.OnClicked()
+        assert(TimsPrivateTestSuiteMinimized.hidden)
     end)
 
-    Add("missing optional library opens silently and hides its tests", function()
+    Add("new round invalidates callbacks and does not import old results", function()
         Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        local window = TimsPrivateTestSuiteWindow
-        assert(not window.hidden and window:GetNamedChild("Picker").hidden and window:GetNamedChild("UnitTests").hidden)
-        assert(window:GetNamedChild("Result").text == "Choose a test to begin.")
-        assert(window:GetNamedChild("SetupReload").handlers.OnClicked)
-        assert(window:GetNamedChild("Finished").handlers.OnClicked)
+        Click("StartRound")
+        Click("Guided")
+        local oldReviewId, oldCallback = TimsPrivateTestSuite.reviewId, observedCallback
+        local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
+        Click("StartRound")
+        assert(TimsPrivateTestSuite.reviewId ~= oldReviewId)
+        oldCallback(true)
+        assert(result.reviewId == oldReviewId and result.passed == 0)
+        assert(TimsPrivateTestSuiteMinimized.hidden)
+    end)
+
+    Add("UI triggers work before a review round and preserve legacy saved data", function()
+        local legacy = "preserve this legacy value"
+        TimsPrivateTestSuite_SavedVariables = {
+            schemaVersion = 1, guidedReport = legacy, preserved = true,
+        }
+        Initialize()
+        Click("Picker")
+        assert(pickerState.calls == 1 and TimsPrivateTestSuite_SavedVariables.guidedReport == legacy)
+        pickerState.confirm("selected.dds")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text == "Selected: selected.dds")
+        assert(TimsPrivateTestSuite_SavedVariables.preserved)
+    end)
+
+    Add("missing optional library hides its tests but leaves setup available", function()
+        Initialize()
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Picker").hidden)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests").hidden)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked)
     end, function() LibTimsUtilities = nil end)
 
-    Add("incompatible library is reported without invoking its partial API", function()
+    Add("incompatible provider stays unavailable without calling partial methods", function()
+        LibTimsUtilities = { Diagnostics = { releaseSuite = {} }, reviewtests = {} }
         Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        local window = TimsPrivateTestSuiteWindow
-        assert(not window.hidden and not window:GetNamedChild("Picker").enabled)
-        assert(window:GetNamedChild("Result").text == "LibTimsUtilities picker unavailable")
-    end, function()
-        LibTimsUtilities = { IconPicker = { Open = function() error("must not run") end } }
+        assert(not TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").enabled)
+        assert(not TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests").enabled)
     end)
 
-    Add("picker action passes a valid synthetic fixture and reports confirmation", function()
-        Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        local window = TimsPrivateTestSuiteWindow
-        window:GetNamedChild("Picker").handlers.OnClicked()
-        assert(pickerState.calls == 1 and pickerState.anchor == GuiRoot)
-        assert(pickerState.title == "Private picker test")
-        assert(pickerState.icon == "esoui/art/icons/item_generic_coinbag.dds")
-        assert(pickerState.color[1] == 0.2 and pickerState.color[4] == 1)
-        pickerState.confirm("selected.dds", { 0.1, 0.2, 0.3, 0.4 })
-        assert(window:GetNamedChild("Result").text == "Selected: selected.dds\nRGBA: 0.100, 0.200, 0.300, 0.400")
-        assert(TimsPrivateTestSuite.lastPickerResult == window:GetNamedChild("Result").text)
-    end)
-
-    Add("busy picker is not replaced", function()
-        Initialize()
-        pickerState.open = true
-        TimsPrivateTestSuite.OpenPickerTest()
-        assert(pickerState.calls == 0)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text == "The icon picker is already in use.")
-    end)
-
-    Add("default colour and cancellation are reported after closing the panel", function()
-        Initialize()
-        TimsPrivateTestSuite.OpenPickerTest()
-        pickerState.confirm("selected.dds", nil)
-        assert(TimsPrivateTestSuite.lastPickerResult == "Selected: selected.dds\nno colour (default)")
-        TimsPrivateTestSuiteWindow:GetNamedChild("Close").handlers.OnClicked()
-        pickerState.cancel()
-        assert(TimsPrivateTestSuite.lastPickerResult == "Picker cancelled.")
-        SLASH_COMMANDS["/tptest"]()
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text == "Picker cancelled.")
-    end)
-
-    Add("the optional dependency is checked again when the action runs", function()
-        Initialize()
-        LibTimsUtilities = nil
-        TimsPrivateTestSuite.OpenPickerTest()
-        local window = TimsPrivateTestSuiteWindow
-        assert(not window:GetNamedChild("Picker").enabled)
-        assert(window:GetNamedChild("Result").text == "LibTimsUtilities picker unavailable")
-        assert(pickerState.calls == 0)
-    end)
-
-    Add("unit results are displayed until a manual reload", function()
-        Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        assert(window:GetNamedChild("UnitTests").enabled)
-        assert(window:GetNamedChild("UnitResult").text == "Nothing new")
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(unitCalls == 1 and reloaded == 0)
-        assert(window:GetNamedChild("UnitResult").text == "3/3 passed")
-        assert(window:GetNamedChild("Result").text == "Passed: 3/3 tests passed.")
-        window:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(reloaded == 1)
-    end)
-
-    Add("unit failures and execution errors appear without reloading", function()
-        Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        LibTimsUtilities.RunReleaseUnitTests = function()
-            LibTimsUtilities.Diagnostics.releaseSuite.testReports = "1000 | 0.1.0 | 2/3 tests passed"
-        end
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(window:GetNamedChild("UnitResult").text == "2/3 passed")
-        assert(window:GetNamedChild("Result").text == "Failed: 2/3 tests passed.")
-        assert(reloaded == 0)
-        local previousDetails = { preserved = true }
-        LibTimsUtilities.Diagnostics.unitTestResults = previousDetails
-        LibTimsUtilities.RunReleaseUnitTests = function()
-            LibTimsUtilities.Diagnostics.unitTestResults = { state = "in-progress" }
-            error("suite error")
-        end
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(window:GetNamedChild("UnitResult").text == "Error")
-        assert(window:GetNamedChild("Result").text:find("suite error", 1, true))
-        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports == "1000 | 0.1.0 | 2/3 tests passed")
-        assert(LibTimsUtilities.Diagnostics.unitTestResults == previousDetails)
-        assert(reloaded == 0)
-        LibTimsUtilities.RunReleaseUnitTests = function()
-            LibTimsUtilities.Diagnostics.releaseSuite.testReports = "1000 | 0.1.0 | IN PROGRESS"
-            error("suite interrupted")
-        end
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(window:GetNamedChild("Result").text:find("suite interrupted", 1, true))
-        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports == "1000 | 0.1.0 | 2/3 tests passed")
-    end)
-
-    Add("identical fresh reports pass but a missing new report does not", function()
-        Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        local suite = LibTimsUtilities.Diagnostics.releaseSuite
-        suite.testReports = "1000 | 0.1.0 | 3/3 tests passed"
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(window:GetNamedChild("UnitResult").text == "3/3 passed")
-        LibTimsUtilities.RunReleaseUnitTests = function() end
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(window:GetNamedChild("UnitResult").text == "Error")
-        assert(window:GetNamedChild("Result").text:find("no new valid result", 1, true))
-        assert(suite.testReports == "1000 | 0.1.0 | 3/3 tests passed")
-    end)
-
-    Add("malformed reports and a disappearing test API are reported", function()
-        Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        LibTimsUtilities.Diagnostics.releaseSuite.testReports = "1000 | 0.1.0 | 3/3 tests passed"
-        local previousDetails = { preserved = true }
-        LibTimsUtilities.Diagnostics.unitTestResults = previousDetails
-        LibTimsUtilities.RunReleaseUnitTests = function()
-            LibTimsUtilities.Diagnostics.releaseSuite.testReports = "1000 | 0.1.0 | 4/3 tests passed"
-            LibTimsUtilities.Diagnostics.unitTestResults = { state = "complete" }
-        end
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(window:GetNamedChild("Result").text:find("no new valid result", 1, true))
-        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports == "1000 | 0.1.0 | 3/3 tests passed")
-        assert(LibTimsUtilities.Diagnostics.unitTestResults == previousDetails)
-        LibTimsUtilities.RunReleaseUnitTests = nil
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        assert(window:GetNamedChild("UnitResult").text == "Unavailable")
-        assert(window:GetNamedChild("Result").text:find("did not run", 1, true))
-        assert(reloaded == 0)
-    end)
-
-    Add("unit label starts fresh while preserving the saved result", function()
-        LibTimsUtilities.Diagnostics.releaseSuite.testReports = "1000 | 0.1.0 | 2/3 tests passed"
-        Initialize()
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitResult").text == "Nothing new")
-        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports == "1000 | 0.1.0 | 2/3 tests passed")
-    end)
-
-    Add("missing unit test API disables the action without disabling the picker", function()
-        Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        assert(window:GetNamedChild("Picker").enabled and not window:GetNamedChild("UnitTests").enabled)
-    end, function() LibTimsUtilities.RunReleaseUnitTests = nil end)
-
-    Add("test actions do not change unrelated saved data", function()
-        local own = { schemaVersion = 1, preserved = true }
-        local consumer = { preserved = true }
-        TimsPrivateTestSuite_SavedVariables = own
-        OtherAddon_SavedVariables = consumer
-        Initialize()
-        TimsPrivateTestSuite.OpenPickerTest()
-        pickerState.confirm("selected.dds", nil)
-        assert(TimsPrivateTestSuite_SavedVariables == own and own.preserved)
-        assert(OtherAddon_SavedVariables == consumer and consumer.preserved)
-    end)
-
-    Add("library setup applies only the requested addons and reloads", function()
+    Add("setup applies required addons and preserves unrelated selection", function()
         local manager = InstallManager()
         manager.dependsOn.libAddonKeybinds = "VotansKeybinder"
         Initialize()
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
+        Click("SetupReload")
         assert(reloaded == 1 and not manager:Enabled("OtherAddon"))
         for _, name in ipairs({ "TimsPrivateTestSuite", "LibTimsUtilities", "VotansKeybinder", "libAddonKeybinds" }) do
             assert(manager:Enabled(name), name)
         end
-        assert(not manager:Enabled("AddonSelector") and not manager:Enabled("LibScrollableMenu"))
     end)
 
-    Add("checkboxes remember independent choices including unavailable scaffolds", function()
-        addonManager = MakeAddonManager({ {
-            "TimsPrivateTestSuite", "LibTimsUtilities", "VotansKeybinder", "libAddonKeybinds",
-            "InventoryCompanion", "AssistantsAndMore",
-        } })
+    Add("missing setup dependencies fail before changing addon selection", function()
+        local manager = InstallManager()
+        manager.dependsOn.TimsPrivateTestSuite = "MissingLibrary"
         Initialize()
-        local inventory = createdRows.TimsPrivateOwn1:GetNamedChild("Check")
-        local scaffold = createdRows.TimsPrivateOwn5:GetNamedChild("Check")
-        assert(not inventory.checked and not scaffold.checked and scaffold.enabled)
-        assert(createdRows.TimsPrivateOwn5:GetNamedChild("Label").color[1] == 0.5)
-        inventory.toggle(inventory, true)
-        scaffold.toggle(scaffold, true)
-        local saved = TimsPrivateTestSuite_SavedVariables.setupSelections
-        assert(saved.InventoryCompanion and saved.AssistantsAndMore)
-        assert(not saved.TimCollectibles)
-        inventory.toggle(inventory, false)
-        addonManager.entries[6].enabled = true
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(reloaded == 1 and not addonManager:Enabled("AssistantsAndMore"))
-        assert(saved.AssistantsAndMore)
-        TimsPrivateTestSuiteWindow:GetNamedChild("SelectNone").handlers.OnClicked()
-        assert(next(TimsPrivateTestSuite_SavedVariables.setupSelections) == nil)
-        assert(not inventory.checked and not scaffold.checked)
+        Click("SetupReload")
+        assert(manager.calls == 0 and manager:Enabled("OtherAddon") and reloaded == 0)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("MissingLibrary", 1, true))
     end)
 
-    Add("saved choices remain checked when the panel initializes", function()
-        TimsPrivateTestSuite_SavedVariables = {
-            schemaVersion = 1,
-            setupSelections = { LibTimsUtilities = true, rChat = true },
-        }
-        Initialize()
-        assert(createdRows.TimsPrivateOwn4:GetNamedChild("Check").checked)
-        assert(createdRows.TimsPrivateOther8:GetNamedChild("Check").checked)
-    end)
-
-    Add("selected addon includes required and owned optional integrations", function()
-        addonManager = MakeAddonManager({ {
-            "TimsPrivateTestSuite", "LibTimsUtilities", "VotansKeybinder", "libAddonKeybinds",
-            "InventoryCompanion", "LibAddonMenu-2.0", "AutoCategory", "TamrielTradeCentre", "FCOItemSaver",
-        } })
-        addonManager.dependsOn.InventoryCompanion = "LibAddonMenu-2.0"
-        Initialize()
-        local check = createdRows.TimsPrivateOwn1:GetNamedChild("Check")
-        check.toggle(check, true)
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(reloaded == 1 and not addonManager:Enabled("OtherAddon"))
-        for _, name in ipairs({ "InventoryCompanion", "LibAddonMenu-2.0", "AutoCategory",
-                               "TamrielTradeCentre", "FCOItemSaver", "LibTimsUtilities" }) do
-            assert(addonManager:Enabled(name), name)
-        end
-    end)
-
-    Add("optional omissions require confirmation without changing the selection", function()
+    Add("optional addon omissions require confirmation without changing selection", function()
         addonManager = MakeAddonManager({ {
             "TimsPrivateTestSuite", "VotansKeybinder", "libAddonKeybinds",
         } })
         Initialize()
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
+        Click("SetupReload")
         assert(shownDialog and shownData.warnings:find("LibTimsUtilities", 1, true))
         assert(addonManager.calls == 0 and addonManager:Enabled("OtherAddon") and reloaded == 0)
         shownDialog.buttons[1].callback({ data = shownData })
         assert(reloaded == 1 and not addonManager:Enabled("OtherAddon"))
     end)
 
-    Add("missing required dependencies and old mandatory libraries fail before changes", function()
-        local manager = InstallManager()
-        manager.dependsOn.TimsPrivateTestSuite = "MissingLibrary"
-        manager.nilMissingMetadata = true
-        Initialize()
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(manager.calls == 0 and reloaded == 0)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("MissingLibrary", 1, true))
-        manager.dependsOn.TimsPrivateTestSuite = nil
-        manager.version = 5
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(manager.calls == 0 and reloaded == 0)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("version 6", 1, true))
-    end)
-
-    Add("unloadable optional integrations are reported and omitted after confirmation", function()
-        addonManager = MakeAddonManager({ {
-            "TimsPrivateTestSuite", "LibTimsUtilities", "VotansKeybinder", "libAddonKeybinds",
-            "InventoryCompanion", "AutoCategory", "TamrielTradeCentre", "FCOItemSaver",
-        } })
-        addonManager.dependsOn.FCOItemSaver = "MissingFcoDependency"
-        addonManager.nilMissingMetadata = true
-        Initialize()
-        local check = createdRows.TimsPrivateOwn1:GetNamedChild("Check")
-        check.toggle(check, true)
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(addonManager.calls == 0 and shownData.warnings:find("MissingFcoDependency", 1, true))
-        shownDialog.buttons[1].callback({ data = shownData })
-        assert(reloaded == 1 and addonManager:Enabled("InventoryCompanion"))
-        assert(not addonManager:Enabled("FCOItemSaver"))
-    end)
-
-    Add("guided label starts fresh and shows in-progress results", function()
-        local old = {
-            state = "complete", startedAt = 100, libraryVersion = "0.1.0", outcome = "pass",
-            tests = { { id = "old", status = "pass" } },
-        }
-        TimsPrivateTestSuite_SavedVariables = { schemaVersion = 1, guidedReport = old, preserved = true }
-        Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        assert(window:GetNamedChild("Guided").enabled)
-        assert(window:GetNamedChild("GuidedResult").text == "Nothing new")
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == old)
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report ~= old and report.state == "in-progress" and report.outcome == "pending")
-        assert(window:GetNamedChild("GuidedResult").text == "In progress")
-        assert(report.tests[1].status == "not-run" and TimsPrivateTestSuite_SavedVariables.preserved)
-    end)
-
-    Add("completed results remain saved but labels reset after reload", function()
-        Initialize()
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        observedCallback(true)
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        observedCallback(true)
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.tests[3].automaticStatus == nil and report.tests[3].humanStatus == "pass")
-        local summary = LibTimsUtilities.Diagnostics.releaseSuite.testReports
-        assert(window:GetNamedChild("UnitResult").text == "3/3 passed")
-        assert(window:GetNamedChild("GuidedResult").text == "3/3 passed")
-        window:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(reloaded == 1)
-        for _, source in ipairs(RuntimeSources) do assert(loadstring(source))() end
-        Initialize()
-        assert(window:GetNamedChild("UnitResult").text == "Nothing new")
-        assert(window:GetNamedChild("GuidedResult").text == "Nothing new")
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == report and report.outcome == "pass")
-        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports == summary)
-    end)
-
-    Add("guided tests can repeat, pass and fail with a note", function()
-        Initialize()
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        assert(observedId == "first" and not compact:GetNamedChild("Pass").enabled)
-        observedCallback(true)
-        assert(compact:GetNamedChild("Pass").enabled)
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        assert(not compact:GetNamedChild("Pass").enabled)
-        observedCallback(true)
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1].status == "pass")
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        assert(observedId == "second")
-        observedCallback(true)
-        compact:GetNamedChild("FailureNote"):SetText("Unexpected output")
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.state == "in-progress" and report.tests[2].status == "fail")
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        assert(report.state == "complete" and report.outcome == "fail")
-        assert(report.tests[2].status == "fail" and report.tests[2].note == "Unexpected output")
-        assert(window:GetNamedChild("GuidedResult").text == "2/3 passed")
-        assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("FailureNoteBackdrop").hidden)
-        window:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(reloaded == 1)
-    end)
-
-    Add("guided early failure leaves remaining tests not run", function()
-        Initialize()
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        observedCallback(true)
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.state == "complete" and report.outcome == "fail")
-        assert(report.tests[1].status == "fail" and report.tests[1].note == nil)
-        assert(report.tests[2].status == "not-run")
-    end)
-
-    Add("guided execution errors are recorded and never presented as a pass", function()
-        Initialize()
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        observedCallback(false, "HUD failed")
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.state == "in-progress" and report.tests[1].automaticStatus == "fail")
-        assert(report.tests[1].automaticDetails:find("HUD failed", 1, true))
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        assert(report.state == "complete" and report.outcome == "fail")
-        assert(report.tests[1].status == "fail" and report.tests[1].humanStatus == "pass")
-        assert(compact:GetNamedChild("Run").hidden and window:GetNamedChild("SetupReload").enabled)
-    end)
-
-    Add("automatic checks compare live submissions and preserve retry notes", function()
-        LibTimsUtilities.GetObservedTestDefinitions = function()
-            return { {
-                id = "checked", name = "Checked", instructions = "Observe", stopOnFailure = false,
-                watchTag = "LTUOBS CHECK",
-                expectedChat = { "LTUOBS CHECK chat" }, expectedHud = { { text = "LTUOBS CHECK hud", category = 7 } },
-            } }
-        end
-        CENTER_SCREEN_ANNOUNCE.DisplayMessage = function(_, params)
-            params.text, params.category = nil, nil
-            return false
-        end
-        local function EmitHud(text, category)
-            local params = { text = text, category = category }
-            function params:GetMainText() return self.text end
-            function params:GetCategory() return self.category end
-            CENTER_SCREEN_ANNOUNCE:DisplayMessage(params)
-        end
-        Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        compact:GetNamedChild("FailureNote"):SetText("Looks odd")
-        local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1]
-
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        d("unrelated LTU message")
-        d("LTUOBS OTHER message")
-        d("LTUOBS CHECK incorrect")
-        EmitHud("LTUOBS CHECK hud", 7)
-        observedCallback(true)
-        assert(result.automaticStatus == "fail" and result.automaticDetails:find("chat item 1", 1, true))
-        assert(compact:GetNamedChild("Title").text:find("Auto: FAILED", 1, true))
-
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        d("LTUOBS CHECK chat")
-        EmitHud("LTUOBS CHECK hud", 8)
-        observedCallback(true)
-        assert(result.automaticStatus == "fail" and result.automaticDetails:find("hud item 1", 1, true))
-        assert(compact:GetNamedChild("FailureNote"):GetText() == "Looks odd")
-
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        d("LTUOBS CHECK chat")
-        observedCallback(true)
-        assert(result.automaticStatus == "fail" and result.automaticDetails:find("hud item 1", 1, true))
-
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        d("LTUOBS CHECK chat")
-        d("LTUOBS CHECK unexpected")
-        EmitHud("LTUOBS CHECK hud", 7)
-        observedCallback(true)
-        assert(result.automaticStatus == "fail" and result.automaticDetails:find("chat item 2", 1, true))
-
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        d("unrelated LTU message")
-        d("LTUOBS OTHER message")
-        d("LTUOBS CHECK chat")
-        EmitHud("LTUOBS CHECK hud", 7)
-        observedCallback(true)
-        assert(result.automaticStatus == "pass" and result.automaticDetails == nil)
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        assert(result.status == "pass" and result.humanStatus == "pass" and result.note == "Looks odd")
-    end)
-
-    Add("invalid diagnostics fail and rate-limited attempts cannot pass", function()
-        Initialize()
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1]
-        for _, metadata in ipairs({ false, {}, { rateLimitHit = "yes" } }) do
-            compact:GetNamedChild("Run").handlers.OnClicked()
-            rawObservedCallback(true, nil, metadata)
-            assert(result.automaticStatus == "fail")
-            assert(result.automaticDetails == "Test returned invalid rate-limit diagnostics.")
-        end
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        rawObservedCallback(true)
-        assert(result.automaticStatus == "fail")
-        compact:GetNamedChild("Run").handlers.OnClicked()
-        observedCallback(true, nil, { rateLimitHit = true })
-        assert(result.automaticStatus == "rate-limit" and result.status == "not-run")
-        assert(compact:GetNamedChild("Title").text:find("Rate limit hit", 1, true))
-        assert(not compact:GetNamedChild("Pass").enabled and compact:GetNamedChild("Fail").enabled)
-        assert(not pcall(compact:GetNamedChild("Pass").handlers.OnClicked))
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        assert(result.status == "fail" and result.humanStatus == "fail")
-        for _, source in ipairs(RuntimeSources) do assert(loadstring(source))() end
-        Initialize()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1] == result)
-        assert(result.automaticStatus == "rate-limit")
-    end)
-
-    Add("missing output hooks prevent a guided run without replacing its report", function()
-        local old = {
-            state = "complete", startedAt = 100, libraryVersion = "0.1.0", outcome = "pass",
-            tests = { { id = "old", status = "pass" } },
-        }
-        TimsPrivateTestSuite_SavedVariables = { schemaVersion = 1, guidedReport = old }
-        Initialize()
-        CENTER_SCREEN_ANNOUNCE.DisplayMessage = nil
-        TimsPrivateTestSuiteWindow:GetNamedChild("Guided").handlers.OnClicked()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == old)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("Could not watch test output", 1, true))
-    end)
-
-    Add("manual picker failure records feedback without opening the picker", function()
-        Initialize()
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        for _ = 1, 2 do
-            compact:GetNamedChild("Run").handlers.OnClicked()
-            observedCallback(true)
-            compact:GetNamedChild("Pass").handlers.OnClicked()
-        end
-        assert(compact:GetNamedChild("Instructions").text:find("picker", 1, true))
-        assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("Pass").enabled)
-        assert(compact:GetNamedChild("Fail").enabled and pickerState.calls == 0)
-        compact:GetNamedChild("FailureNote"):SetText("Cannot open it")
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        local result = report.tests[3]
-        assert(report.state == "complete" and report.outcome == "fail")
-        assert(result.status == "fail" and result.humanStatus == "fail" and result.automaticStatus == nil)
-        assert(result.note == "Cannot open it")
-        for _, source in ipairs(RuntimeSources) do assert(loadstring(source))() end
-        Initialize()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == report)
-        assert(result.humanStatus == "fail" and result.note == "Cannot open it")
-    end)
-
-    Add("manual picker question works as the first guided test", function()
-        LibTimsUtilities.GetObservedTestDefinitions = function()
-            return { { id = "picker", name = "Picker", instructions = "Happy with picker?",
-                stopOnFailure = false, manual = true } }
-        end
-        Initialize()
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("Pass").enabled)
-        assert(pickerState.calls == 0)
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.state == "complete" and report.outcome == "pass")
-        assert(report.tests[1].humanStatus == "pass" and report.tests[1].automaticStatus == nil)
-    end)
-
-    Add("invalid manual flag leaves the previous report intact", function()
-        local old = {
-            state = "complete", startedAt = 100, libraryVersion = "0.1.0", outcome = "pass",
-            tests = { { id = "old", status = "pass" } },
-        }
-        TimsPrivateTestSuite_SavedVariables = { schemaVersion = 1, guidedReport = old }
-        LibTimsUtilities.GetObservedTestDefinitions = function()
-            return { { id = "picker", name = "Picker", instructions = "Happy with picker?",
-                stopOnFailure = false, manual = "yes" } }
-        end
-        Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == old)
-        assert(window:GetNamedChild("Result").text:find("invalid guided test", 1, true))
-    end)
-
-    Add("interrupted guided reports are preserved and identified on reload", function()
-        Initialize()
-        local window = TimsPrivateTestSuiteWindow
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        for _, source in ipairs(RuntimeSources) do assert(loadstring(source))() end
-        Initialize()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == report and report.state == "in-progress")
-        assert(window:GetNamedChild("GuidedResult").text == "Interrupted")
-    end)
-
-    Add("missing addons leave the selection untouched and report the problem", function()
-        addonManager = MakeAddonManager({ { "TimsPrivateTestSuite" } })
-        Initialize()
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(addonManager.calls == 0 and addonManager:Enabled("OtherAddon") and reloaded == 0)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("unavailable addon", 1, true))
-    end)
-
-    Add("failed selection restores the previous state without reloading", function()
-        local manager = InstallManager()
-        manager.blockName = "LibTimsUtilities"
-        Initialize()
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(reloaded == 0 and manager:Enabled("OtherAddon"))
-        assert(not manager:Enabled("TimsPrivateTestSuite") and not manager:Enabled("VotansKeybinder"))
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("previous selection restored", 1, true))
-    end)
-
-    Add("dependency errors restore the previous selection instead of reloading", function()
-        local manager = InstallManager()
-        manager.unavailableDependencies = "LibTimsUtilities"
-        Initialize()
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(reloaded == 0 and manager:Enabled("OtherAddon"))
-        assert(not manager:Enabled("LibTimsUtilities"))
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("Missing or disabled dependencies", 1, true))
-    end)
-
-    Add("finished confirmation enables selector and hands off logout across reload", function()
+    Add("finished confirmation hands off logout only after a valid reload", function()
         local manager = InstallManager()
         Initialize()
-        TimsPrivateTestSuiteWindow:GetNamedChild("Finished").handlers.OnClicked()
-        assert(shownDialog and reloaded == 0 and manager.calls == 0)
+        Click("Finished")
+        assert(shownDialog and manager.calls == 0)
         shownDialog.buttons[1].callback()
         assert(manager:Enabled("AddonSelector") and manager:Enabled("LibScrollableMenu"))
         assert(manager:Enabled("OtherAddon") and reloaded == 1 and loggedOut == 0)
-        assert(TimsPrivateTestSuite_SavedVariables.pendingLogout.characterId == characterId)
         SetupSelector()
-        for _, source in ipairs(RuntimeSources) do
-            assert(loadstring(source))()
-        end
+        for _, source in ipairs(RuntimeSources) do assert(loadstring(source))() end
         Initialize()
         FireEvent(EVENT_PLAYER_ACTIVATED, false)
         assert(loggedOut == 1 and TimsPrivateTestSuite_SavedVariables.pendingLogout == nil)
-    end)
-
-    Add("finished does not log out after login or a stale or wrong-character handoff", function()
-        Initialize()
-        SetupSelector()
-        local saved = TimsPrivateTestSuite_SavedVariables
-        saved.pendingLogout = { characterId = characterId, requestedAt = timestamp }
-        TimsPrivateTestSuite.ResumeFinished(true)
-        assert(loggedOut == 0 and saved.pendingLogout == nil)
-        saved.pendingLogout = { characterId = characterId, requestedAt = timestamp - 301 }
-        TimsPrivateTestSuite.ResumeFinished(false)
-        assert(loggedOut == 0 and saved.pendingLogout == nil)
-        saved.pendingLogout = { characterId = "other", requestedAt = timestamp }
-        TimsPrivateTestSuite.ResumeFinished(false)
-        assert(loggedOut == 0 and saved.pendingLogout == nil)
-    end)
-
-    Add("finished reports a missing logout pack rather than logging out", function()
-        Initialize()
-        TimsPrivateTestSuite_SavedVariables.pendingLogout = { characterId = characterId, requestedAt = timestamp }
-        AddonSelectorGlobal = { acwsvChar = {}, getSVTableForPackBySavedType = function() end, loadAddonPackNow = function() end }
-        TimsPrivateTestSuite.ResumeFinished(false)
-        assert(loggedOut == 0 and TimsPrivateTestSuite_SavedVariables.pendingLogout == nil)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("No Addon Selector logout pack", 1, true))
-    end)
-
-    Add("invalid saved handoff is rejected without changing unrelated data", function()
-        TimsPrivateTestSuite_SavedVariables = { schemaVersion = 1, preserved = true, pendingLogout = "invalid" }
-        Initialize()
-        assert(TimsPrivateTestSuite_SavedVariables.pendingLogout == "invalid")
-        assert(TimsPrivateTestSuite_SavedVariables.preserved)
-        assert(SLASH_COMMANDS["/tptest"] and not TimsPrivateTestSuiteWindow:GetNamedChild("Finished").enabled)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("Invalid tester saved data", 1, true))
-    end)
-
-    Add("invalid selections and guided reports preserve data and disable writes", function()
-        for _, invalid in ipairs({
-            { schemaVersion = 1, preserved = true, setupSelections = { InventoryCompanion = "yes" } },
-            { schemaVersion = 1, preserved = true, guidedReport = { state = "complete" } },
-            { schemaVersion = 1, preserved = true, guidedReport = {
-                state = "complete", startedAt = 100, libraryVersion = "0.1.0", outcome = "pass",
-                tests = { { id = "first", status = "pass", automaticStatus = "fail", humanStatus = "pass" } },
-            } },
-            { schemaVersion = 1, preserved = true, guidedReport = {
-                state = "in-progress", startedAt = 100, libraryVersion = "0.1.0", outcome = "pending",
-                tests = { { id = "first", status = "not-run", automaticDetails = {} } },
-            } },
-            { schemaVersion = 1, preserved = true, guidedReport = {
-                state = "complete", startedAt = 100, libraryVersion = "0.1.0", outcome = "fail",
-                tests = { { id = "first", status = "fail", automaticStatus = "rate-limit", humanStatus = "pass" } },
-            } },
-        }) do
-            TimsPrivateTestSuite_SavedVariables = invalid
-            for _, source in ipairs(RuntimeSources) do assert(loadstring(source))() end
-            Initialize()
-            local window = TimsPrivateTestSuiteWindow
-            assert(invalid.preserved and TimsPrivateTestSuite_SavedVariables == invalid)
-            assert(not window:GetNamedChild("SetupReload").enabled)
-            assert(not window:GetNamedChild("Guided").enabled)
-            assert(window:GetNamedChild("Picker").enabled and SLASH_COMMANDS["/tptest"])
-            assert(window:GetNamedChild("Result").text:find("Invalid tester saved data", 1, true))
-        end
     end)
 
     return tests

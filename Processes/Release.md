@@ -9,7 +9,7 @@ The add-on checkout contains the runtime, manifest, publishing source documents,
 ## Preparation and review sequence
 
 0. **Stop and outline.** Briefly outline the release steps and wait for Tim's approval to begin.
-1. **Review the documents and agree the version.** Establish the published baseline from the annotated `v<version>` tag and closeout records. Review cumulative changes and update the working Changelog from them, keeping unreleased changes under `[current version]` until the version is agreed. List the authoritative ReadMe header, ReadMe body and Changelog for Tim to review; discuss them and make agreed changes together before recommending a version. Verify the current checkout's manifest/runtime version and release tool, then recommend a version and reason. Wait for agreement. Do not recommend below the checkout version; a successful prior release's `Advance` has already moved it to the next patch. Version agreement authorizes the release preparation, scope, reviews and packaging preparation without further routine approval stops. Continue through the steps, stopping for review failures or unexpected problems requiring Tim's decision, and retain the separate GO for UAT and single release approval in steps 7 and 8a.
+1. **Review the documents and agree the version.** Establish the published baseline from the annotated `v<version>` tag and closeout records. Review cumulative changes and update the working Changelog from them, keeping unreleased changes under `[current version]` until the version is agreed. List the authoritative ReadMe header, ReadMe body and Changelog for Tim to review, with a concise per-document summary of changes since the published baseline (including when a document is unchanged); discuss them and make agreed changes together before recommending a version. Verify the current checkout's manifest/runtime version and release tool, then recommend a version and reason. Wait for agreement. Do not recommend below the checkout version; a successful prior release's `Advance` has already moved it to the next patch. Version agreement authorizes the release preparation, scope, reviews and packaging preparation without further routine approval stops. Continue through the steps, stopping for review failures or unexpected problems requiring Tim's decision, and follow the UAT handoff in step 7 and separate release approval in step 8a.
 1a. **Back up SavedVariables.** Immediately after version agreement, ensure the on-disk SavedVariables reflect the state to protect; coordinate a reload or logout only if needed. From the MAS root, back up the add-on's complete SavedVariables file:
 
    ```powershell
@@ -23,21 +23,21 @@ The add-on checkout contains the runtime, manifest, publishing source documents,
 4. **Review the source.** Assess applicable template criteria against current code and publishing materials, inspect changed paths and callers, and cite prior PASS results only where source and behavior are unchanged. Verify findings; fix confirmed issues that need no decision and repeat focused review/tests. Stop for decisions or disagreements.
 5. **Run relevant synthetic/offline tests.** Use safe tests relevant to the release. Record actual pass rates; tests do not replace source review.
 6. **Review the documentation and report.** Check the header, body, and Changelog against the template. Complete the report's source review, documentation checks, version recommendation, and findings. Keep unassessed criteria pending.
-7. **Prepare UAT, then obtain GO.** Complete the review, resolve decisions and findings, and commit the manifest and runtime files to be tested. From the MAS root, record the runtime identity:
+7. **Prepare and hand off UAT.** Complete the review, resolve decisions and findings, and commit the manifest and runtime files to be tested. From the MAS root, record the runtime identity:
 
    ```powershell
    & '.\Release Tools\PackageRelease.ps1' -Addon <Addon> -Action RuntimeIdentity
    ```
 
-   RuntimeIdentity requires the manifest and manifest-listed runtime files to be clean and committed. If the schema changed, identify and verify the actual older-schema backup and prepare the logout, restore and recovery safeguards before requesting GO; do not restore it before approval. Only once preparation is complete, present the review, synthetic-test evidence, backup status and runtime identity, then ask Tim to run the in game tests.
+   RuntimeIdentity requires the manifest and manifest-listed runtime files to be clean and committed. If the schema changed, identify and verify the actual older-schema backup and prepare the logout, restore and recovery safeguards before the handoff; do not restore or mutate SavedVariables on Tim's behalf. Once preparation is complete, confirm the release is ready for UAT, present the review, synthetic-test evidence, backup status and runtime identity, and ask Tim to run the in-game tests when ready.
 
-8. **Tim Runs the test round in the single installed checkout.** Run the add-on's Debug Key suite on the prepared runtime. Reload or log out, then verify the result:
+8. **Tim Runs the test round in the single installed checkout.** Run the add-on's Release Test Suite on the prepared runtime using its Debug Key binding. Reload or log out, then verify the result:
 
    ```powershell
    & '.\Release Tools\Read-ReleaseSuiteResult.ps1' -Addon <Addon> -ExpectedVersion <version>
    ```
 
-   The default SavedVariables file is based on the checkout folder leaf. Record the passing rate and exact runtime hash in `ReleaseReview.md` as `- UAT: PASS; runtime identity: <64-hex hash>; <Tim's actual functionality report>`. Record Tim's actual observations; do not infer unobserved coverage. If the suite or report exposes a problem, fix and commit it, then repeat the round with a new identity. When the saved-variable schema changed, use an actual older-schema SavedVariables backup for migration UAT in this same installed checkout. Follow the backup, logout, restore, verification, and recovery safeguards; synthetic migration tests alone are insufficient.
+   The default SavedVariables file is based on the checkout folder leaf. Record the passing rate and exact runtime hash in `ReleaseReview.md` as `- UAT: PASS; runtime identity: <64-hex hash>; <Tim's actual functionality report>`. A passing guided test that explicitly asks Tim to check user-observable behavior and records his Pass satisfies the UAT observation for that behavior; cite the guided test and result instead of requesting a duplicate free-form report. Ask for Tim's actual observations only for relevant behavior or environment differences not covered by passing guided tests. Do not infer unobserved coverage from automated results or a UI trigger alone. If the suite or report exposes a problem, fix and commit it, then repeat the round with a new identity. When the saved-variable schema changed, use an actual older-schema SavedVariables backup for migration UAT in this same installed checkout. Follow the backup, logout, restore, verification, and recovery safeguards; synthetic migration tests alone are insufficient.
 
 8a. **Complete and commit the review for Tim's single release approval.** Put the completed `ReadMe.bbcode`, `Changelog.bbcode`, and `ReleaseReview.md` at the checkout root and commit them. Ensure the review contains the exact UAT line, the agreed version, and `Release commit: <filled at freeze>`. Before Freeze, leave Status `[Not Approved]` and only the three package checks pending. Present the commit, review, documents, ESOUI ID, and compatibility target to Tim. One explicit approval covers Freeze, ESOUI Publish, tagging, Advance, and GitHub publication for this exact release; changes afterward require a new approval.
 
@@ -72,9 +72,11 @@ The add-on checkout contains the runtime, manifest, publishing source documents,
 ### Short human transfer check
 
 For step 8, ask Tim to report ordinary workflows he actually used on the tested
-runtime, what worked or failed, and any relevant environment differences. Ask
-about a specific workflow only when it matters and has not been exercised; do
-not demand an exhaustive matrix or infer success from silence. Record actual
+runtime, what worked or failed, and any relevant environment differences.
+Passing guided tests that explicitly capture his observations satisfy this
+report for the behaviors they cover; do not request duplicate observations.
+Ask about a specific workflow only when it matters and has not been exercised;
+do not demand an exhaustive matrix or infer success from silence. Record actual
 observations and unavailable cases in the UAT line.
 
 ## Failures and rollback

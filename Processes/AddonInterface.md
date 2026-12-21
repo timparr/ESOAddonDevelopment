@@ -32,9 +32,9 @@ Each addon has `Release Profiles\<Addon>.psd1`, loaded with `Get-AddonProfile -N
 
 Each addon profile validates its own structure and external paths/data at the boundary. Unsupported capabilities require a reason. `Publish` must agree with `ESOUI.Supported`.
 
-## Debug Key and release suite
+## Release Test Suite
 
-- The addon provides a Debug Key binding that runs its release unit-test suite in game. A temporary investigation may take a Debug Key press, but when no investigation handles it, the suite runs.
+- The addon provides a Debug Key binding that runs its Release Test Suite in game. A temporary investigation may take a Debug Key press, but when no investigation handles it, the suite runs.
 - The suite covers important behavior and risks, including at least one functional test and one performance test with a defined limit. Skipped or incomplete tests are not passes.
 - At start, the addon writes `timestamp | version | IN PROGRESS` to `releaseSuite.testReports` in its diagnostics SavedVariables. At completion it records `timestamp | version | x/y tests passed`. `timestamp` is `GetTimeStamp()` and `version` is the running addon version.
 - The addon validates its own saved result on load, reports malformed values, and replaces only that field.

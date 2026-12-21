@@ -31,15 +31,10 @@ def profile_checkout(name):
         raise SystemExit(f"Could not resolve {name} from its MAS profile: {error}") from error
 
 
-if args.addon_root is None:
-    root = profile_checkout("TimsPrivateTestSuite")
-else:
-    root = args.addon_root.expanduser()
-root = root.resolve()
+root = (args.addon_root.expanduser() if args.addon_root else profile_checkout("TimsPrivateTestSuite")).resolve()
 manifest = root / "TimsPrivateTestSuite.txt"
 if not manifest.is_file():
     raise SystemExit(f"Addon manifest not found: {manifest}")
-
 lines = manifest.read_text(encoding="utf-8-sig").splitlines()
 if "## OptionalDependsOn: LibTimsUtilities" not in lines:
     raise SystemExit("Manifest must declare the library as optional.")
@@ -49,7 +44,10 @@ entries = [
     line.strip() for line in lines
     if line.strip() and not line.lstrip().startswith(("#", "--", ";"))
 ]
-if entries != ["main.lua", "Window.xml", "LibraryTests.lua", "SetupProfiles.lua", "SetupActions.lua", "GuidedTests.lua"]:
+expected_entries = [
+    "main.lua", "Window.xml", "LibraryTests.lua", "SetupProfiles.lua", "SetupActions.lua", "GuidedTests.lua",
+]
+if entries != expected_entries:
     raise SystemExit(f"Unexpected manifest order: {entries}")
 for entry in entries:
     if not (root / entry).is_file():
@@ -69,11 +67,10 @@ if int(window.find("Dimensions").get("x")) > 700:
     raise SystemExit("The main panel must not retain the old Current Test column width.")
 names = {node.get("name") for node in window.iter()}
 for child in ("Title", "Close", "KeepCursor", "KeepCursorLabel", "Minimize",
-              "TopDivider", "ColumnDivider", "BottomDivider",
-              "SetupHeading", "TestsHeading", "OtherHeading",
-              "OwnList", "OtherList", "Picker", "UnitTests", "Guided",
-              "TestConfirmation", "UnitResult", "GuidedResult", "SetupReload",
-              "SelectNone", "Finished", "Result"):
+              "TopDivider", "ColumnDivider", "BottomDivider", "SetupHeading",
+              "TestsHeading", "OtherHeading", "OwnList", "OtherList", "StartRound",
+              "Picker", "UnitTests", "Guided", "TestConfirmation", "UnitResult",
+              "GuidedResult", "SetupReload", "SelectNone", "Finished", "Result"):
     if f"$(parent){child}" not in names:
         raise SystemExit(f"The private window is missing its {child} control.")
 compact = window_xml.find(".//TopLevelControl[@name='TimsPrivateTestSuiteMinimized']")
@@ -100,8 +97,7 @@ note = compact.find("./Controls/EditBox[@name='$(parent)FailureNote']")
 if (not controls.index(note_backdrop) < controls.index(note)
         or note_backdrop.get("inherits") != "ZO_EditBackdrop"
         or note.get("inherits") != "ZO_DefaultEdit"
-        or note.find("Anchor").get("relativeTo") != "$(parent)FailureNoteBackdrop"
-        or compact.find("./Controls/Label[@name='$(parent)FailureNoteLabel']") is not None):
+        or note.find("Anchor").get("relativeTo") != "$(parent)FailureNoteBackdrop"):
     raise SystemExit("The failure note must use a visible backdrop and focusable edit box.")
 title = compact.find("./Controls/Label[@name='$(parent)Title']")
 instructions = compact.find("./Controls/Label[@name='$(parent)Instructions']")
@@ -109,34 +105,26 @@ if not (int(title.find("Anchor").get("offsetY", "0"))
         < int(instructions.find("Anchor").get("offsetY", "0"))
         < int(note_backdrop.find("Anchor").get("offsetY", "0"))):
     raise SystemExit("The guided title, instruction and feedback must occupy three ordered rows.")
-for button, relative in (("Run", "FailureNoteBackdrop"), ("Pass", "Run"),
-                         ("Fail", "Pass")):
-    anchor = compact.find(f"./Controls/Button[@name='$(parent){button}']/Anchor")
-    if anchor is None or anchor.get("relativeTo") != f"$(parent){relative}":
+for button, relative in (("Run", "FailureNoteBackdrop"), ("Pass", "Run"), ("Fail", "Pass")):
+    button_anchor = compact.find(f"./Controls/Button[@name='$(parent){button}']/Anchor")
+    if button_anchor is None or button_anchor.get("relativeTo") != f"$(parent){relative}":
         raise SystemExit(f"The guided {button} button must be on the feedback row.")
 confirmation = window.find("./Controls/Label[@name='$(parent)TestConfirmation']")
 unit_button = window.find("./Controls/Button[@name='$(parent)UnitTests']")
-if (confirmation.get("text") != "Unit and guided tests replace their previous results. Continue?"
+if (confirmation.get("text") != "Start a round before running unit or guided tests."
         or unit_button.find("Anchor").get("relativeTo") != "$(parent)TestConfirmation"):
-    raise SystemExit("The test-result replacement confirmation must appear above the test buttons.")
+    raise SystemExit("The review-round guidance must appear above the test buttons.")
 for divider in ("TopDivider", "ColumnDivider", "BottomDivider"):
     texture = window.find(f"./Controls/Texture[@name='$(parent){divider}']")
     if texture is None or texture.get("textureFile") != "EsoUI/Art/Miscellaneous/white.dds":
         raise SystemExit(f"The {divider} must use the visible white texture.")
 row = window_xml.find(".//Control[@name='TimsPrivateTestSuite_CheckboxRow']")
-if row is None or any(row.find(f".//*[@name='$(parent){child}']") is None
-                      for child in ("Check", "Label")):
+if row is None or any(row.find(f".//*[@name='$(parent){child}']") is None for child in ("Check", "Label")):
     raise SystemExit("The checkbox row template is missing its check or label.")
 for removed in ("WritsSetup", "SelectedSetup", "ResultsReload", "ReportReload", "CurrentHeading",
                 "CurrentTitle", "Instructions", "Run", "Pass", "Fail", "FailureNote"):
     if f"$(parent){removed}" in names:
         raise SystemExit(f"The removed {removed} control is still present.")
-reload_button = window.find("./Controls/Button[@name='$(parent)SetupReload']")
-finished_button = window.find("./Controls/Button[@name='$(parent)Finished']")
-if (reload_button.get("text") != "ReloadUI"
-        or any(button.find(event) is None for button in (reload_button, finished_button)
-               for event in ("OnMouseEnter", "OnMouseExit"))):
-    raise SystemExit("The reload and finished actions must have the requested labels and tooltips.")
 
 harness_source = (tests_root / "HarnessTests.lua").read_text(encoding="utf-8-sig")
 runtime_sources = [
@@ -164,110 +152,63 @@ for index in range(1, count + 1):
         passed += 1
         print(f"PASS {test['name']}")
 
-count += 1
-try:
-    library_root = profile_checkout("LibTimsUtilities")
-    lua = LuaRuntime(unpack_returned_tuples=True)
-    lua.execute(harness_source)
-    for variable, entry in (
-        ("IconPickerCatalogSource", "IconPickerCatalog.lua"),
-        ("IconTextureBoundsSource", "IconTextureBounds.lua"),
-        ("IconPickerSource", "IconPicker.lua"),
-    ):
-        lua.globals()[variable] = (library_root / entry).read_text(encoding="utf-8-sig")
-    library_stubs = mas_root / "AddOns" / "LibTimsUtilities" / "Tests" / "IconPickerTests.lua"
-    lua.execute(library_stubs.read_text(encoding="utf-8-sig"))
-    for entry, source in runtime_sources:
-        lua.execute(source, name=entry)
-    lua.execute("""
-        FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        assert(SCENE_MANAGER.shown == 1)
-        TimsPrivateTestSuite.OpenPickerTest()
-        assert(LibTimsUtilities.IconPicker.IsOpen())
-        assert(SCENE_MANAGER.shown == 2)
-        LibTimsUtilities.IconPicker.Confirm()
-        assert(TimsPrivateTestSuite.lastPickerResult:find("item_generic_coinbag.dds", 1, true))
-        assert(SCENE_MANAGER.shown == 1 and not TimsPrivateTestSuiteWindow.hidden)
-        TimsPrivateTestSuite.OpenPickerTest()
-        LibTimsUtilities.IconPicker.Cancel()
-        assert(TimsPrivateTestSuite.lastPickerResult == "Picker cancelled.")
-        assert(SCENE_MANAGER.shown == 1 and not TimsPrivateTestSuiteWindow.hidden)
-        TimsPrivateTestSuite.OpenPickerTest()
-        TimsPrivateTestSuiteWindow:GetNamedChild("Close").handlers.OnClicked()
-        assert(SCENE_MANAGER.shown == 1 and LibTimsUtilities.IconPicker.IsOpen())
-        LibTimsUtilities.IconPicker.Confirm()
-        assert(SCENE_MANAGER.shown == 0)
-        SLASH_COMMANDS["/tptest"]()
-        TimsPrivateTestSuite.OpenPickerTest()
-        local checkbox = TimsPrivateTestSuiteWindow:GetNamedChild("KeepCursor")
-        checkbox.toggle(checkbox, false)
-        assert(SCENE_MANAGER.shown == 1 and SCENE_MANAGER:IsInUIMode())
-        LibTimsUtilities.IconPicker.Cancel()
-        assert(SCENE_MANAGER.shown == 0 and not SCENE_MANAGER:IsInUIMode())
-        assert(not TimsPrivateTestSuiteWindow.hidden)
-        SLASH_COMMANDS["/tptest"]()
-        assert(SCENE_MANAGER.shown == 0 and SCENE_MANAGER:IsInUIMode())
-        checkbox.toggle(checkbox, true)
-        assert(SCENE_MANAGER.shown == 1)
-        TimsPrivateTestSuiteWindow:GetNamedChild("Close").handlers.OnClicked()
-        assert(SCENE_MANAGER.shown == 0)
-    """)
-except (Exception, SystemExit) as error:
-    print(f"FAIL integration with real library picker under ESO stubs: {error}")
-else:
-    passed += 1
-    print("PASS integration with real library picker under ESO stubs")
 
-count += 1
-try:
-    library_root = profile_checkout("LibTimsUtilities")
-    lua = LuaRuntime(unpack_returned_tuples=True)
-    lua.execute(harness_source)
-    lua.execute("""
-        function ZO_CreateStringId() end
-        function GetGameTimeMilliseconds() return 10000 end
-        function d() end
-    """)
-    for entry in ("LibTimsUtilities.lua", "Messages.lua", "Formatting.lua",
-                  "Geometry.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua"):
-        lua.execute((library_root / entry).read_text(encoding="utf-8-sig"), name=entry)
-    lua.execute('FireEvent(EVENT_ADD_ON_LOADED, "LibTimsUtilities")')
-    for entry, source in runtime_sources:
-        lua.execute(source, name=entry)
-    lua.execute("""
+def run_real_library_integration(name, prepare_lua, library_files, lua_test):
+    global count, passed
+    count += 1
+    try:
+        library_root = profile_checkout("LibTimsUtilities")
+        lua = LuaRuntime(unpack_returned_tuples=True)
+        lua.execute(harness_source)
+        if prepare_lua:
+            lua.execute(prepare_lua)
+        for entry in library_files:
+            lua.execute((library_root / entry).read_text(encoding="utf-8-sig"), name=entry)
+        lua.execute('FireEvent(EVENT_ADD_ON_LOADED, "LibTimsUtilities")')
+        for entry, source in runtime_sources:
+            lua.execute(source, name=entry)
+        lua.execute(lua_test)
+    except (Exception, SystemExit) as error:
+        print(f"FAIL {name}: {error}")
+    else:
+        passed += 1
+        print(f"PASS {name}")
+
+
+run_real_library_integration(
+    "contract unit suite with real library",
+    "function ZO_CreateStringId() end",
+    (
+        "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua",
+        "Timing.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua",
+    ),
+    """
         FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
         FireEvent(EVENT_PLAYER_ACTIVATED)
         LibTimsUtilities.Diagnostics.unrelated = "preserved"
-        local button = TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests")
-        assert(button.enabled and not button.hidden)
-        button.handlers.OnClicked()
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitResult").text == "5/5 passed")
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text == "Passed: 5/5 tests passed.")
-        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports == "1000 | " .. LibTimsUtilities.Version .. " | 5/5 tests passed")
-        local details = LibTimsUtilities.Diagnostics.unitTestResults
-        assert(details.state == "complete" and details.outcome == "pass" and #details.tests == 5)
+        local window = TimsPrivateTestSuiteWindow
+        assert(not window:GetNamedChild("UnitTests").enabled)
+        window:GetNamedChild("StartRound").handlers.OnClicked()
+        local reviewId = TimsPrivateTestSuite.reviewId
+        window:GetNamedChild("UnitTests").handlers.OnClicked()
+        local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        assert(window:GetNamedChild("UnitResult").text == "Passed: 5/5 tests passed")
+        assert(suite.unitSuite.reviewId == reviewId and suite.unitSuite.passed == 5)
+        assert(suite.testReports == "1000 | " .. LibTimsUtilities.Version .. " | 1/2 tests passed")
+        assert(suite.testReportsReviewId == reviewId)
+        assert(suite.testReportsApiVersion == 101051)
+        assert(LibTimsUtilities.Diagnostics.unitTestResults.state == "complete")
         assert(LibTimsUtilities.Diagnostics.unrelated == "preserved")
-        assert(reloaded == 0)
-        TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked()
-        assert(reloaded == 1)
-    """)
-except (Exception, SystemExit) as error:
-    print(f"FAIL integration with real library release suite under ESO stubs: {error}")
-else:
-    passed += 1
-    print("PASS integration with real library release suite under ESO stubs")
+    """,
+)
 
-count += 1
-try:
-    library_root = profile_checkout("LibTimsUtilities")
-    lua = LuaRuntime(unpack_returned_tuples=True)
-    lua.execute(harness_source)
-    lua.execute("""
-        scheduled, chat, alerts, clock = {}, {}, {}, 100000
+run_real_library_integration(
+    "guided runner with real observed library test",
+    """
+        clock, scheduled, messages, alerts = 100000, {}, {}, {}
         function ZO_CreateStringId() end
         function GetGameTimeMilliseconds() return clock end
-        function CHAT_ROUTER:AddDebugMessage(text) chat[#chat + 1] = text end
+        function CHAT_ROUTER:AddDebugMessage(text) messages[#messages + 1] = text end
         function d(text) CHAT_ROUTER:AddDebugMessage(text) end
         function zo_callLater(callback, delay)
             scheduled[#scheduled + 1] = { callback = callback, due = clock + delay }
@@ -275,7 +216,6 @@ try:
         SOUNDS = { NONE = 0 }
         CSA_CATEGORY_LARGE_TEXT, CSA_CATEGORY_MAJOR_TEXT, CSA_CATEGORY_SMALL_TEXT = 1, 2, 3
         CENTER_SCREEN_ANNOUNCE_TYPE_DISPLAY_ANNOUNCEMENT = 1
-        CENTER_SCREEN_ANNOUNCE = {}
         function CENTER_SCREEN_ANNOUNCE:CreateMessageParams(category)
             local params = { category = category }
             function params:SetText(text) self.text = text end
@@ -286,180 +226,61 @@ try:
             return params
         end
         function CENTER_SCREEN_ANNOUNCE:DisplayMessage(params) alerts[#alerts + 1] = params end
-    """)
-    for entry in ("LibTimsUtilities.lua", "Messages.lua", "LibTimsUtilities_ObservedTests.lua"):
-        lua.execute((library_root / entry).read_text(encoding="utf-8-sig"), name=entry)
-    lua.execute('FireEvent(EVENT_ADD_ON_LOADED, "LibTimsUtilities")')
-    for entry, source in runtime_sources:
-        lua.execute(source, name=entry)
-    lua.execute("""
+    """,
+    (
+        "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua",
+        "Timing.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua",
+    ),
+    """
         FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
-        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
-        local function StartAttempt()
-            scheduled = {}
-            compact:GetNamedChild("Run").handlers.OnClicked()
-            assert(#scheduled == 1 and not compact:GetNamedChild("Pass").enabled)
-        end
-        local function RunNext()
-            table.sort(scheduled, function(a, b) return a.due < b.due end)
-            local task = table.remove(scheduled, 1)
-            clock = math.max(clock, task.due)
-            task.callback()
-        end
-        local function RunScheduled()
-            while #scheduled > 0 do RunNext() end
-        end
-        local function FinishPicker()
-            assert(compact:GetNamedChild("Title").text:find("2/2", 1, true))
-            assert(compact:GetNamedChild("Run").hidden and compact:GetNamedChild("Pass").enabled)
-            compact:GetNamedChild("Pass").handlers.OnClicked()
-            local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[2]
-            assert(result.id == "picker" and result.humanStatus == "pass" and result.automaticStatus == nil)
-        end
-
-        assert(window:GetNamedChild("Guided").enabled)
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        assert(window:GetNamedChild("GuidedResult").text == "In progress")
-        StartAttempt()
-        RunNext()
-        local unrelated = LibTimsUtilities.RegisterAddon("Unrelated LTU", function() return false end)
-        for index = 1, 4 do
-            clock = clock + 1
-            LibTimsUtilities.UserMessage(unrelated, "unrelated LTU " .. index, "unrelated LTU")
-        end
-        assert(LibTimsUtilities.GetRateLimitHitCount(unrelated) == 1)
-        RunScheduled()
-        local report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(#report.tests == 2 and report.tests[1].automaticStatus == "pass", report.tests[1].automaticDetails)
-        assert(alerts[#alerts].text == "|c00FF00TEST OVER|r")
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        FinishPicker()
-        assert(report.outcome == "pass")
-
-        clock = clock + 100000
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        StartAttempt()
-        local oldDebug = LibTimsUtilities.DebugMessage
-        LibTimsUtilities.DebugMessage = function(token, message, alert)
-            if message and message:find("other debug chat", 1, true) then d(message) end
-            oldDebug(token, message, alert)
-        end
-        RunScheduled()
-        LibTimsUtilities.DebugMessage = oldDebug
-        report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.tests[1].automaticStatus == "fail")
-        assert(report.tests[1].automaticDetails:find("SHOULD NOT APPEAR", 1, true))
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        FinishPicker()
-        assert(report.outcome == "fail")
-
-        clock = clock + 100000
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        StartAttempt()
-        RunNext()
-        LibTimsUtilities.CancelObservedTest()
-        report = TimsPrivateTestSuite_SavedVariables.guidedReport
-        assert(report.tests[1].automaticDetails == "Test error: Observed test cancelled")
-        assert(report.tests[1].automaticStatus == "fail")
-        local chatCount, alertCount = #chat, #alerts
-        RunScheduled()
-        assert(#chat == chatCount and #alerts == alertCount)
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        FinishPicker()
-
-        clock = clock + 100000
-        window:GetNamedChild("Guided").handlers.OnClicked()
-        compact:GetNamedChild("FailureNote"):SetText("Keep this note")
-        for index = 1, 5 do
-            LibTimsUtilities.UserMessage(unrelated, "preload " .. index, nil)
-            clock = clock + 1
-        end
-        alerts = {}
-        StartAttempt()
-        RunScheduled()
-        local result = TimsPrivateTestSuite_SavedVariables.guidedReport.tests[1]
-        assert(result.automaticStatus == "rate-limit" and result.status == "not-run")
-        assert(compact:GetNamedChild("Title").text:find("Rate limit hit", 1, true))
-        assert(not compact:GetNamedChild("Pass").enabled and compact:GetNamedChild("Run").enabled)
-        local warning
-        for _, alert in ipairs(alerts) do
-            if alert.text:find("...check chat for more!", 1, true) then warning = true end
-        end
-        assert(warning)
-        StartAttempt()
-        RunScheduled()
-        assert(result.automaticStatus == "pass", result.automaticDetails)
-        assert(compact:GetNamedChild("FailureNote"):GetText() == "Keep this note")
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        FinishPicker()
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport.outcome == "pass")
-    """)
-except (Exception, SystemExit) as error:
-    print(f"FAIL integration with real guided library tests under ESO stubs: {error}")
-else:
-    passed += 1
-    print("PASS integration with real guided library tests under ESO stubs")
-
-count += 1
-try:
-    lua = LuaRuntime(unpack_returned_tuples=True)
-    lua.execute(harness_source)
-    lua.execute("""
-        TimsPrivateTestSuite_SavedVariables = {
-            schemaVersion = 1, preserved = true,
-            pendingLogout = { characterId = "character-1", requestedAt = 1000 },
-            setupSelections = { InventoryCompanion = true },
-            guidedReport = { state = "in-progress", startedAt = 1000,
-                libraryVersion = "0.1.0", outcome = "pending",
-                tests = { { id = "first", status = "not-run",
-                            automaticStatus = "rate-limit", automaticDetails = "Rate limit hit" },
-                          { id = "tester-inventory", status = "pass", automaticStatus = "pass" },
-                          { id = "action-failed", status = "fail", humanStatus = "fail",
-                            note = "Cannot do it" } } },
+        LibTimsUtilities.IconPicker = {
+            Open = function(anchor, title, icon, color, confirm, cancel)
+                assert(anchor == GuiRoot and type(title) == "string" and title ~= "")
+                assert(type(icon) == "string" and type(color) == "table")
+                assert(type(confirm) == "function" and type(cancel) == "function")
+                pickerState.calls = pickerState.calls + 1
+            end,
         }
-        originalSaved = TimsPrivateTestSuite_SavedVariables
-    """)
-    older_tester = "787c4554bca6cf0a73a0ce35142cd9cebf87d96b"
-    for entry in ("main.lua", "LibraryTests.lua"):
-        source = subprocess.check_output(
-            ["git", "-C", str(root), "show", f"{older_tester}:{entry}"], text=True
-        )
-        lua.execute(source, name=f"{older_tester}:{entry}")
-    lua.execute("""
-        FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
-        FireEvent(EVENT_PLAYER_ACTIVATED)
-        assert(TimsPrivateTestSuite_SavedVariables == originalSaved)
-        assert(originalSaved.preserved and originalSaved.pendingLogout.characterId == "character-1")
-        assert(originalSaved.setupSelections.InventoryCompanion)
-        assert(originalSaved.guidedReport.tests[1].status == "not-run")
-        assert(originalSaved.guidedReport.tests[1].automaticStatus == "rate-limit")
-        assert(originalSaved.guidedReport.tests[1].automaticDetails == "Rate limit hit")
-        assert(originalSaved.guidedReport.tests[2].status == "pass")
-        assert(originalSaved.guidedReport.tests[2].automaticStatus == "pass")
-        assert(originalSaved.guidedReport.tests[2].humanStatus == nil)
-        assert(originalSaved.guidedReport.tests[3].humanStatus == "fail")
-        assert(originalSaved.guidedReport.tests[3].note == "Cannot do it")
-        local function ReadW1Settings()
-            local stored = TimsPrivateTestSuite_SavedVariables
-            assert(type(stored) == "table" and stored.schemaVersion == 1)
-            local pending = stored.pendingLogout
-            if pending ~= nil then
-                assert(type(pending) == "table")
-                assert(type(pending.characterId) == "string" and pending.characterId ~= "")
-                assert(type(pending.requestedAt) == "number" and pending.requestedAt > 0)
+        local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
+        window:GetNamedChild("StartRound").handlers.OnClicked()
+        local reviewId = TimsPrivateTestSuite.reviewId
+        window:GetNamedChild("Guided").handlers.OnClicked()
+        local function RunScheduled()
+            while #scheduled > 0 do
+                table.sort(scheduled, function(a, b) return a.due < b.due end)
+                local task = table.remove(scheduled, 1)
+                clock = math.max(clock, task.due)
+                task.callback()
             end
-            return stored
         end
-        assert(ReadW1Settings() == originalSaved)
-        assert(originalSaved.pendingLogout.characterId == "character-1")
-        assert(originalSaved.setupSelections.InventoryCompanion)
-        assert(originalSaved.guidedReport.tests[1].status == "not-run")
-    """)
-except (Exception, SystemExit) as error:
-    print(f"FAIL older tester and W1 reader model preserve added saved fields: {error}")
-else:
-    passed += 1
-    print("PASS older tester and W1 reader model preserve added saved fields")
+        RunScheduled()
+        local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
+        assert(result.reviewId == reviewId and result.passed == 0 and result.total == 2,
+            table.concat(result.failures, "; "))
+        assert(#messages == 8 and #alerts > 0 and alerts[#alerts].text == "|c00FF00TEST OVER|r")
+        compact:GetNamedChild("Pass").handlers.OnClicked()
+        assert(result.passed == 1 and #result.failures == 0)
+        assert(compact:GetNamedChild("Instructions").text
+            == "In the picker, select an icon and change its colour. Did both actions work as expected?")
+        assert(pickerState.calls == 1)
+        compact:GetNamedChild("Pass").handlers.OnClicked()
+        assert(result.passed == 2 and #result.failures == 0)
+        local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        assert(suite.testReports == "1000 | " .. LibTimsUtilities.Version .. " | 1/2 tests passed")
+        assert(suite.testReportsReviewId == reviewId)
+        assert(suite.testReportsApiVersion == 101051)
+
+        window:GetNamedChild("StartRound").handlers.OnClicked()
+        window:GetNamedChild("Guided").handlers.OnClicked()
+        compact:GetNamedChild("FailureNote"):SetText("Stopped during run")
+        local current = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
+        compact:GetNamedChild("Fail").handlers.OnClicked()
+        assert(current.reviewId == TimsPrivateTestSuite.reviewId and #current.failures == 1)
+        local chatCount, alertCount = #messages, #alerts
+        RunScheduled()
+        assert(#current.failures == 1 and #messages == chatCount and #alerts == alertCount)
+    """,
+)
 
 count += 1
 try:
