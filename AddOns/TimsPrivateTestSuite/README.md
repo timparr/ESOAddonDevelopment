@@ -9,11 +9,15 @@ is checked on startup; uncheck it to allow gameplay while the tester stays visib
 Minimise shows a compact, movable guided-test view with a short instruction,
 feedback field and Run/Pass/Fail. Max returns to the main panel without ending
 an active run.
-Close either view with X and reopen or expand it with `/tptest`. Remembered
-addon checkbox choices configure the
-test addons; ReloadUI applies that exact setup and disables other addons.
-Mandatory test addons and dependencies are included, and unavailable choices
-stay grey but toggleable.
+Close either view with X and reopen or expand it with `/tptest`. Setup ticks
+start from ESO's enabled load states, and gold labels show pending changes.
+Click a label or checkbox to toggle it. Selecting an addon also ticks its
+listed dependencies; unticking a required dependency also unticks its
+dependents, but optional dependents remain selected. Unticking a parent does
+not untick its dependencies. ReloadUI applies the setup and disables other
+addons, including unlisted ones. Mandatory test addons remain included;
+unavailable choices stay grey but toggleable and are ignored when applying.
+LibTimsUtilities is not automatically included solely for the tester.
 Guided Tests switches to the compact view and records the latest report. The
 tester compares the submitted chat and HUD content automatically; Tim checks
 whether messages are actually visible, readable and correctly presented.

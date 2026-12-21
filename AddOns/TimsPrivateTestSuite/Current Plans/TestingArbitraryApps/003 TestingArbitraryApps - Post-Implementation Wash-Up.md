@@ -7,14 +7,10 @@ Plan: [implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 ## Remaining Work
 
 1. **W3:** Make setup ticks reflect loaded addons after a reload and visibly
-   mark changes pending application. Stop automatically including
-   LibTimsUtilities solely because the tester is present.
-
-## Open questions
-
-| ID | Work | Open question |
-|---|---|---|
-| Q2 | W3 | How should the tester distinguish an explicitly selected addon from an automatically loaded dependency when the current setup came from outside the tester? |
+   mark changes pending application. Tick dependencies as addons are selected,
+   add LibTimsUtilities as Flo's optional dependency, and stop automatically
+   including Lib solely because the tester is present.
+2. **W4:** Make clicking a setup addon's label toggle its checkbox.
 
 ## Process and acceptance
 
@@ -106,12 +102,120 @@ checkboxes currently represent saved setup selections rather than what loaded.
 **Solution (plan):** Do not automatically add LibTimsUtilities just because
 the tester is present. On reload, tick the listed addons that are loaded.
 Visually distinguish a line whose checkbox has changed from its loaded state,
-so it is clear that the change is pending. Track automatic dependencies
-separately from explicit choices so removing a parent need not accidentally
-leave its dependency explicitly selected. The handling of setups created
-outside the tester requires further discussion.
+so it is clear that the change is pending. When an addon is selected, also
+tick its dependencies immediately and mark newly changed lines as pending.
+When an addon is unticked, leave its dependencies ticked; the user can untick
+them separately. If a dependency is unticked while a selected addon requires
+it, untick that dependent addon too, including transitive dependents. Optional
+dependents stay ticked and can run without the unticked optional addon.
 
-**Brief record of the fix:** Not implemented; planning and review are pending.
+**Q2 resolved:** After a reload, the loaded addons are the starting point,
+regardless of why they loaded. There is no need to track whether a tick was
+chosen explicitly or added for a dependency.
+
+Add `LibTimsUtilities` as an optional dependency in Flo's manifest and the
+tester's corresponding setup profile, so selecting Flo also selects Lib.
+This declares the dependency and setup behaviour only; it does not implement
+Flo's separate review-testing integration or change its runtime logic.
+
+**Implementation and verification plan:**
+- In `SetupActions.lua`, capture the listed addons' startup loaded state at the
+  first player activation, after addon loading, and use that immutable snapshot
+  as the pending-change baseline. Use ESO's `GetAddOnInfo` load state equal
+  to `ADDON_STATE_ENABLED` at that point, not the live value after subsequent
+  checkbox changes. Capture it only once. This is ESO's startup-enabled state,
+  not proof that addon code ran successfully. Do not assume every third-party
+  addon exports a same-named global. Treat other known load states as not
+  startup-enabled, and invalid state values as errors. Dependency-disabled,
+  out-of-date and other exceptional startup cases require in-game verification.
+- `main.lua` calls the snapshot operation only after successful setup
+  initialization, before `ShowWindow`. The operation seeds the listed
+  `setupSelections` from the snapshot and calls `RefreshChoices`; it retains
+  unrelated saved fields and unlisted selection keys. Listed unavailable or
+  disabled choices no longer retain old ticks across reloads: the new agreed
+  startup baseline replaces those ticks. If snapshot capture fails, report the
+  error and disable applying the setup rather than using an absent baseline.
+- Reuse the existing required-dependency and configured-optional-integration
+  resolution for both setup application and immediate checkbox propagation.
+  Selecting an available addon resolves its dependency closure and checks
+  listed dependencies; unchecking it leaves its own dependencies alone. When a
+  dependency is unchecked, also uncheck listed addons which require it,
+  transitively; do not uncheck optional dependents. If a mandatory addon
+  requires it, retain the tick and report why. Listed optional integrations
+  which the user explicitly unticks are not silently re-added on apply;
+  unlisted integrations retain their existing automatic behavior. When a newly
+  ticked addon's required dependency is missing or invalid, retain the tick
+  and display the reason; applying that setup still fails safely. Unavailable
+  optional integrations remain explicitly reported. Select none clears the
+  listed ticks. Mandatory addons remain included at apply time.
+- Refresh row colors after each change: distinguish pending checked and
+  unchecked states against the startup baseline; preserve the distinction for
+  unavailable rows. Replace the obsolete auto-included-Lib label with a
+  pending-change legend. Do not mutate ESO's addon selection until ReloadUI.
+- Remove the tester-to-Lib auto-inclusion from `SetupProfiles.lua` but retain
+  the tester manifest's optional dependency for load order. Add Flo-to-Lib to
+  that profile and the installed Flo checkout's `FlobotsBlameGame.txt`. The
+  test runner explicitly exempts the tester's load-order-only declaration from
+  automatic integrations and checks Flo's declaration against its profile.
+- Update both tester READMEs and focused Lua 5.1 harness checks for startup
+  baseline, changed and reverted ticks, enabled versus exceptional states,
+  immutable startup snapshot, dependency
+  propagation including nested and shared dependencies, unchecked parents,
+  unavailable dependencies, select none, preserved saved fields and applying
+  without Lib. Run the existing real-library integration checks as well.
+- Preserve the existing apply behavior: setup reload disables addons outside
+  the computed selection even when no listed row has a pending marker. Explain
+  this and the new startup baseline in both tester READMEs. The independent
+  test-target dropdown remains separate from the setup checkboxes.
+- Independently review the plan before coding and the implementation after
+  focused tests. Prepare the reviewed single installed checkout and verified
+  SavedVariables backups for Tim's in-game checks. The actual ESO startup
+  load-state semantics and visible pending styling require in-game evidence.
+
+Tim authorized W3 implementation on 2026-12-21. Independent reviewer
+`w3-plan-review` identified the startup-loaded predicate and other concrete
+plan gaps; the latter are addressed in this plan. In game, Tim observed Lib
+loaded with `enabled=true`, `state=2`, and `ADDON_STATE_ENABLED=2`. Unticking
+Lib in ESO's Add-Ons list without reloading changed the output to
+`enabled=false`, `state=1`, while Lib remained loaded. This confirms that the
+live state is not a loaded-state history and must be captured at startup.
+Focused re-review accepted the startup snapshot with the limitation above;
+exceptional-state in-game acceptance remains pending.
+
+**Q3 resolved:** The existing setup builder would otherwise silently re-add an
+unticked Lib. Tim chose to allow Flo to stay ticked without its optional Lib;
+if Lib is required, untick the dependent addon instead.
+
+Tim requested testing with Flo optionally depending on Lib and IC requiring
+Lib. Flo's Lib declaration is included; the isolated harness models IC's
+required Lib dependency. Tim will make the temporary IC manifest change
+himself for in-game testing and remove it afterward.
+
+**Brief record of the fix:** Implemented in the separate checkout. The focused
+Lua 5.1 harness passed 27/27, including the synthetic required-dependency
+case and real-library integration. Independent review corrections were made.
+Independent reviewer `w3-plan-review` accepted the corrections, with one
+remaining ESO API assumption: optional dependencies must not appear in
+`GetAddOnDependencyInfo`. An archived external investigation observed that
+missing optional dependencies were not returned; it did not independently
+demonstrate the installed-optional case. The first in-game check must select
+Flo and IC, then untick Lib: Flo stays selected, IC is unticked, and applying
+the setup leaves Flo enabled and Lib disabled. Installation and in-game
+verification remain pending.
+
+### W4: Setup labels do not toggle checkboxes
+
+**Report - what it is:** Clicking an addon's label does not toggle its setup
+checkbox.
+
+**Solution (plan):** Make a label click behave like a click on its checkbox.
+Use ESO's normal checkbox click handler, including its enabled-state behavior
+and click sound. Cover inside and outside clicks and disabled checkboxes.
+
+**Brief record of the fix:** Implemented in the checkbox row template. The
+focused harness passed 27/27, including inside/outside clicks and disabled
+checkboxes. Independent reviewer `w3-plan-review` found no blocking issue.
+Installation and in-game verification remain pending.
 
 ## Process record
 
