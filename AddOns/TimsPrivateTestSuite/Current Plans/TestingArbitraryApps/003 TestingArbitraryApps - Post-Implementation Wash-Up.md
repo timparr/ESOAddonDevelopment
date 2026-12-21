@@ -6,14 +6,12 @@ Plan: [implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 
 ## Remaining Work
 
-1. **W1:** Change the test-target dropdown so it does not list addons that are
-   not Tim's.
+1. **W1:** Limit the test-target dropdown to Tim's addons and group opted-in
+   addons before non-opted-in addons, with a divider between the groups.
 
 ## Open questions
 
-| ID | Work | Open question |
-|---|---|---|
-| Q1 | W1 | How should the tester identify which addons are Tim's? |
+None.
 
 ## Process and acceptance
 
@@ -30,9 +28,14 @@ Plan: [implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 **Report - what it is:** During in-game testing, Tim observed that the
 test-target dropdown contains addons that are not his.
 
-**Solution (plan):** Change the dropdown to exclude addons that are not Tim's.
-The current specification lists all currently loaded addons, plus a remembered
-target if unloaded; the way to identify Tim's addons still needs to be settled.
+**Solution (plan):** Use the same `SetupProfiles.own` list that populates the
+My addons column to identify Tim's addons. Exclude other authors' addons from
+the dropdown. Group opted-in addons first and addons that have not opted in
+second, separated by a divider. Keep the existing loaded/remembered-target
+behavior for eligible addons.
+
+**Q1 resolved:** Tim chose the same ownership classification used by the
+existing two setup columns. `SetupProfiles.own` supplies the My addons column.
 
 **Brief record of the fix:** No fix has been made. In-game testing continues.
 
