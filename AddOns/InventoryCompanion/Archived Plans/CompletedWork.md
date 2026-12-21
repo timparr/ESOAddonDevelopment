@@ -11,16 +11,15 @@ specifications may also be retained with their archived records. Active work liv
 ## Archived investigations
 
 - **FCO ItemSaver / scanning feasibility spike:** Archived on 2026-11-24
-  from `spike/fco-itemsaver` at `16c31c2`, preserving the working DEV code
-  on that branch. The spike records (removed in IC commit df781017; see IC git history) retain measurements,
-  approvals, diagnostics and known limitations; the original preliminary
-  report/checklist are retained in the [feature archive](FCOItemSaver).
-  The raw [scaling capture](../Tests/Evidence/FCO-Scaling-20261122-025148.txt)
-  remains under test evidence. This is not production feature acceptance.
-  Subsequent work is split into
-  Scanning Refactor (removed in IC commit 892e8a15; see IC git history),
-  Diagnostic Logging (removed in IC commit 892e8a15; see IC git history)
-  and subsequently completed [FCO Integration](<FCOItemSaverUI/001 FCOItemSaverUI - Specification.md>).
+  from `spike/fco-itemsaver` at `16c31c2`. Its temporary DEV-only prototype
+  was removed from the production line in IC commit `df781017`; the spike
+  branch and its exploratory code and records were retired during branch
+  cleanup on 2026-12-21. The raw
+  [scaling capture](../Tests/Evidence/FCO-Scaling-20261122-025148.txt)
+  remains under test evidence. This was not production feature acceptance.
+  Follow-up work was split into Scanning Refactor and Diagnostic Logging,
+  followed by the completed
+  [FCO Integration](<FCOItemSaverUI/001 FCOItemSaverUI - Specification.md>).
 
 ## Verified Addon Work
 
