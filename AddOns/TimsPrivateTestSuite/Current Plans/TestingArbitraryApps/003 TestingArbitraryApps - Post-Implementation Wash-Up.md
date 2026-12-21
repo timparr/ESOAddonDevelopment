@@ -6,21 +6,21 @@ Plan: [implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 
 ## Remaining Work
 
-1. **W1:** Review Tim's observation that the test-target dropdown includes
-   addons that are not his.
+1. **W1:** Change the test-target dropdown so it does not list addons that are
+   not Tim's.
 
 ## Open questions
 
 | ID | Work | Open question |
 |---|---|---|
-| Q1 | W1 | Does Tim want the agreed dropdown behavior changed, and if so, how should its contents be limited? |
+| Q1 | W1 | How should the tester identify which addons are Tim's? |
 
 ## Process and acceptance
 
 | ID | Pending step |
 |---|---|
 | P1 | Complete the in-game test round and record Tim's observations. |
-| P2 | Resolve W1 and follow the applicable review gates for any agreed change. |
+| P2 | Plan and implement W1, following the applicable review gates. |
 | P3 | Obtain feature acceptance and complete closeout. |
 
 ## Issue List
@@ -30,9 +30,9 @@ Plan: [implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 **Report - what it is:** During in-game testing, Tim observed that the
 test-target dropdown contains addons that are not his.
 
-**Solution (plan):** No change has been agreed. The current specification says
-the dropdown lists all currently loaded addons, plus a remembered target if
-unloaded. Decide whether this behavior should change before planning a fix.
+**Solution (plan):** Change the dropdown to exclude addons that are not Tim's.
+The current specification lists all currently loaded addons, plus a remembered
+target if unloaded; the way to identify Tim's addons still needs to be settled.
 
 **Brief record of the fix:** No fix has been made. In-game testing continues.
 
@@ -60,4 +60,5 @@ LibTimsUtilities.
 
 ## Process record
 
-- 2026-12-21: Tim reported the dropdown observation during in-game testing.
+- 2026-12-21: Tim reported the dropdown observation and directed a change
+  during in-game testing.
