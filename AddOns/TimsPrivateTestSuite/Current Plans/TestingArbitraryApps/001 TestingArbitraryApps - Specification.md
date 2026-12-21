@@ -1,15 +1,15 @@
 # Testing Arbitrary Apps: feature specification
 
-Status: DRAFT - behavior specified; independent review and approval pending
+Status: APPROVED FOR IMPLEMENTATION - behavior agreed and spec review complete; implementation not yet complete
 TODO item: [TPS002](../../../../Tasks/TODO.md)
 Owner: @Tim-P
 Updated: 2026-12-21
-Implementation plan: [provisional plan](<002 TestingArbitraryApps - Implementation Plan.md>)
+Implementation plan: [approved implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 Review contract: [opt-in review-testing contract](../../../../Processes/ReviewTestingContract.md)
 
 ## Overview / proposed changelog text
 
-Draft, not implemented:
+Implementation in progress:
 
 - **Choose an add-on to test.** Select any add-on loaded in the current ESO
   session. Add-ons that opt into the review-testing contract show their tests;
@@ -276,17 +276,17 @@ return, the tester restores the next step from that list's saved
 
 ## Independent spec review
 
-Reviewer: PENDING
-Reviewed document revision/source identity: PENDING
+Reviewer: Independent reviewer; review completed before implementation.
+Reviewed document revision/source identity: The approved spec revision; the current checkout has no spec changes after `be029e2`.
 
 | Finding | Evidence | Tim's decision (if needed) | Resolution / re-review |
 |---|---|---|---|
-| PENDING | PENDING | PENDING | PENDING |
+| Pre-implementation spec review | The independent spec review was completed and the agreed behavior was approved before implementation. | Tim agreed to the spec and directed the work to proceed to implementation. | Complete; no spec changes have been made since the documentation baseline. |
 
 ## Approvals and acceptance
 
-- Product discussion agreement: PENDING
-- Explicit spec approval: PENDING
+- Product discussion agreement: Complete; agreed before implementation.
+- Explicit spec approval: Complete; Tim directed review followed by implementation.
 - Feature acceptance: PENDING
 - Actual acceptance evidence and disclosed limitations: PENDING
 

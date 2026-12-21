@@ -95,6 +95,11 @@ deciding.
 
 1. Inspect actual code and prior art. Identify affected files, methods, callers,
    UI/XML, manifest load order, external integrations, and saved-data boundaries.
+   Before reviewing a plan, verify the spec's approval and reviewed revision. If
+   the spec status appears unapproved, compare it with the agreed revision. If
+   it is unchanged and prior approval is evidenced, correct the stale status and
+   continue without repeating spec review. If the spec changed or approval
+   cannot be verified, stop and ask Tim whether to proceed with plan review.
 2. Plan implementation in dependency order with expected results per step.
    Specify representation, validation, migration/downgrade protection, error
    handling, preservation, cleanup/rollback, and verification where applicable.
@@ -127,6 +132,9 @@ deciding.
   plan; a separate plan approval is not needed. It may be given before review
   completes, subject to resolving findings and completing the review gates.
   Do not infer a GO from spec approval or a favorable review.
+- Once the spec and plan pass their review and approval gates, commit those
+  reviewed documents promptly, separate from implementation changes where
+  practical. Do not push without authorization.
 
 ## 4. Implement and verify
 

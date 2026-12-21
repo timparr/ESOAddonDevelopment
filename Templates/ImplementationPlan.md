@@ -6,7 +6,8 @@ Save this document as `002 <FeatureName> - Implementation Plan.md` in
 Status: PROVISIONAL - not approved; coding not authorized
 TODO item: <ID and link>
 Spec: <relative link and approved revision when available>
-Spec review: <recorded completion and reviewed revision, or initial review PENDING>
+Spec review: <record completion and approved revision; if marked PENDING, verify
+whether the spec changed after an evidenced approval before keeping that status>
 Owner: <author>
 Updated: <date>
 
