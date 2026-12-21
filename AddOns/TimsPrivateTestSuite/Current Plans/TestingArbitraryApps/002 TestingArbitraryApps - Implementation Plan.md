@@ -28,8 +28,8 @@ the MAS repository root.
 | [LibTimsUtilities/LibTimsUtilities_UnitTests.lua](<https://github.com/timparr/LibTimsUtilities/blob/main/LibTimsUtilities_UnitTests.lua>) | Writes completed `x/y tests passed` lines through `writeReviewProgress`. | Add `beginReviewProgress`; write `IN PROGRESS` with the report ID/API version and final count with `COMPLETE` only after every entry has an outcome. | Makes report lifecycle durable. | Yes: extends report writer contract. |
 | [LibTimsUtilities/LibTimsUtilities_ObservedTests.lua](<https://github.com/timparr/LibTimsUtilities/blob/main/LibTimsUtilities_ObservedTests.lua>) | Owns guided-test result validation, initialization, step execution and outcome recording. | Validate optional `nextStepNumber`; persist it atomically with each accepted guided outcome in `SaveGuidedResult`; preserve malformed results and report explicit errors. | Adds durable guided-list resumption and cursor validation. | Yes: extends guided result ownership. |
 | [MAS/AddOns/LibTimsUtilities/Tests/LibraryTests.lua](<../../../../AddOns/LibTimsUtilities/Tests/LibraryTests.lua>) | Tests provider initialization, result persistence and progress writing. | Cover start/final report states, IDs, API version, legacy lines, completed failures, malformed report preservation and cursor persistence/validation. | Adds focused writer/validation regressions. | Yes: verifies report lifecycle and guided resumption. |
-| [MAS/Release Tools/AddonProfile.ps1](<../../../../Release Tools/AddonProfile.ps1>) | Parses and validates final release-suite summary lines. | Accept the explicit `COMPLETE` suffix and legacy final lines; continue rejecting `IN PROGRESS` and any report where not all tests passed. | Preserves the strict release gate with an explicit completion state. | Yes: extends report parsing. |
-| [MAS/Release Tools/Test-ReleaseSuiteResult.ps1](<../../../../Release Tools/Test-ReleaseSuiteResult.ps1>) | Tests release-suite result parsing and acceptance. | Cover explicit completion, legacy completion, in-progress state and completed failures. | Adds report-state regressions. | Yes: verifies release-reader behavior. |
+| [MAS/Release Tools/AddonProfile.ps1](<../../../../Release Tools/AddonProfile.ps1>) | Parses and validates final release-suite summary lines. | Accept explicit `COMPLETE` only with exactly one non-empty string `testReportsReviewId`, retain legacy final lines, and continue rejecting `IN PROGRESS` and any report where not all tests passed. | Preserves the strict release gate with an explicit completion state and valid report identity. | Yes: extends report parsing. |
+| [MAS/Release Tools/Test-ReleaseSuiteResult.ps1](<../../../../Release Tools/Test-ReleaseSuiteResult.ps1>) | Tests release-suite result parsing and acceptance. | Cover explicit completion, missing/empty/non-string report IDs, legacy completion, in-progress state and completed failures. | Adds report-state and report-identity regressions. | Yes: verifies release-reader behavior. |
 | [MAS/Processes/AddonInterface.md](<../../../../Processes/AddonInterface.md>) / [MAS/Processes/ReviewTestingContract.md](<../../../../Processes/ReviewTestingContract.md>) | Define addon release-report and review-test contracts. | Already updated in the documentation baseline commit `be029e2`; no further edits planned, and treat the contract as fixed during implementation. | Records the feature's report lifecycle and cursor requirements. | Yes: the feature contract was updated in the baseline docs. |
 | [MAS/AddOns/TimsPrivateTestSuite/Tests/HarnessTests.lua](<../../../../AddOns/TimsPrivateTestSuite/Tests/HarnessTests.lua>) | Tests setup, library tests and guided behavior offline. | Cover loaded-addon discovery, the LibTimsUtilities provider, unsupported states, target switching, report adoption, cursor restoration and preservation of earlier outcomes after mid-list resume. | Adds selected-provider and resumption regressions. | Yes: covers this feature's single supported provider. |
 | [MAS/AddOns/TimsPrivateTestSuite/Tests/Run-HarnessTests.py](<../../../../AddOns/TimsPrivateTestSuite/Tests/Run-HarnessTests.py>) | Loads isolated Lua harness tests and checks window XML structure. | Update obsolete control/order assertions and report-line fixtures for the new UI and explicit `COMPLETE` form. | Updates harness assumptions to match the feature. | Yes: verifies the changed UI and report format. |
@@ -366,11 +366,11 @@ N/A.
 
 | Spec criterion | Implementation task | Test / command | Required evidence | Actual result |
 |---|---|---|---|---|
-| AC1-AC4 | Tasks 1-2 | `python .\AddOns\TimsPrivateTestSuite\Tests\Run-HarnessTests.py` | Loaded, unsupported, LibTimsUtilities opted-in and switched-target states; correct per-list cursor and resume call sequence | PENDING |
-| AC5-AC6 | Task 2 | Focused harness regressions and approved in-game checks | Existing Lib flow and setup/reload behavior preserved | PENDING |
-| AC7, AC9-AC10 | Task 2 | TimsPrivateTestSuite harness | Selection does not alter setup/start tests; hidden actions for unloaded, non-opted-in and malformed providers; exact review-button labels; empty-trigger, new/resumed/restarted/completed states and cursor restoration | PENDING |
-| AC8 | Tasks 1-2 | Lib and tester harness malformed-provider cases | Malformed reports/results/cursors produce explicit errors, remain unchanged, and are not classified as unsupported | PENDING |
-| AC11 | Task 1 | LibTimsUtilities library tests and `pwsh -File '.\Release Tools\Test-ReleaseSuiteResult.ps1'` | Start/final line format, legacy compatibility, in-progress and failed-result release rejection | PENDING |
+| AC1-AC4 | Tasks 1-2 | `python .\AddOns\TimsPrivateTestSuite\Tests\Run-HarnessTests.py` | Loaded, unsupported, LibTimsUtilities opted-in and switched-target states; correct per-list cursor and resume call sequence | Offline harness: PASS (19/19); in-game acceptance: PENDING |
+| AC5-AC6 | Task 2 | Focused harness regressions and approved in-game checks | Existing Lib flow and setup/reload behavior preserved | Offline harness coverage: PASS; in-game acceptance: PENDING |
+| AC7, AC9-AC10 | Task 2 | TimsPrivateTestSuite harness | Selection does not alter setup/start tests; hidden actions for unloaded, non-opted-in and malformed providers; exact review-button labels; empty-trigger, new/resumed/restarted/completed states and cursor restoration | Offline harness: PASS (19/19); in-game acceptance: PENDING |
+| AC8 | Tasks 1-2 | Lib and tester harness malformed-provider cases | Malformed reports/results/cursors produce explicit errors, remain unchanged, and are not classified as unsupported | Offline harness and library tests: PASS (19/19 and 31/31); in-game acceptance: PENDING |
+| AC11 | Task 1 | LibTimsUtilities library tests and `pwsh -File '.\Release Tools\Test-ReleaseSuiteResult.ps1'` | Start/final line format, legacy compatibility, in-progress and failed-result release rejection | Library tests: PASS (31/31); release-reader tests: PASS (21 assertions); in-game acceptance: PENDING |
 
 ## Independent plan review
 
@@ -435,28 +435,56 @@ recorded as complete below.
 
 ## Implementation record and deviations
 
-Implementation is underway on the existing feature branches.
+Implementation is complete on the existing feature branches; independent code
+review is complete, and in-game acceptance remains pending.
 
 - LibTimsUtilities now writes explicit `IN PROGRESS` and `COMPLETE` report
   states and stores guided-list cursors with accepted outcomes. Initialization
   preserves malformed report/result data and reports invalid values.
 - The MAS release reader accepts explicit `COMPLETE` lines while retaining
   legacy-line acceptance and the all-passed gate.
-- Tester target preference persistence and the full-window target-selector
-  layout are in progress. Provider-neutral actions and per-list controls are
-  not yet implemented.
-- Validation so far: the LibTimsUtilities source checkout passes 31/31 isolated
-  Lua 5.1 tests; the MAS release-reader suite passes 18 assertions. The tester
-  harness passed 14/14 before implementation changes; rerun it after the UI and
-  provider changes are complete.
-- No deviations from the approved plan recorded.
+- The tester persists its selected target, discovers loaded add-ons, validates
+  opted-in providers, restores in-progress reports and guided cursors, and
+  exposes per-list Tests and UI-trigger Utilities controls. Its guided runner
+  now resolves the selected provider instead of LibTimsUtilities directly.
+- The harness runner accepts explicit source-checkout paths for the tester and
+  library plus manifest roots for addons without MAS release profiles. This was
+  needed to validate the actual working checkouts in the current environment;
+  it does not change addon runtime behavior or feature scope.
+- Verification commands and actual results:
+  - `python .\AddOns\TimsPrivateTestSuite\Tests\Run-HarnessTests.py` with
+    source-checkout and manifest-root overrides: 19/19 isolated Lua 5.1 tests
+    passed, including both real-library integrations.
+  - `python .\AddOns\LibTimsUtilities\Tests\Run-LibraryTests.py --addon-root
+    <LibTimsUtilities source checkout>`: 31/31 isolated Lua 5.1 tests passed.
+  - `pwsh -File '.\Release Tools\Test-ReleaseSuiteResult.ps1'`: 21 assertions
+    passed, including explicit-completion report-ID validation.
+  - `Window.xml` parsed successfully; the harness runner passed Python AST
+    syntax validation.
+- No product or data-contract deviations from the approved plan.
 
 ## Independent code review and verification
 
-- Reviewer and reviewed diff/source identity: PENDING
-- Findings, corrections, decisions where needed, and re-review: PENDING
-- Actual test results and retained evidence: PENDING
-- Unavailable checks and remaining limitations: PENDING
+- Reviewer and reviewed diff/source identity: `test-suite-review` (independent
+  code-review agent), reviewing the implementation changes on the existing
+  feature branches against the agreed spec and ReviewTestingContract.
+- Finding: the MAS release reader accepted an explicit `COMPLETE` line without
+  a non-empty `testReportsReviewId`. This contradicted the report contract and
+  the spec's requirement that `COMPLETE` have a valid ID. No user decision was
+  needed.
+- Correction: explicit `COMPLETE` reports now require exactly one non-empty
+  string report ID; legacy completed lines without the suffix remain accepted.
+  Regression tests cover missing, empty and non-string IDs. The release-reader
+  suite passes 21 assertions.
+- Focused independent re-review: `test-suite-review` confirmed the finding is
+  resolved, verified rejection of missing, empty, numeric and duplicate IDs,
+  confirmed legacy completed lines remain accepted, and reported no remaining
+  correctness issue.
+- Required re-runs: tester harness 19/19 and LibTimsUtilities tests 31/31
+  passed after the final tester edits; release-reader tests passed 21
+  assertions after the parser correction.
+- Unavailable checks and remaining limitations: In-game acceptance remains
+  pending Tim's approval and observed results.
 
 ## Acceptance and handoff
 
