@@ -36,6 +36,28 @@ unloaded. Decide whether this behavior should change before planning a fix.
 
 **Brief record of the fix:** No fix has been made. In-game testing continues.
 
+### W2: Dropdown startup error
+
+**Report - what it is:** The first in-game attempt failed during tester
+initialization at `LibraryTests.lua:535`: the dropdown container has no
+`SetEnabled` method.
+
+**Solution (plan):** Enable or disable the combo-box object rather than its
+container, and make the offline harness model the actual control API.
+
+**Brief record of the fix:** All three calls now use
+`ZO_ComboBox_ObjectFromContainer(...):SetEnabled(...)`. The corrected harness
+reproduced the error before the fix and passed 20/20 tests afterward, including
+invalid-settings coverage. Independent reviewer `test-suite-review` found no
+significant issues. The fix was installed and the manifest/runtime files were
+verified against the reviewed source; in-game testing continues.
+
+The corrected runtime's ordered file-hash-list SHA-256 identities are
+`F2159B5691118B16E252049AB03A9F87CCC05EC46F613B80B676A057FE95D846` for
+TimsPrivateTestSuite and
+`719BC0751029F07BE6D04B14025F66922AC392E3CF7BF65AD159615603230E97` for
+LibTimsUtilities.
+
 ## Process record
 
 - 2026-12-21: Tim reported the dropdown observation during in-game testing.

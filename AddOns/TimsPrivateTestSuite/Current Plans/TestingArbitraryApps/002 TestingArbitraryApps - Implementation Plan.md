@@ -485,18 +485,8 @@ review is complete, and in-game acceptance remains pending.
   assertions after the parser correction.
 - Unavailable checks and remaining limitations: In-game acceptance remains
   pending Tim's observed results.
-- Initial in-game attempt: startup failed because the dropdown container was
-  called as though it exposed `SetEnabled`. The fix calls the combo-box
-  object's method instead; the harness now models this API and covers both
-  valid and invalid settings. The pre-fix harness reproduced the error; the
-  corrected installed runtime passes 20/20 harness checks. `test-suite-review`
-  independently reviewed the correction and found no significant issues.
-- Corrected runtime: the installed manifest and runtime files match the source
-  checkouts. SHA-256 identities of their ordered file-hash lists are
-  `F2159B5691118B16E252049AB03A9F87CCC05EC46F613B80B676A057FE95D846`
-  for TimsPrivateTestSuite and
-  `719BC0751029F07BE6D04B14025F66922AC392E3CF7BF65AD159615603230E97`
-  for LibTimsUtilities. In-game retry remains pending.
+- The initial in-game startup error and its correction are recorded in
+  [wash-up W2](<003 TestingArbitraryApps - Post-Implementation Wash-Up.md>).
 
 ## Acceptance and handoff
 
