@@ -4,7 +4,7 @@ Status: PROVISIONAL - discussion and review pending; contract decisions settled;
 TODO item: [TPS002](../../../../Tasks/TODO.md)
 Spec: [draft specification](<001 TestingAllApps - Specification.md>)
 Contract: [authoritative opt-in review-testing contract](../../../../Processes/ReviewTestingContract.md)
-Focused tester/LibTimsUtilities plan: [contract compliance implementation plan](<004 LibTesterContract - Implementation Plan.md>)
+Focused tester/LibTimsUtilities plan: [contract compliance implementation plan](<../../Archived Plans/TestingAllApps/004 LibTesterContract - Implementation Plan.md>)
 Spec review: initial and focused reviews recorded in the spec; Q6 resolution and focused review of later requirements pending
 Owner: @Tim-P
 Updated: 2026-12-21

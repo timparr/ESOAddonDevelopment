@@ -1,10 +1,11 @@
 # LibTimsUtilities and Tester Contract Compliance: implementation plan
 
-Status: IMPLEMENTATION COMPLETE - in-game acceptance pending
+Status: IMPLEMENTATION COMPLETE - in-game acceptance passed; release evidence recorded
 TODO item: [TPS002](../../../../Tasks/TODO.md)
 Requirements: [authoritative opt-in review-testing contract](../../../../Processes/ReviewTestingContract.md)
-Parent feature: [Testing All Apps specification](<001 TestingAllApps - Specification.md>)
-Parent plan: [Testing All Apps implementation plan](<002 TestingAllApps - Implementation Plan.md>)
+Parent feature: [Testing All Apps specification](<../../Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
+Parent plan: [Testing All Apps implementation plan](<../../Current Plans/TestingAllApps/002 TestingAllApps - Implementation Plan.md>)
+Release evidence: [Post-implementation wash-up](<005 LibTesterContract - Post-Implementation Wash-Up.md>)
 Owner: @Tim-P
 Updated: 2026-12-21
 
@@ -112,10 +113,10 @@ Implement only the provider/tester mismatches against the contract.
 
 ## Scope boundary
 
-Only LibTimsUtilities and TimsPrivateTestSuite are changed in this phase.
-InventoryCompanion and release-reader tooling are excluded; the current reader
-may need a separate update before these results can serve as release evidence.
-Do not treat this focused phase as release acceptance.
+Only LibTimsUtilities and TimsPrivateTestSuite were changed in this phase;
+InventoryCompanion remained excluded. The release reader was updated
+separately, and the associated 1.1.0 release acceptance is recorded in the
+linked wash-up.
 
 ## Implementation and verification
 
@@ -142,9 +143,10 @@ Do not treat this focused phase as release acceptance.
 - `python .\AddOns\TimsPrivateTestSuite\Tests\Run-HarnessTests.py` — PASS,
   14/14 isolated Lua 5.1 tests, including integration with the installed
   LibTimsUtilities checkout.
-- In-game action behavior and visual feedback remain unverified and pending
-  Tim's acceptance; offline stubs do not prove ESO event delivery or UI
-  rendering.
+- In-game acceptance passed: 5/5 unit tests and the `messaging` guided list
+  2/2, with no failures. Tim clicked Pass on the picker prompt. Runtime API:
+  101051; review ID: `1797850530-51840608-1`; runtime identity:
+  `8249B951608798C799DD03285A5BD65D79A3D70880F14F5EC28CBFE5863E7DDB`.
 
 ## Independent plan review
 
@@ -200,4 +202,4 @@ Do not treat this focused phase as release acceptance.
 - Clear GO to implement: Tim's directive on 2026-12-21 to make tester/LibTimsUtilities contract mismatches conform.
 - Independent code review: PASS — no significant issues found
 - Focused offline test results: PASS — 30/30 library tests and 14/14 tester tests
-- Approved in-game acceptance: PENDING
+- Approved in-game acceptance: PASS — see the linked wash-up for the recorded UAT and release identity.

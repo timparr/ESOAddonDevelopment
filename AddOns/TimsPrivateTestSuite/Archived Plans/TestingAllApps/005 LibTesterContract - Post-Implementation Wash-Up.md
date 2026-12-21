@@ -1,14 +1,14 @@
 # LibTimsUtilities and Tester Contract Compliance: post-implementation wash-up
 
-Status: OPEN - W1/W2 implemented and tested; release-review identity association pending
-Spec: [Testing All Apps specification](<001 TestingAllApps - Specification.md>)
+Status: COMPLETE - W1/W2 implemented, tested, and released in LibTimsUtilities 1.1.0
+Spec: [Testing All Apps specification](<../../Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
 Plan: [LibTimsUtilities and Tester Contract Compliance plan](<004 LibTesterContract - Implementation Plan.md>)
 
 ## Remaining Work
 
 None. W1 and W2 are implemented, independently reviewed, and passed the latest
-in-game test round. The clean committed runtime identity and release-review
-update remain process steps below.
+in-game test round. The clean runtime identity, release review, and publication
+are recorded below.
 
 ## Open questions
 
@@ -16,10 +16,10 @@ None.
 
 ## Process and acceptance
 
-| ID | Pending step |
-|---|---|
-| P2 | Associate the recorded in-game run with a clean committed runtime identity; rerun only if the committed runtime differs from the tested code. |
-| P3 | Update the release review with the new result evidence; leave Freeze checks and release approval to their existing gates. |
+| ID | Completed step | Result |
+|---|---|---|
+| P2 | Associate the recorded in-game run with the clean committed runtime identity. | PASS: source commit `51bed55`; runtime identity `8249B951608798C799DD03285A5BD65D79A3D70880F14F5EC28CBFE5863E7DDB`; review ID `1797850530-51840608-1`. |
+| P3 | Update the release review with the result evidence and complete the release gates. | PASS: Freeze commit `8edc2cb`; LibTimsUtilities 1.1.0 published to ESOUI ID 5263 and GitHub. |
 
 ### Guided in-game checks
 
@@ -113,5 +113,11 @@ version 101051. Tim explicitly confirmed the picker observation with Pass.
   - Independent code review finding on failed trigger invocation was fixed;
     focused re-review — PASS, no significant issues found.
   - SavedVariables and release reader show `2/2 tests passed`, API version
-    `101051`, and matching review ID `1797850530-51840608-1`. Release-review
-    identity association remains pending a clean committed runtime identity.
+    `101051`, and matching review ID `1797850530-51840608-1`.
+- **2026-12-21 — Release acceptance and publication complete.**
+  - UAT is associated with runtime source commit `51bed55` and identity
+    `8249B951608798C799DD03285A5BD65D79A3D70880F14F5EC28CBFE5863E7DDB`.
+  - Release review Freeze commit: `8edc2cb5ace9b4d7fac6341c642203db5cd65018`.
+  - ESOUI 1.1.0 listing ID 5263, compatibility `12.1.0`; GitHub tag `v1.1.0`
+    and release published. Frozen ZIP SHA-256:
+    `48B779819B30E41FCEB6F0C863946CD63A961CF06206C9913FA11DE321E888A8`.
