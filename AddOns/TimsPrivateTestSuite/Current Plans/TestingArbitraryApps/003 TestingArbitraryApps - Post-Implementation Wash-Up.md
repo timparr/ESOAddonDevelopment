@@ -200,8 +200,19 @@ remaining ESO API assumption: optional dependencies must not appear in
 missing optional dependencies were not returned; it did not independently
 demonstrate the installed-optional case. The first in-game check must select
 Flo and IC, then untick Lib: Flo stays selected, IC is unticked, and applying
-the setup leaves Flo enabled and Lib disabled. Installation and in-game
-verification remain pending.
+the setup leaves Flo enabled and Lib disabled. The reviewed runtime is now
+installed and its harness passed 27/27; in-game verification remains pending.
+
+Installed runtime identities from `Get-RuntimeIdentity`:
+- TimsPrivateTestSuite: `49B56EC42FFAAD7260833FC1F2880414051253A12F3DDCE91B04D82FFBBC9104`
+- LibTimsUtilities: `CCEF5B7B0FEC95B4CC2A51EFE3D62BB7960FAB9D21E96799676719E2DFA04041`
+- FlobotsBlameGame: `2D393BAA2AB83BD1C37A8E9658FFE6FAC30F8C3CB3022DF26E5CF2AA2DA58C31`
+- InventoryCompanion: `56F0DE90C07FBFFCBDE4CC81BE33049CA72C7B7044C7C5165115CE41A099D9D0`
+
+Tester and library SavedVariables were backed up and hash-verified; the
+library backup contains Tim's intentional fake-failure record. IC's temporary
+required Lib declaration remains Tim's change and must be removed after the
+in-game checks.
 
 ### W4: Setup labels do not toggle checkboxes
 
@@ -215,7 +226,7 @@ and click sound. Cover inside and outside clicks and disabled checkboxes.
 **Brief record of the fix:** Implemented in the checkbox row template. The
 focused harness passed 27/27, including inside/outside clicks and disabled
 checkboxes. Independent reviewer `w3-plan-review` found no blocking issue.
-Installation and in-game verification remain pending.
+The reviewed runtime is installed; in-game verification remains pending.
 
 ## Process record
 
