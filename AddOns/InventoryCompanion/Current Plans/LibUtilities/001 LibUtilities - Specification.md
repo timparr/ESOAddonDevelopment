@@ -34,12 +34,11 @@ Draft, not shipped:
   update offline test loading;
   publish InventoryCompanion only after the library is available at the
   declared minimum version.
-- Include IC's use of shared review-testing functions from LibTimsUtilities
-  when the [testing contract](../../../../Processes/ReviewTestingContract.md)
-  is ready. IC continues to own its test definitions and results; the shared
-  implementation must respect the saved-data boundary below. Plan and review
-  this integration as part of the migration, not as a prerequisite for
-  ongoing IC testing or its current release.
+- IC's opt-in to the review-testing contract is separate work under
+  [IC041](../ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md);
+  it is not part of this migration and does not block IC039. If IC041 uses
+  shared review-testing helpers, it may depend on this migration being
+  completed first.
 - Out of scope: changing utility behavior or expanding the general utility API;
   changing InventoryCompanion saved data or schema; changing other addons;
   changing unrelated IC behavior or UI.
@@ -83,7 +82,6 @@ process.
 | AC6 | InventoryCompanion is published only after LibTimsUtilities is published and the declared minimum is available. | Separate approved IC release review and ESOUI acceptance evidence. |
 | AC7 | IC uses the published shared picker/catalogue and applicable geometry and markup helpers, without losing its existing picker functionality or IC-owned layout behavior. | Focused migration regressions, package inspection and approved in-game picker checks. |
 | AC8 | IC uses the shared timing primitives while retaining its timing context and report behavior; its diagnostic logging remains IC-owned. | Focused timing regressions, including nested phases and failures, and approved in-game checks. |
-| AC9 | IC uses LibTimsUtilities' shared review-testing functions while retaining its own test definitions and result ownership. | Focused integration checks against the agreed testing contract, saved-data boundary and approved in-game observations. |
 
 ## Options and product decisions
 

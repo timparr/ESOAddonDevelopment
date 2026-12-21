@@ -38,7 +38,11 @@ the implementation tasks and revisit them if scope or file ownership changes.
 
 For the existing-file tables:
 
-- **File:** the current file path; show the destination as well if renamed.
+- **File:** show the full file path as the link text; do not shorten it to a
+  filename or descriptive label. Use a valid Markdown link target relative to
+  this plan for repository files. For files outside the repository, use a
+  stable target when available; otherwise retain the full path as plain text.
+  Show the destination path as well if renamed.
 - **Existing responsibilities:** what the file already does, based on the
   current implementation.
 - **Planned changes:** the edits this work requires, including changes within
@@ -48,28 +52,29 @@ For the existing-file tables:
 - **Changed scope:** `Yes` with a brief description of the role change, or
   `No` if its responsibilities remain the same.
 
-For new source files, **File** is the new path, **Origin** identifies a new
-module or its rename source, and **Intended responsibilities** describes
-its planned role. Include rename destinations here as well as their existing
-source files in the tables above.
+For new source files, **File** is the full new path shown as link text, using
+the same link-target guidance above; **Origin** identifies a new module or its
+rename source, and **Intended responsibilities** describes its planned role.
+Include rename destinations here as well as their existing source files in the
+tables above.
 
 ### Changed scope
 
 | File | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
 |---|---|---|---|---|
-| <path> | <Current role> | <Edit required by this work> | <Responsibilities added or removed> | Yes: <Scope change> |
+| [AddOns/Example/Example.lua](<../../../../AddOns/Example/Example.lua>) | <Current role> | <Edit required by this work> | <Responsibilities added or removed> | Yes: <Scope change> |
 
 ### No change in scope
 
 | File | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
 |---|---|---|---|---|
-| <path> | <Current role> | <Edit within current role> | None | No |
+| [AddOns/Example/Example.lua](<../../../../AddOns/Example/Example.lua>) | <Current role> | <Edit within current role> | None | No |
 
 ### New source files
 
 | File | Origin | Intended responsibilities |
 |---|---|---|
-| <new path> | <New module or rename from existing path> | <Role required by this work> |
+| [AddOns/Example/NewModule.lua](<../../../../AddOns/Example/NewModule.lua>) | <New module or rename from existing path> | <Role required by this work> |
 
 Use the [feature development process](../Processes/FeatureDevelopment.md). Keep this plan
 aligned with the spec during discussion, but do not silently change requirements.

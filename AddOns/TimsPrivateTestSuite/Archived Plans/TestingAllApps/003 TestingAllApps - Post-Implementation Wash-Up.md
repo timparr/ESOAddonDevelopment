@@ -1,13 +1,15 @@
 # Testing All Apps: post-implementation wash-up
 
-Status: OPEN - feature discussion and implementation pending
+Status: SUPERSEDED - this combined feature was split; the LibTimsUtilities contract integration is recorded in 004/005
 Spec: [feature specification](<001 TestingAllApps - Specification.md>)
 Plan: [implementation plan](<002 TestingAllApps - Implementation Plan.md>)
+Replacement: [Testing Arbitrary Apps specification](../../Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md)
 
 ## Remaining Work
 
-1. **W1:** Agree and implement the Testing All Apps feature; scope and behavior
-   remain under discussion in the specification and plan.
+The generic selector and per-addon integrations are tracked separately in the
+replacement specifications. No implementation of the original combined
+feature is claimed here.
 
 ## Open questions
 

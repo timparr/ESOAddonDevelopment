@@ -44,8 +44,13 @@ Run the isolated tests from the MAS root with
 The addon is not part of the library release package and has no publishing
 target.
 
-- [Testing All Apps: draft feature](<Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
-- [Testing All Apps: wash-up](<Current Plans/TestingAllApps/003 TestingAllApps - Post-Implementation Wash-Up.md>)
+- [Testing Arbitrary Apps: draft feature](<Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
+- [Testing Arbitrary Apps: provisional plan](<Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>)
+- [InventoryCompanion tester integration](<../InventoryCompanion/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
+- [AutoNomNom tester integration](<../AutoNomNom/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
+- [Flobot's Blame Game tester integration](<../FlobotsBlameGame/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
+- [Archived Testing All Apps draft](<Archived Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
+- [Archived Testing All Apps wash-up](<Archived Plans/TestingAllApps/003 TestingAllApps - Post-Implementation Wash-Up.md>)
 - [Test harness specification](<Archived Plans/LibraryTesting/001 LibraryTesting - Specification.md>)
 - [Implementation plan](<Archived Plans/LibraryTesting/002 LibraryTesting - Implementation Plan.md>)
 - [Post-implementation wash-up](<Archived Plans/LibraryTesting/003 LibraryTesting - Post-Implementation Wash-Up.md>)

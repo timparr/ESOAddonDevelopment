@@ -27,11 +27,13 @@ IC's copy remains in use until the separately approved IC039 migration.
 
 ## Section A: 🛠️ In Progress & Immediate Tasks
 
-- **TPS002. Testing All Apps:** Extend the private tester for supported
-  addons' unit and guided tests, retaining addon-owned scenarios. Use it for
-  the intended InventoryCompanion release-acceptance checks. Scope and
-  behavior are under discussion; see the [draft spec](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
-  and [provisional plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/002 TestingAllApps - Implementation Plan.md>).
+- **TPS002. Testing Arbitrary Apps:** Add a test-target selector for loaded
+  addons, showing `not enabled for testing` for addons that do not opt in.
+  Keep the selector separate from ReloadUI setup choices. LibTimsUtilities is
+  already integrated; use Flo as the additional provider for selector
+  validation. IC and AutoNomNom integrations are tracked separately. Provider
+  discovery and active-run behavior remain open; see the [draft spec](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
+  and [provisional plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>).
 - **QT001. QuestingTools:** Maintain a list of quests to drop immediately,
   using the same `AbandonQuest` method as AutoAbandonContracts. Provide a UI
   listing the current character's active quests so the user can choose quests
@@ -49,11 +51,27 @@ IC's copy remains in use until the separately approved IC039 migration.
 - **IC039. InventoryCompanion LibTimsUtilities migration:** With LIB002 now
   published, remove IC's duplicate shared utilities while retaining IC-owned
   interaction helpers, depend on the published minimum, verify behavior, and
-  publish IC. Include using Lib's shared review-testing functions for IC
-  when the testing contract is ready; keep IC's tests and results IC-owned.
+  publish IC. IC's tester integration is separate work under IC041 and does
+  not block this migration.
   See the [IC specification](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/001 LibUtilities - Specification.md>),
   [implementation plan](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/002 LibUtilities - Implementation Plan.md>)
   and [wash-up](<../AddOns/InventoryCompanion/Current Plans/LibUtilities/003 LibUtilities - Post-Implementation Wash-Up.md>).
+- **IC041. InventoryCompanion review-testing integration:** Opt IC into the
+  tester contract after classifying the safety of its unit and guided
+  scenarios. Keep IC-owned results and preserve operation without the tester.
+  Resolve whether this uses helpers delivered under IC039; see the
+  [draft spec](<../AddOns/InventoryCompanion/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
+  and [provisional plan](<../AddOns/InventoryCompanion/Current Plans/ReviewTestingIntegration/002 ReviewTestingIntegration - Implementation Plan.md>).
+- **NOM007. AutoNomNom review-testing integration:** Expose the synthetic
+  release suite through the tester, retain its 1,000-iteration/100 ms
+  performance case, and explicitly declare no guided tests or UI triggers.
+  See the [draft spec](<../AddOns/AutoNomNom/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
+  and [provisional plan](<../AddOns/AutoNomNom/Current Plans/ReviewTestingIntegration/002 ReviewTestingIntegration - Implementation Plan.md>).
+- **FBG004. Flobot's Blame Game review-testing integration:** Use the
+  lightweight local Blame action and release suite as the additional provider
+  for TPS002 selector validation; no social-chat output or unrelated cleanup.
+  See the [draft spec](<../AddOns/FlobotsBlameGame/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
+  and [provisional plan](<../AddOns/FlobotsBlameGame/Current Plans/ReviewTestingIntegration/002 ReviewTestingIntegration - Implementation Plan.md>).
 
 FCO marker editing, Debug Key acceptance checks, installation identity,
 selective-test isolation, Item Transfer Groups (D12), Group Pattern Filters

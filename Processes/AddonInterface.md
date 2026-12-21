@@ -37,6 +37,7 @@ Each addon profile validates its own structure and external paths/data at the bo
 - The addon provides a Debug Key binding that runs its Release Test Suite in game. A temporary investigation may take a Debug Key press, but when no investigation handles it, the suite runs.
 - The suite covers important behavior and risks, including at least one functional test and one performance test with a defined limit. Skipped or incomplete tests are not passes.
 - At start, the addon writes `timestamp | version | IN PROGRESS` to `releaseSuite.testReports` in its diagnostics SavedVariables. At completion it records `timestamp | version | x/y tests passed`. `timestamp` is `GetTimeStamp()` and `version` is the running addon version.
+- A review-testing report appends `| COMPLETE` to its final `x/y tests passed` line after every declared unit/guided entry has an outcome, including failures. `COMPLETE` means the report finished, not that every test passed; release acceptance still requires `x == y`.
 - The addon validates its own saved result on load, reports malformed values, and replaces only that field.
 
 ## Reading the result

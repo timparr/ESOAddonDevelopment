@@ -1,29 +1,40 @@
 # Contract for review testing
 
-Status: AUTHORITATIVE - applies to addons opting into TimsPrivateTestSuite; implementation pending
-Feature: [Testing All Apps specification](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
-Plan and current addon inventory: [implementation plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/002 TestingAllApps - Implementation Plan.md>)
+Status: AUTHORITATIVE - LibTimsUtilities integration accepted; other addon integrations pending
+Feature: [Testing Arbitrary Apps specification](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
+Plan and current addon inventory: [implementation plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>)
 
 ## Tim's summary
 
 This contract defines the requirements for addons that opt into testing
-through TimsPrivateTestSuite. It does not apply to every addon or replace the
-broader addon-review requirements. An opted-in addon must expose its tests,
-include a unit suite, and store the latest results and failure details in its
-own SavedVariables. The reviewer keeps evidence in the review document, and
-the tester must implement this contract for participating addons.
+through TimsPrivateTestSuite. Its LibTimsUtilities integration has passed
+offline and in-game acceptance. It does not apply to every addon or replace
+the broader addon-review requirements. Each opted-in addon must expose its
+tests, include a unit suite, and store the latest results and failure details
+in its own SavedVariables. The reviewer keeps evidence in the review document.
 
 Addons that do not opt into tester coverage are not subject to these
 requirements.
 
-Implementation investigations, including SavedVariables root mapping, legacy
-reports, review evidence, late callbacks and the review-guidance audit, are
-tracked in the [plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllApps/002 TestingAllApps - Implementation Plan.md>).
+Loaded-addon enumeration, selection and active-run behavior are tracked in the
+[generic tester plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>).
+Per-addon adoption is tracked separately in the IC041, NOM007 and FBG004
+specifications and plans.
 
 ## Data contract
 
 ### Terminology
 
+- `AddOnName` is the add-on's canonical ESO identifier, used as its Lua global
+  table name and manifest basename; it is not the display title.
+- `addon` is `_G[AddOnName]`. The add-on declares its diagnostics SavedVariables
+  global as `<AddOnName>_Diagnostics`; `SVROOT` is
+  `_G[AddOnName .. "_Diagnostics"]`.
+- An add-on opts into review testing when
+  `SVROOT.releaseSuite.testEntries` is present. If that path is absent, the
+  add-on is not opted in. If the path exists but is malformed, or a required
+  `addon.reviewtests` method is missing, the opted-in provider is broken and
+  must fail explicitly rather than being treated as unsupported.
 - A `testEntry` is the unit suite, one `guidedTestList`, or one UI trigger. (each testEntry becomes one button or entry point to a test in an arbitrary runner ui)
 - A `guidedTestList` is one runnable list with one start and one `x/y`
   summary.
@@ -34,27 +45,27 @@ tracked in the [plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingAllAp
 Remove a row's ID when that row is agreed; retain the method and do not
 renumber the remaining IDs.
 
-Addon methods belong to `addon.reviewtests`, where `addon` is the selected
-addon's Lua table. Runner methods belong to the `remote` interface supplied
-by the test utility.
+Addon methods belong to `addon.reviewtests`. Runner methods belong to the
+`remote` interface supplied by the test utility.
 
 **Addon Defines**
 
 | ID | Method | Responsibility |
 |---|---|---|
-|  | `addon.reviewtests.SetRemote(remote)` | Register the test utility's interface for addon notifications. |
+|  | `addon.reviewtests.SetRemote(remote)` | Register the current review round's notification interface. A new review round uses a new remote object; the addon must ignore notifications through a replaced object. |
+|  | `addon.reviewtests.beginReviewProgress(reviewId, apiVersion)` | Start a review report by writing the `IN PROGRESS` line and associating the review ID and runtime API version. |
 |  | `addon.reviewtests.TriggerUI(triggerID)` | Invoke the addon-owned UI action identified by `triggerID`. |
-|  | `addon.reviewtests.TriggerUnitTests(reviewId)` | Run the addon's unit suite for the review, store its result and notify the runner when finished. |
-|  | `addon.reviewtests.TriggerTestStep(reviewId, guidedTestId)` | Set up and run the identified guided test for the review when it starts or is rerun; invoke its declared UI trigger, if any. |
-|  | `addon.reviewtests.onPass(reviewId, guidedTestId)` | Count the identified guided test as passed in its list's review result. |
-|  | `addon.reviewtests.onFail(reviewId, guidedTestId, text)` | Count the identified guided test as failed in its list's review result and record `text` as its failure detail. |
-|  | `addon.reviewtests.writeReviewProgress(reviewId, apiVersion, passed, total)` | Update the release-reader line with the supplied counts, addon version and generated timestamp; store the runner-observed ESO API version alongside it and associate both with the review ID. |
+|  | `addon.reviewtests.TriggerUnitTests(reviewId)` | Run the addon's unit suite for the review, store its result and notify the runner when finished. Ignore late work if `reviewId` no longer matches the current report. |
+|  | `addon.reviewtests.TriggerTestStep(reviewId, guidedTestId)` | Set up and run the identified guided test for the review when it starts or is rerun; invoke its declared UI trigger, if any. Ignore late work if `reviewId` no longer matches the current report. |
+|  | `addon.reviewtests.onPass(reviewId, guidedTestId)` | Reject a stale review ID or non-current step; otherwise count the identified guided test as passed and advance that list's saved `nextStepNumber`. |
+|  | `addon.reviewtests.onFail(reviewId, guidedTestId, text)` | Reject a stale review ID or non-current step; otherwise count the identified guided test as failed, record `text` as its failure detail and advance that list's saved `nextStepNumber`. |
+|  | `addon.reviewtests.writeReviewProgress(reviewId, apiVersion, passed, total)` | Write the supplied final count and `COMPLETE` marker. The tester calls this only after every unit/guided entry has an outcome for that ID, including failures. |
 
 **Runner Provides**
 
 | ID | Method | Responsibility |
 |---|---|---|
-|  | `remote.advanceTestEntry(stepId)` | Advance the identified guided-test list only if the step ID matches its current step; if the list has ended or the notification is for the unit suite, read its completed result from addon SavedVariables in memory and update review progress if it passed. |
+|  | `remote.advanceTestEntry(stepId)` | Ignore notifications from a replaced round-bound remote. Advance the identified guided-test list only if the step ID matches its current step; when a list or unit suite reaches its final outcome, read its result for the active review ID and check report completion regardless of pass/fail. |
 
 For a guided test, `stepId` identifies the step requesting advancement and
 includes its list ID. Every addon uses the reserved ID `"unitTests"` to notify
@@ -65,19 +76,31 @@ Guided and trigger methods are required only for entries the addon exposes.
 `reviewId`, `triggerId` and guided-test step IDs
 are strings; `passed` and `total` are integers; `text` is a string, empty when
 the textbox is empty. The unit suite and guided-test lists have distinct,
-stable IDs within the addon.
+stable IDs within the addon. A `reviewId` is a non-empty string unique among
+the current report and the unit/list result IDs retained by that addon.
+
+Each review uses a round-bound remote object. On a new review, the tester
+registers a new object; the addon must not notify through a replaced object,
+and the tester ignores calls from an older remote. The addon also rejects
+`onPass`/`onFail` calls whose `reviewId` differs from the current
+`testReportsReviewId`, so a late outcome cannot be counted in a newer report.
 
 ### Test definitions
 
 The guided-test list and UI-trigger definitions are at
-`SVROOT.releaseSuite.testEntries`, where `SVROOT` is its diagnostics
-SavedVariables root. The root is addon-specific; its mapping is tracked in the
-implementation plan.
+`SVROOT.releaseSuite.testEntries`. The add-on declares the diagnostics root in
+its manifest as `## SavedVariables: <AddOnName>_Diagnostics`; the tester
+calculates `SVROOT` from the selected add-on's canonical identifier. This is
+the opt-in marker. The table contains data, not functions. The unit suite is
+exposed through `addon.reviewtests.TriggerUnitTests` rather than a saved entry
+definition.
 
-The table contains `guidedTestLists` and `uiTriggers` tables. It contains data,
-not functions. The unit suite is exposed through
-`addon.reviewtests.TriggerUnitTests` rather than a saved entry definition. No
+The table contains `guidedTestLists` and `uiTriggers` tables. No
 contract-version field is required.
+
+For example, `AddOnName = "InventoryCompanion"` means the add-on global is
+`_G["InventoryCompanion"]` and its diagnostics SavedVariables root is
+`_G["InventoryCompanion_Diagnostics"]`.
 
 Illustrative layout:
 
@@ -181,6 +204,7 @@ SVROOT.releaseSuite = {
             passed = 1,
             total = 2,
             failures = { "Expected notification did not appear" },
+            nextStepNumber = 2,
         },
     },
 }
@@ -197,29 +221,71 @@ result is at `SVROOT.releaseSuite.guidedTestLists[guidedTestListId]`.
 | `passed` | Number of checks or guided steps that passed. |
 | `total` | Total number of checks or guided steps in the run. |
 | `failures` | One detail line per failure; each line may be user-entered or generated by the test. |
+| `nextStepNumber` | For a guided-list result, the 1-based next step to present. The value `#guidedTests + 1` means the list is complete. It is not used by the unit-suite result. |
+
+For each guided list, persist `nextStepNumber` in the same
+`SVROOT.releaseSuite.guidedTestLists[guidedTestListId]` result as its
+`reviewId` and summary. Store it atomically with the result when a step is
+accepted as passed or failed; merely running a step does not advance it. The
+addon accepts an outcome only for the step identified by `nextStepNumber`,
+rejects stale, duplicate or out-of-order outcomes, and advances the cursor
+once. The tester resumes from this position only when the result's `reviewId`
+matches the current `testReportsReviewId`. A missing cursor in an older in-progress result starts that list at step 1
+rather than guessing from pass counts or failure details. Before restarting
+such a matching-ID result, reset that list's partial summary to zero passed,
+the current list length and no failures, avoiding double-counting old outcomes.
+Validate the cursor as an integer from 1 through one more than the current list
+length. A cursor one past the list length means that list is complete for this
+report; starting a new report is required to run it again. A new review ID
+starts each list at step 1; prior results with another ID are not used for
+resumption.
 
 ### Review progress
 
-The remote requests progress updates through
-`addon.reviewtests.writeReviewProgress`. The addon writes the line in its own
-SavedVariables. Illustrative layout:
+At review start, the tester calls
+`addon.reviewtests.beginReviewProgress(reviewId, apiVersion)`. The addon writes
+the new `testReportsReviewId` and `testReportsApiVersion`, then writes the
+`IN PROGRESS` line last. This makes an interrupted metadata update detectable.
+The tester adopts this ID after a target change or
+reload, then restores per-entry results and guided-list cursors whose IDs
+match it. The guided cursor is stored with the add-on-owned guided-list result;
+it is not stored in the tester's SavedVariables.
+
+After each final entry outcome, whether passed or failed, the tester checks
+whether every exposed unit suite and guided-test list has a complete result
+for the review ID. Once all do, it calls
+`addon.reviewtests.writeReviewProgress(reviewId, apiVersion, passed, total)`.
+The addon writes the terminal line with `COMPLETE` last, after all result
+records are saved. `passed` counts passing suite/list entries, while `total`
+counts all exposed suite/list entries. UI triggers do not count.
+Illustrative layouts:
 
 ```lua
-SVROOT.releaseSuite.testReports = "1735689600 | 1.2.3 | 1/2 tests passed"
+-- At review start.
+SVROOT.releaseSuite.testReports = "1735689600 | 1.2.3 | IN PROGRESS"
+SVROOT.releaseSuite.testReportsReviewId = "review-123"
+SVROOT.releaseSuite.testReportsApiVersion = 101051
+
+-- Once all exposed test entries have results for this review.
+SVROOT.releaseSuite.testReports = "1735689700 | 1.2.3 | 1/2 tests passed | COMPLETE"
 SVROOT.releaseSuite.testReportsReviewId = "review-123"
 SVROOT.releaseSuite.testReportsApiVersion = 101051
 ```
 
 | Field | Purpose |
 |---|---|
-| `testReports` | Text line in the existing `timestamp \| version \| x/y tests passed` format. |
-| `testReportsReviewId` | Review round associated with the progress line. |
-| `testReportsApiVersion` | Positive integer ESO runtime API version captured by the runner for the same review round. |
+| `testReports` | `timestamp \| version \| IN PROGRESS` while running, then `timestamp \| version \| x/y tests passed \| COMPLETE` when all entries have outcomes. |
+| `testReportsReviewId` | Non-empty, unique review round ID associated with the current line; written at start and retained at completion. |
+| `testReportsApiVersion` | Positive integer ESO runtime API version captured by the runner for that review round; written at start and retained at completion. |
 
 The release-result reader exposes `testReportsApiVersion` as runtime API
 metadata. Its absence remains valid for addons and saved results that predate
 this opt-in contract; a present malformed value is invalid. The API version
-must not be added to or otherwise change the progress-line format.
+must not be added to or otherwise change the progress-line format. Legacy
+completed lines without the `COMPLETE` suffix remain readable. A release
+reader must reject `IN PROGRESS` and must still require every test to pass for
+release acceptance; `COMPLETE` means all entries finished, not that they all
+passed.
 
 In the progress line, `x` is the number of passed unit suites and guided-test
 lists; `y` is the number exposed. Neither counts individual guided tests or
@@ -227,7 +293,8 @@ UI-only triggers.
 
 ## Review checklist
 
-1. [ ] Are the data structures set up correctly as above?
+1. [ ] Does the manifest declare `## SavedVariables: <AddOnName>_Diagnostics`,
+      with `releaseSuite.testEntries` at the defined opt-in path?
 2. [ ] Are the required addon methods exposed under `addon.reviewtests` with
       the specified arguments, and are guided-test and UI-trigger methods
       present when their entries are exposed?
@@ -247,9 +314,12 @@ UI-only triggers.
       observations from automated results?
 9. [ ] Does each suite or guided-list run replace its previous summary with
       the supplied review ID, counts and one detail line per failure? Are
-      results retained across addon loads? An addon may keep separate history.
-10. [ ] Does the addon write the requested progress line with the supplied
-      review ID, running version and `GetTimeStamp()` timestamp, and store the
-      runner-observed runtime API version with that same review result? Does
-      the remote update progress only for passing entries, excluding UI
-      triggers?
+      results retained across addon loads? For guided lists, is the next-step
+      cursor updated with each accepted outcome and ignored when its review ID
+      differs? An addon may keep separate history.
+10. [ ] Does the addon write `IN PROGRESS` with the supplied review ID and
+      runtime API version at round start? Does the tester wait until every
+      unit/guided entry has an outcome, including failures, before calling the
+      final writer, which writes the `COMPLETE` line after all result records?
+      Does the release reader reject in-progress reports and failed completed
+      reports?

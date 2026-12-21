@@ -1,11 +1,13 @@
 # Testing All Apps: feature specification
 
-Status: DRAFT - previous revision independently reviewed; Q6 and focused review of new requirements pending; not approved
+Status: SUPERSEDED - split into the current Testing Arbitrary Apps feature and separate addon integrations; retained as historical design record
 TODO item: [TPS002](../../../../Tasks/TODO.md)
 Owner: @Tim-P
 Updated: 2026-12-20
 Implementation plan: [provisional plan](<002 TestingAllApps - Implementation Plan.md>)
 Review contract: [contract for review testing](../../../../Processes/ReviewTestingContract.md)
+
+Replacement: [Testing Arbitrary Apps specification](../../Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md)
 
 ## Overview / proposed changelog text
 

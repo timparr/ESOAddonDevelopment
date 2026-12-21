@@ -1,6 +1,6 @@
 # Testing All Apps: implementation plan
 
-Status: PROVISIONAL - discussion and review pending; contract decisions settled; coding not authorized
+Status: SUPERSEDED - historical implementation plan; the current selector and addon integrations have separate plans
 TODO item: [TPS002](../../../../Tasks/TODO.md)
 Spec: [draft specification](<001 TestingAllApps - Specification.md>)
 Contract: [authoritative opt-in review-testing contract](../../../../Processes/ReviewTestingContract.md)
@@ -8,6 +8,7 @@ Focused tester/LibTimsUtilities plan: [contract compliance implementation plan](
 Spec review: initial and focused reviews recorded in the spec; Q6 resolution and focused review of later requirements pending
 Owner: @Tim-P
 Updated: 2026-12-21
+Replacement: [Testing Arbitrary Apps implementation plan](../../Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md)
 
 ## Agreed implementation sequence
 

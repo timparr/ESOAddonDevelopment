@@ -34,14 +34,14 @@ the agreed library contracts. The file inventory, tasks, asset handling and
 tests below predate this expanded scope and need reconciliation after LIB002's
 APIs and picker behavior are settled.
 
-## Shared review-testing functions
+## Review-testing integration boundary
 
-Include IC's use of the shared review-testing functions in LibTimsUtilities
-during this migration. The [testing contract](../../../../Processes/ReviewTestingContract.md)
-defines the interface under discussion; IC retains its own test definitions
-and results. Reconcile the library API, published minimum, saved-data boundary,
-affected files and verification with the final contract before plan approval.
-This later migration does not block current IC testing or its current release.
+IC's opt-in to the review-testing contract is tracked separately under
+[IC041](../ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md)
+and its [implementation plan](../ReviewTestingIntegration/002 ReviewTestingIntegration - Implementation Plan.md).
+Do not include tester integration in IC039 or block IC039 on IC041. If IC041
+chooses to use shared helpers from LibTimsUtilities, it can depend on IC039's
+published and verified API.
 
 ## Open questions
 

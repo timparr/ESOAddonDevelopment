@@ -3,8 +3,8 @@
 Status: IMPLEMENTATION COMPLETE - in-game acceptance passed; release evidence recorded
 TODO item: [TPS002](../../../../Tasks/TODO.md)
 Requirements: [authoritative opt-in review-testing contract](../../../../Processes/ReviewTestingContract.md)
-Parent feature: [Testing All Apps specification](<../../Current Plans/TestingAllApps/001 TestingAllApps - Specification.md>)
-Parent plan: [Testing All Apps implementation plan](<../../Current Plans/TestingAllApps/002 TestingAllApps - Implementation Plan.md>)
+Parent feature: [historical Testing All Apps specification](<001 TestingAllApps - Specification.md>)
+Current selector feature: [Testing Arbitrary Apps specification](../../Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md)
 Release evidence: [Post-implementation wash-up](<005 LibTesterContract - Post-Implementation Wash-Up.md>)
 Owner: @Tim-P
 Updated: 2026-12-21
