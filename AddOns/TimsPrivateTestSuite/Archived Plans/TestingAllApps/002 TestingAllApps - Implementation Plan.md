@@ -8,7 +8,7 @@ Focused tester/LibTimsUtilities plan: [contract compliance implementation plan](
 Spec review: initial and focused reviews recorded in the spec; Q6 resolution and focused review of later requirements pending
 Owner: @Tim-P
 Updated: 2026-12-21
-Replacement: [Testing Arbitrary Apps implementation plan](../../Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md)
+Replacement: [Testing Arbitrary Apps implementation plan](<../TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>)
 
 ## Agreed implementation sequence
 

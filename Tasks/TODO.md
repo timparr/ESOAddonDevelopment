@@ -19,6 +19,9 @@ is an unapproved proposal for discussion, not approved implementation scope.
 
 **TPS001** is complete; see the [private tester records](../AddOns/TimsPrivateTestSuite/README.md).
 
+**TPS002** is complete; see the archived [specification](<../AddOns/TimsPrivateTestSuite/Archived Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
+and [wash-up](<../AddOns/TimsPrivateTestSuite/Archived Plans/TestingArbitraryApps/003 TestingArbitraryApps - Post-Implementation Wash-Up.md>).
+
 **LIB002** is complete and published; see the archived
 [specification](<../AddOns/LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>),
 [implementation plan](<../AddOns/LibTimsUtilities/Archived Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
@@ -27,13 +30,6 @@ IC's copy remains in use until the separately approved IC039 migration.
 
 ## Section A: 🛠️ In Progress & Immediate Tasks
 
-- **TPS002. Testing Arbitrary Apps:** Add a test-target selector for loaded
-  addons, showing `not enabled for testing` for addons that do not opt in.
-  Keep the selector separate from ReloadUI setup choices. LibTimsUtilities is
-  already integrated; use Flo as the additional provider for selector
-  validation. IC and AutoNomNom integrations are tracked separately. Provider
-  discovery and active-run behavior remain open; see the [draft spec](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
-  and [provisional plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>).
 - **QT001. QuestingTools:** Maintain a list of quests to drop immediately,
   using the same `AbandonQuest` method as AutoAbandonContracts. Provide a UI
   listing the current character's active quests so the user can choose quests

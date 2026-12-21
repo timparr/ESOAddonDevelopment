@@ -1,6 +1,6 @@
 # Testing Arbitrary Apps: implementation plan
 
-Status: IMPLEMENTATION IN PROGRESS - spec agreed and plan review complete
+Status: COMPLETE - historical implementation and review record
 TODO item: [TPS002](../../../../Tasks/TODO.md)
 Spec: [feature specification](<001 TestingArbitraryApps - Specification.md>)
 Spec review: Complete; agreed before implementation and unchanged since `be029e2`
@@ -10,9 +10,9 @@ Updated: 2026-12-21
 ## Scope Creep Check
 
 Paths prefixed with `MAS\`, `TimsPrivateTestSuite\` or `LibTimsUtilities\`
-are relative to those repositories. `Installed\` paths are relative to ESO's
-single `live\AddOns` checkout and are runtime verification targets, never edit
-targets. Harness and release-tool paths prefixed with `MAS\` are relative to
+are relative to those repositories. In this historical plan, `Installed\`
+paths refer to ESO's single `live\AddOns` checkout. Harness and release-tool
+paths prefixed with `MAS\` are relative to
 the MAS repository root.
 
 ### Changed scope
@@ -364,6 +364,9 @@ N/A.
 
 ## Verification and acceptance mapping
 
+This table records the pre-UAT verification snapshot. Later changes, actual
+in-game reports, acceptance and limitations are recorded in the wash-up.
+
 | Spec criterion | Implementation task | Test / command | Required evidence | Actual result |
 |---|---|---|---|---|
 | AC1-AC4 | Tasks 1-2 | `python .\AddOns\TimsPrivateTestSuite\Tests\Run-HarnessTests.py` | Loaded, unsupported, LibTimsUtilities opted-in and switched-target states; correct per-list cursor and resume call sequence | Offline harness: PASS (19/19); in-game acceptance: PENDING |
@@ -435,8 +438,8 @@ recorded as complete below.
 
 ## Implementation record and deviations
 
-Implementation is complete on the existing feature branches; independent code
-review is complete, and in-game acceptance remains pending.
+Implementation and independent code review were completed on the feature
+branches. Subsequent in-game results and acceptance are recorded below.
 
 - LibTimsUtilities now writes explicit `IN PROGRESS` and `COMPLETE` report
   states and stores guided-list cursors with accepted outcomes. Initialization
@@ -483,17 +486,17 @@ review is complete, and in-game acceptance remains pending.
 - Required re-runs: tester harness 19/19 and LibTimsUtilities tests 31/31
   passed after the final tester edits; release-reader tests passed 21
   assertions after the parser correction.
-- Unavailable checks and remaining limitations: In-game acceptance remains
-  pending Tim's observed results.
+- At this review point, in-game results were still pending; subsequent reports
+  and the exceptional startup-state limitation are recorded in the wash-up.
 - The initial in-game startup error and its correction are recorded in
   [wash-up W2](<003 TestingArbitraryApps - Post-Implementation Wash-Up.md>).
 
 ## Acceptance and handoff
 
-- In-game test scope: Agreed; retry the selected-provider, review and resume
-  checks after reloading the corrected runtime.
-- Actual Tim-reported results: PENDING
-- Explicit feature acceptance: PENDING
-- Current spec, user docs, TODO status, and archive links updated: PENDING
-- Commit/merge authorization and outcome: PENDING
+- In-game results: Tim reported the dropdown worked, interrupted-test resume
+  and Start/Restart labels worked, and later "everything works". Exceptional
+  startup states were not separately reported.
+- Explicit feature acceptance: Tim accepted on 2026-12-21: "yes - its done".
+- Closeout: The spec, TODO and archive links were updated.
+- Commit/merge: Tim requested committing the changes and merging into main.
 - Release: separate process; not authorized by feature acceptance.

@@ -88,21 +88,46 @@ function GetLibraryTests()
         EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
         assert(lib.Diagnostics.unrelated == 42 and lib.Diagnostics.releaseSuite.other)
         assert(#chat == 1 and chat[1]:find("malformed", 1, true))
-        assert(lib.Diagnostics.releaseSuite.testReports == nil)
+        assert(lib.Diagnostics.releaseSuite.testReports == 42)
         LibTimsUtilities_Diagnostics = { unrelated = 43, releaseSuite = "invalid" }
-        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
-        assert(lib.Diagnostics.unrelated == 43 and type(lib.Diagnostics.releaseSuite) == "table")
-        assert(chat[#chat]:find("malformed", 1, true))
+        local ok = pcall(EVENT_MANAGER.callback, EVENT_ADD_ON_LOADED, lib.Name)
+        assert(not ok and LibTimsUtilities_Diagnostics.releaseSuite == "invalid")
         LibTimsUtilities_Diagnostics = "invalid"
-        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
-        assert(type(lib.Diagnostics) == "table" and type(lib.Diagnostics.releaseSuite) == "table")
-        assert(chat[#chat]:find("malformed", 1, true))
+        ok = pcall(EVENT_MANAGER.callback, EVENT_ADD_ON_LOADED, lib.Name)
+        assert(not ok and LibTimsUtilities_Diagnostics == "invalid")
         LibTimsUtilities_Diagnostics = { releaseSuite = { testReports = "123 | ... | 0/0 tests passed" } }
         EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
-        assert(lib.Diagnostics.releaseSuite.testReports == nil)
+        assert(lib.Diagnostics.releaseSuite.testReports == "123 | ... | 0/0 tests passed")
         LibTimsUtilities_Diagnostics = { releaseSuite = { testReports = "123 | 0.1.0 | 1/2 tests passed" } }
         EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
         assert(lib.Diagnostics.releaseSuite.testReports == "123 | 0.1.0 | 1/2 tests passed")
+        LibTimsUtilities_Diagnostics = {
+            releaseSuite = {
+                testReports = "123 | 0.1.0 | IN PROGRESS",
+                testReportsReviewId = "review-start",
+                testReportsApiVersion = 101051,
+            },
+        }
+        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
+        assert(lib.Diagnostics.releaseSuite.testReports == "123 | 0.1.0 | IN PROGRESS")
+        LibTimsUtilities_Diagnostics = {
+            releaseSuite = {
+                testReports = "123 | 0.1.0 | 1/2 tests passed | COMPLETE",
+                testReportsReviewId = "review-complete",
+                testReportsApiVersion = 101051,
+            },
+        }
+        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
+        assert(lib.Diagnostics.releaseSuite.testReports:match("| COMPLETE$"))
+        LibTimsUtilities_Diagnostics = {
+            releaseSuite = {
+                testReports = "123 | 0.1.0 | IN PROGRESS",
+                testReportsApiVersion = 101051,
+            },
+        }
+        EVENT_MANAGER.callback(EVENT_ADD_ON_LOADED, lib.Name)
+        assert(lib.Diagnostics.releaseSuite.testReports == "123 | 0.1.0 | IN PROGRESS")
+        assert(chat[#chat]:find("metadata is malformed", 1, true))
         LibTimsUtilities_Diagnostics = {
             releaseSuite = { testReportsApiVersion = "malformed" },
         }
@@ -367,15 +392,58 @@ function GetLibraryTests()
         assert(type(entries.uiTriggers) == "table" and entries.uiTriggers[1].id == "picker")
         local previous = suite.testReports
         local previousReviewId, previousApiVersion = suite.testReportsReviewId, suite.testReportsApiVersion
+        assert(not pcall(lib.reviewtests.beginReviewProgress, "", 101051))
+        assert(not pcall(lib.reviewtests.beginReviewProgress, "review", 0))
         assert(not pcall(lib.reviewtests.writeReviewProgress, "", 101051, 1, 2))
         assert(not pcall(lib.reviewtests.writeReviewProgress, "review", 0, 1, 2))
         assert(not pcall(lib.reviewtests.writeReviewProgress, "review", 101051, 3, 2))
+        lib.reviewtests.beginReviewProgress("review-progress", 101051)
+        assert(suite.testReports == "123456 | " .. lib.Version .. " | IN PROGRESS")
+        assert(suite.testReportsReviewId == "review-progress")
+        assert(suite.testReportsApiVersion == 101051)
         lib.reviewtests.writeReviewProgress("review-progress", 101051, 1, 2)
-        assert(suite.testReports == "123456 | " .. lib.Version .. " | 1/2 tests passed")
+        assert(suite.testReports == "123456 | " .. lib.Version .. " | 1/2 tests passed | COMPLETE")
         assert(suite.testReportsReviewId == "review-progress")
         assert(suite.testReportsApiVersion == 101051)
         suite.testReports, suite.testReportsReviewId, suite.testReportsApiVersion =
             previous, previousReviewId, previousApiVersion
+    end)
+
+    Add("guided cursors advance with outcomes and malformed data is preserved", function()
+        local suite = lib.Diagnostics.releaseSuite
+        local previous = suite.guidedTestLists
+        local oldPickerOpen = lib.IconPicker.Open
+        local initial = {
+            reviewId = "cursor-review", passed = 1, total = 2,
+            failures = {}, nextStepNumber = 2,
+        }
+        suite.guidedTestLists = { messaging = initial }
+        lib.IconPicker.Open = function() end
+        lib.reviewtests.SetRemote({ advanceTestEntry = function() end })
+        lib.reviewtests.TriggerTestStep("cursor-review", "messaging.2")
+        assert(lib.reviewtests.onFail("cursor-review", "messaging.2", "failure"))
+        local failed = suite.guidedTestLists.messaging
+        assert(failed ~= initial and failed.nextStepNumber == 3)
+        assert(failed.passed == 1 and failed.failures[1] == "failure")
+        assert(not pcall(lib.reviewtests.TriggerTestStep, "cursor-review", "messaging.2"))
+        assert(suite.guidedTestLists.messaging == failed)
+
+        local malformed = {
+            reviewId = "cursor-review", passed = 0, total = 2,
+            failures = {}, nextStepNumber = 4,
+        }
+        suite.guidedTestLists.messaging = malformed
+        assert(not pcall(lib.reviewtests.TriggerTestStep, "cursor-review", "messaging.1"))
+        assert(suite.guidedTestLists.messaging == malformed)
+
+        suite.guidedTestLists = "malformed"
+        lib.InitializeReviewTestData()
+        assert(not pcall(lib.reviewtests.TriggerTestStep, "cursor-review", "messaging.1"))
+        assert(suite.guidedTestLists == "malformed")
+        suite.guidedTestLists = previous
+        lib.InitializeReviewTestData()
+        lib.reviewtests.SetRemote({ advanceTestEntry = function() end })
+        lib.IconPicker.Open = oldPickerOpen
     end)
 
     Add("guided provider stores passing results and ignores a replaced remote", function()
@@ -407,22 +475,28 @@ function GetLibraryTests()
             assert(#result.failures == 0, table.concat(result.failures, "; "))
             local accepted, reason = lib.reviewtests.onPass("review-guided", "messaging.1")
             assert(accepted, reason)
-            assert(result.passed == 1 and advances[1] == "messaging.1")
+            result = lib.Diagnostics.releaseSuite.guidedTestLists.messaging
+            assert(result.passed == 1 and result.nextStepNumber == 2 and advances[1] == "messaging.1")
 
             lib.reviewtests.TriggerTestStep("review-guided", "messaging.2")
             assert(pickerCalls == 1 and result.total == 2 and result.passed == 1)
             accepted, reason = lib.reviewtests.onPass("review-guided", "messaging.2")
             assert(accepted, reason)
-            assert(result.passed == 2 and advances[2] == "messaging.2")
+            result = lib.Diagnostics.releaseSuite.guidedTestLists.messaging
+            assert(result.passed == 2 and result.nextStepNumber == 3 and advances[2] == "messaging.2")
 
+            lib.reviewtests.TriggerTestStep("review-picker-error", "messaging.1")
+            RunScheduled()
+            accepted, reason = lib.reviewtests.onPass("review-picker-error", "messaging.1")
+            assert(accepted, reason)
             lib.IconPicker.Open = function() error("synthetic picker failure") end
             assert(lib.reviewtests.TriggerTestStep("review-picker-error", "messaging.2"))
             local failedResult = lib.Diagnostics.releaseSuite.guidedTestLists.messaging
-            assert(failedResult.reviewId == "review-picker-error" and failedResult.passed == 0
+            assert(failedResult.reviewId == "review-picker-error" and failedResult.passed == 1
                 and failedResult.total == 2
                 and failedResult.failures[1]:find("UI trigger failed: ", 1, true)
                 and failedResult.failures[1]:find("synthetic picker failure", 1, true))
-            assert(advances[3] == "messaging.2")
+            assert(advances[4] == "messaging.2")
 
             lib.reviewtests.TriggerTestStep("review-stale", "messaging.1")
             local oldRemote = lib.reviewtests.remote

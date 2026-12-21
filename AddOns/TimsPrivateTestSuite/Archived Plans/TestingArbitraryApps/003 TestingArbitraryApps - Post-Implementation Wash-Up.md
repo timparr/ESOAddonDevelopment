@@ -1,24 +1,17 @@
 # Testing Arbitrary Apps: post-implementation wash-up
 
-Status: IN PROGRESS - in-game testing underway
+Status: ACCEPTED - historical implementation and test record
 Spec: [feature specification](<001 TestingArbitraryApps - Specification.md>)
 Plan: [implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 
 ## Remaining Work
 
-1. **W3:** Make setup ticks reflect loaded addons after a reload and visibly
-   mark changes pending application. Tick dependencies as addons are selected,
-   add LibTimsUtilities as Flo's optional dependency, and stop automatically
-   including Lib solely because the tester is present.
-2. **W4:** Make clicking a setup addon's label toggle its checkbox.
+None.
 
 ## Process and acceptance
 
-| ID | Pending step |
-|---|---|
-| P1 | Complete the in-game test round and record Tim's observations. |
-| P3 | Obtain feature acceptance and complete closeout. |
-| P4 | Plan, review and implement W3, then verify it in game. |
+None. Exceptional startup states were not separately reported during in-game
+checks; Tim accepted the feature with that limitation.
 
 ## Issue List
 
@@ -188,8 +181,8 @@ if Lib is required, untick the dependent addon instead.
 
 Tim requested testing with Flo optionally depending on Lib and IC requiring
 Lib. Flo's Lib declaration is included; the isolated harness models IC's
-required Lib dependency. Tim will make the temporary IC manifest change
-himself for in-game testing and remove it afterward.
+required Lib dependency. Tim temporarily added IC's required dependency for
+in-game testing; it was removed afterward.
 
 **Brief record of the fix:** Implemented in the separate checkout. The focused
 Lua 5.1 harness passed 27/27, including the synthetic required-dependency
@@ -198,10 +191,11 @@ Independent reviewer `w3-plan-review` accepted the corrections, with one
 remaining ESO API assumption: optional dependencies must not appear in
 `GetAddOnDependencyInfo`. An archived external investigation observed that
 missing optional dependencies were not returned; it did not independently
-demonstrate the installed-optional case. The first in-game check must select
-Flo and IC, then untick Lib: Flo stays selected, IC is unticked, and applying
-the setup leaves Flo enabled and Lib disabled. The reviewed runtime is now
-installed and its harness passed 27/27; in-game verification remains pending.
+demonstrate the installed-optional case. The requested in-game check was to
+select Flo and IC, then untick Lib, with Flo intended to stay selected and IC
+to be unticked. The reviewed runtime was installed and its harness passed 27/27.
+After the requested checks, Tim reported "everything works"; he did not
+provide separate observations for individual or exceptional-state cases.
 
 Installed runtime identities from `Get-RuntimeIdentity`:
 - TimsPrivateTestSuite: `49B56EC42FFAAD7260833FC1F2880414051253A12F3DDCE91B04D82FFBBC9104`
@@ -210,9 +204,9 @@ Installed runtime identities from `Get-RuntimeIdentity`:
 - InventoryCompanion: `56F0DE90C07FBFFCBDE4CC81BE33049CA72C7B7044C7C5165115CE41A099D9D0`
 
 Tester and library SavedVariables were backed up and hash-verified; the
-library backup contains Tim's intentional fake-failure record. IC's temporary
-required Lib declaration remains Tim's change and must be removed after the
-in-game checks.
+library backup contains Tim's intentional fake-failure record. IC's listed
+identity includes the temporary required Lib declaration used for the test;
+that declaration was removed afterward.
 
 ### W4: Setup labels do not toggle checkboxes
 
@@ -226,7 +220,8 @@ and click sound. Cover inside and outside clicks and disabled checkboxes.
 **Brief record of the fix:** Implemented in the checkbox row template. The
 focused harness passed 27/27, including inside/outside clicks and disabled
 checkboxes. Independent reviewer `w3-plan-review` found no blocking issue.
-The reviewed runtime is installed; in-game verification remains pending.
+The reviewed runtime was installed; after the requested checks, Tim reported
+"everything works".
 
 ## Process record
 
@@ -239,3 +234,6 @@ The reviewed runtime is installed; in-game verification remains pending.
 - 2026-12-21: **P2 complete:** Tim reported that the W1 dropdown works fine.
   He also observed that LibTimsUtilities remained loaded after its setup box
   was unchecked and the UI reloaded.
+- After the requested W3/W4 in-game checks, Tim reported "everything works"
+  and requested that the changes be committed and merged into main.
+- 2026-12-21: Tim accepted the feature for archive: "yes - its done".

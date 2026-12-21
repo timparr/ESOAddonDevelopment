@@ -7,7 +7,7 @@ Updated: 2026-12-20
 Implementation plan: [provisional plan](<002 TestingAllApps - Implementation Plan.md>)
 Review contract: [contract for review testing](../../../../Processes/ReviewTestingContract.md)
 
-Replacement: [Testing Arbitrary Apps specification](../../Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md)
+Replacement: [Testing Arbitrary Apps specification](<../TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
 
 ## Overview / proposed changelog text
 

@@ -2,7 +2,7 @@
 
 Status: COMPLETE - W1/W2 implemented, tested, and released in LibTimsUtilities 1.1.0
 Spec: [historical Testing All Apps specification](<001 TestingAllApps - Specification.md>)
-Current selector feature: [Testing Arbitrary Apps specification](../../Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md)
+Selector feature: [Testing Arbitrary Apps specification](<../TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
 Plan: [LibTimsUtilities and Tester Contract Compliance plan](<004 LibTesterContract - Implementation Plan.md>)
 
 ## Remaining Work

@@ -2,7 +2,7 @@
 
 Status: DRAFT - not approved
 TODO item: [NOM007](../../../../Tasks/TODO.md)
-Parent feature: [Testing Arbitrary Apps](../../../TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md)
+Parent feature: [Testing Arbitrary Apps](<../../../TimsPrivateTestSuite/Archived Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
 Contract: [authoritative review-testing contract](../../../../Processes/ReviewTestingContract.md)
 Owner: @Tim-P
 Updated: 2026-12-21

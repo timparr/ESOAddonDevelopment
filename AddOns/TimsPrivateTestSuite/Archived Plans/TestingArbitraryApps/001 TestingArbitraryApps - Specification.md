@@ -1,6 +1,6 @@
 # Testing Arbitrary Apps: feature specification
 
-Status: APPROVED FOR IMPLEMENTATION - behavior agreed and spec review complete; implementation not yet complete
+Status: ACCEPTED - delivered feature; retained as the authoritative feature record
 TODO item: [TPS002](../../../../Tasks/TODO.md)
 Owner: @Tim-P
 Updated: 2026-12-21
@@ -9,15 +9,18 @@ Review contract: [opt-in review-testing contract](../../../../Processes/ReviewTe
 
 ## Overview / proposed changelog text
 
-Implementation in progress:
+Delivered:
 
-- **Choose an add-on to test.** Select any add-on loaded in the current ESO
-  session. Add-ons that opt into the review-testing contract show their tests;
-  other add-ons display `not enabled for testing`.
+- **Choose an add-on to test.** Select an owned add-on loaded in the current
+  ESO session. Add-ons that opt into the review-testing contract show their
+  tests; other owned add-ons display `not enabled for testing`.
+- **Manage setup choices.** Setup ticks start from ESO's startup-enabled
+  states, identify pending changes and propagate dependencies. Clicking an
+  addon label toggles its checkbox.
 
 ## Scope and non-goals
 
-- In scope: show every add-on loaded in the current ESO session in a separate
+- In scope: show owned add-ons loaded in the current ESO session in a separate
   test-target selector; show `not enabled for testing` for a selected add-on
   that has not opted into the contract; show only the selected opted-in
   add-on's declared unit suite, guided tests and UI triggers.
@@ -78,8 +81,8 @@ entries are populated from the selected provider's declarations.
 | [ ] LibTimsUtilities   | [ ] Addon Selector     | [Unit Tests] Nothing new  |
 | [ ] TimCollectibles    | ...                    | [Guided Test 1] Nothing new|
 | ...                    |                        | [Guided Test 2] Nothing new|
-| LibTimsUtilities is    |                        |                           |
-| included by the tester |                        |                           |
+| Gold = pending change  |                        |                           |
+|                        |                        |                           |
 |                        |                        |                           |
 |                        |                        | Utilities                 |
 |                        |                        | [UI Trigger 1]            |
@@ -94,12 +97,26 @@ entries are populated from the selected provider's declarations.
 ### Behaviour Changes
 
 The test-target dropdown is independent of the add-on setup checkboxes. It
-lists add-ons loaded in the current ESO session plus the remembered selection
-if that add-on is currently unloaded. Remember the target across reloads
+lists owned add-ons loaded in the current ESO session plus an eligible
+remembered selection if that add-on is currently unloaded. Opted-in addons
+appear first, followed by other owned addons, with a divider when both groups
+are present. Preserve an ineligible saved selection until another is chosen,
+but clear its displayed selection and results and prompt for a selection.
+Remember the target across reloads
 rather than silently switching away from an unloaded selection. Before a
 target has been remembered, default to LibTimsUtilities. Selecting a target
 refreshes the Tests area without changing the next-reload setup or running a
 test.
+
+Setup choices begin from ESO's startup-enabled states. Gold labels identify
+changes pending application, and labels toggle their checkboxes. Selecting an
+addon ticks its listed dependencies; unticking a required dependency also
+unticks its required dependents, while optional dependents remain selected.
+Unticking a parent leaves its dependencies selected. LibTimsUtilities is not
+automatically included solely because the tester is present; Flo declares it
+as an optional dependency. ReloadUI applies the setup and disables other
+addons, including unlisted ones. Exceptional startup-state behavior was not
+separately reported in Tim's in-game results.
 
 If the selected add-on is unloaded, show `[add-on name] not loaded`, with no
 test actions or results. If it is loaded but has not opted into testing, show
@@ -203,8 +220,8 @@ return, the tester restores the next step from that list's saved
 - Preserve the existing LibTimsUtilities test behavior, controls, guided UI
   and result ownership. The review report's aggregate count intentionally
   changes to count suite/list entries rather than individual checks.
-- Preserve add-on setup profiles, dependency selection, reload behavior and
-  the separation between tester settings and add-on-owned test results.
+- Keep the separation between setup choices, tester settings and add-on-owned
+  test results while applying the setup changes recorded above.
 - Unsupported add-ons are inspected only for loaded identity and opt-in
   status; selecting one must not invoke its code.
 - Adding a remembered target to tester settings must preserve unrelated
@@ -215,10 +232,10 @@ return, the tester restores the next step from that list's saved
 
 | ID | Required observable result | Verification and environment |
 |---|---|---|
-| AC1 | Every add-on loaded in the current ESO session is selectable, independently of the tester's setup-profile lists; a remembered but unloaded target remains selected across reloads. | Offline discovery and persistence tests; approved in-game observation. |
+| AC1 | Owned add-ons loaded in the current ESO session are selectable, with an eligible remembered but unloaded target retained across reloads. An ineligible saved target is preserved but not displayed as selected. | Offline discovery and persistence tests; Tim reported the dropdown works in game. |
 | AC2 | A loaded non-participating add-on shows `not enabled for testing`, with no test actions or stale results. | Offline UI-state tests and in-game observation with an unsupported loaded add-on. |
 | AC3 | An unloaded remembered target shows `[add-on name] not loaded`, with no test actions or stale results. | Offline reload/selection tests and approved in-game observation. |
-| AC4 | Selecting the opted-in LibTimsUtilities add-on shows only its unit suite, one button and status per declared guided-test list, and its UI triggers; hidden or undeclared entries are not shown. Other loaded, non-opted-in add-ons show `not enabled for testing`. A guided-list button resumes only that list at its saved next step for the active report ID. | Offline provider/discovery tests with LibTimsUtilities and an unsupported add-on; approved in-game observation. |
+| AC4 | Selecting the opted-in LibTimsUtilities add-on shows only its unit suite, one button and status per declared guided-test list, and its UI triggers; hidden or undeclared entries are not shown. Other loaded, owned non-opted-in add-ons show `not enabled for testing`. A guided-list button resumes only that list at its saved next step for the active report ID. | Offline provider/discovery tests with LibTimsUtilities and an unsupported add-on; approved in-game observation. |
 | AC5 | Switching targets when no run is active refreshes the controls and results so they belong only to the selected add-on. | Offline state-transition tests and approved in-game observation. |
 | AC6 | Existing LibTimsUtilities test behavior and result ownership remain intact. The review-specific aggregate count represents suite/list entries, not individual checks; the release reader accepts legacy completed lines and explicit `COMPLETE` lines without treating failed or in-progress reports as passing. | Focused regressions and approved in-game checks. |
 | AC7 | The test-target selector does not alter setup checkboxes or start tests automatically. | Offline interaction tests and approved in-game observation. |
@@ -233,7 +250,7 @@ return, the tester restores the next step from that list's saved
 |---|---|---|---|
 | D1 | Implement all add-on integrations together or keep each integration independently specified and approved. | Keep integrations separate; this feature uses LibTimsUtilities as its only opted-in provider and shows other non-opted-in add-ons as not enabled. Defer shared Lib support for subscribers and Flobot integration to a separate follow-up. | Tim set the boundary on 2026-12-21: no Flo testing in this feature; the next piece is shared Lib support for subscribed add-ons and adding Lib to Flo. |
 | D2 | Use setup checkboxes for test navigation, or provide a separate test-target dropdown. | Keep test selection separate from reload setup. | Tim's earlier decision D4 in the archived draft; retained here. |
-| D3 | List only participating add-ons, or list all currently loaded add-ons and represent nonparticipants. | List all currently loaded add-ons; show `not enabled for testing` for a loaded nonparticipant. | Tim specified all loaded apps and that exact status on 2026-12-21. |
+| D3 | List only participating add-ons, or list loaded add-ons and represent nonparticipants. | Initially list all loaded add-ons; show `not enabled for testing` for a loaded nonparticipant. | Tim specified all loaded apps on 2026-12-21. Later W1 narrowed the dropdown to owned addons and grouped opted-in entries first; see the wash-up. |
 | D4 | Drop an unloaded remembered target, or retain it and explain its state. | Remember the selection across reloads, retain the selected target if unloaded, and show `[add-on name] not loaded`. | Tim's earlier decision D4 in the archived draft; retained here. |
 | D5 | Default to an arbitrary loaded add-on or a stable first-launch target; show all controls or only exposed actions. | Default to LibTimsUtilities on first launch and show buttons only for exposed items. | Tim's earlier decision D8 in the archived draft; the Lib integration now verifies the baseline. |
 | D6 | Put test definitions/results in the tester or the tested add-on. | Keep definitions and results with each tested add-on; the tester saves only its own settings and operational state. | Tim's earlier decision D5 in the archived draft; retained here. |
@@ -254,6 +271,9 @@ return, the tester restores the next step from that list's saved
 | D21 | How should a legacy completed line with `testReportsReviewId == nil` affect tester actions? | Treat it as completed and read-only; do not restore per-entry results or a guided cursor; keep test actions disabled and offer the enabled Start New Review action. | Tim decided on 2026-12-21 that this legacy state is completed but cannot be resumed. |
 
 ## Feasibility notes
+
+Historical notes from before implementation; the wash-up records subsequent
+changes to dropdown filtering and setup behavior.
 
 - The released LibTimsUtilities/TimsPrivateTestSuite integration demonstrates
   the contract for one provider. The tester currently resolves the library by
@@ -277,18 +297,22 @@ return, the tester restores the next step from that list's saved
 ## Independent spec review
 
 Reviewer: Independent reviewer; review completed before implementation.
-Reviewed document revision/source identity: The approved spec revision; the current checkout has no spec changes after `be029e2`.
+Reviewed document revision/source identity: The approved pre-implementation spec at `be029e2`. Later accepted changes are recorded in the wash-up.
 
 | Finding | Evidence | Tim's decision (if needed) | Resolution / re-review |
 |---|---|---|---|
-| Pre-implementation spec review | The independent spec review was completed and the agreed behavior was approved before implementation. | Tim agreed to the spec and directed the work to proceed to implementation. | Complete; no spec changes have been made since the documentation baseline. |
+| Pre-implementation spec review | The independent spec review was completed and the agreed behavior was approved before implementation. | Tim agreed to the spec and directed the work to proceed to implementation. | Complete at the documentation baseline; later changes are recorded in the wash-up. |
 
 ## Approvals and acceptance
 
 - Product discussion agreement: Complete; agreed before implementation.
 - Explicit spec approval: Complete; Tim directed review followed by implementation.
-- Feature acceptance: PENDING
-- Actual acceptance evidence and disclosed limitations: PENDING
+- Feature acceptance: Tim accepted the feature on 2026-12-21, saying "yes - its done".
+- Actual evidence: Tim reported the dropdown works, an interrupted test resumed,
+  Start/Restart labels were clear, and after the requested W3/W4 checks,
+  "everything works". Exceptional startup states were not separately reported.
+  See the [wash-up](<003 TestingArbitraryApps - Post-Implementation Wash-Up.md>)
+  for offline results and runtime identities.
 
 Spec approval does not authorize coding. Follow the
 [feature development process](../../../../Processes/FeatureDevelopment.md).

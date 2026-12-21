@@ -3,7 +3,7 @@
 Status: SUPERSEDED - this combined feature was split; the LibTimsUtilities contract integration is recorded in 004/005
 Spec: [feature specification](<001 TestingAllApps - Specification.md>)
 Plan: [implementation plan](<002 TestingAllApps - Implementation Plan.md>)
-Replacement: [Testing Arbitrary Apps specification](../../Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md)
+Replacement: [Testing Arbitrary Apps specification](<../TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
 
 ## Remaining Work
 

@@ -54,12 +54,17 @@ try {
     [IO.File]::WriteAllText((Join-Path $profiles 'InventoryCompanion.psd1'), $profileText, [Text.UTF8Encoding]::new($false))
     $profile = Get-AddonProfile -Name InventoryCompanion -ProfileRoot $profiles
     Assert ($profile.SchemaVersion -eq 2) 'Valid v2 profile was not loaded.'
-    function SavedText([string]$variable, [string]$line) {
+    function SavedText([string]$variable, [string]$line, [string]$reviewId) {
+        $reviewIdLine = ''
+        if ($PSBoundParameters.ContainsKey('reviewId')) {
+            $reviewIdLine = '  ["testReportsReviewId"] = "' + $reviewId + '",'
+        }
         @"
 $variable =
 {
  ["releaseSuite"] =
  {
+  $reviewIdLine
   ["testReports"] = "$line",
  },
 }
@@ -72,6 +77,20 @@ $variable =
     Assert $result.Passed 'Complete matching result must pass.'
     Assert ($result.PassedCount -eq 628 -and $result.Total -eq 628) 'Parsed counts are wrong.'
     Assert ($null -eq $result.RuntimeApiVersion) 'A legacy result without API metadata must remain compatible.'
+    [IO.File]::WriteAllText($good, (SavedText 'InventoryCompanion_Diagnostics' '1765843200 | 1.10.1 | 2/2 tests passed | COMPLETE' 'review-123'), [Text.UTF8Encoding]::new($false))
+    $explicitComplete = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+    Assert ($explicitComplete.Passed -and $explicitComplete.PassedCount -eq 2) 'Explicit COMPLETE result must pass.'
+    [IO.File]::WriteAllText($good, (SavedText 'InventoryCompanion_Diagnostics' '1765843200 | 1.10.1 | 2/2 tests passed | COMPLETE'), [Text.UTF8Encoding]::new($false))
+    $missingReviewId = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+    Assert (!$missingReviewId.Passed -and $missingReviewId.Reason.Contains('testReportsReviewId')) 'Explicit COMPLETE without a report ID must fail.'
+    [IO.File]::WriteAllText($good, (SavedText 'InventoryCompanion_Diagnostics' '1765843200 | 1.10.1 | 2/2 tests passed | COMPLETE' ''), [Text.UTF8Encoding]::new($false))
+    $malformedReviewId = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+    Assert (!$malformedReviewId.Passed -and $malformedReviewId.Reason.Contains('testReportsReviewId')) 'Explicit COMPLETE with an empty report ID must fail.'
+    $numericReviewIdText = (SavedText 'InventoryCompanion_Diagnostics' '1765843200 | 1.10.1 | 2/2 tests passed | COMPLETE' 'review-123').Replace(
+        '["testReportsReviewId"] = "review-123",', '["testReportsReviewId"] = 42,')
+    [IO.File]::WriteAllText($good, $numericReviewIdText, [Text.UTF8Encoding]::new($false))
+    $numericReviewId = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
+    Assert (!$numericReviewId.Passed -and $numericReviewId.Reason.Contains('testReportsReviewId')) 'Explicit COMPLETE with a non-string report ID must fail.'
     $nestedSuite = @"
 InventoryCompanion_Diagnostics =
 {
@@ -121,6 +140,9 @@ InventoryCompanion_Diagnostics =
                 Text   ='627/628 tests passed'
                 Reason ='every test must pass'
             }, @{
+                Text   ='627/628 tests passed | COMPLETE'
+                Reason ='every test must pass'
+            }, @{
                 Text   ='1765843200 | 1.10.0 | 1/1 tests passed'
                 Reason ='does not match'
             }, @{
@@ -133,7 +155,13 @@ InventoryCompanion_Diagnostics =
         else {
             "1765843200 | 1.10.1 | $($case.Text)"
         }
-        [IO.File]::WriteAllText($good, (SavedText 'InventoryCompanion_Diagnostics' $line), [Text.UTF8Encoding]::new($false))
+        $savedText = if ($line -match '\| COMPLETE$') {
+            SavedText 'InventoryCompanion_Diagnostics' $line 'review-123'
+        }
+        else {
+            SavedText 'InventoryCompanion_Diagnostics' $line
+        }
+        [IO.File]::WriteAllText($good, $savedText, [Text.UTF8Encoding]::new($false))
         $bad = Get-ReleaseSuiteResult -AddonProfile $profile -SavedVariablesPath $good -ExpectedVersion '1.10.1'
         Assert (!$bad.Passed -and $bad.Reason.Contains($case.Reason)) "Expected rejection: $($case.Text)"
     }

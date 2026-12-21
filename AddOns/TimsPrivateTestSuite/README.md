@@ -48,8 +48,9 @@ Run the isolated tests from the MAS root with
 The addon is not part of the library release package and has no publishing
 target.
 
-- [Testing Arbitrary Apps: draft feature](<Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
-- [Testing Arbitrary Apps: provisional plan](<Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>)
+- [Testing Arbitrary Apps: accepted feature](<Archived Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
+- [Testing Arbitrary Apps: implementation plan](<Archived Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>)
+- [Testing Arbitrary Apps: wash-up](<Archived Plans/TestingArbitraryApps/003 TestingArbitraryApps - Post-Implementation Wash-Up.md>)
 - [InventoryCompanion tester integration](<../InventoryCompanion/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
 - [AutoNomNom tester integration](<../AutoNomNom/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
 - [Flobot's Blame Game tester integration](<../FlobotsBlameGame/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)

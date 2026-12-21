@@ -363,7 +363,24 @@ function Get-ReleaseSuiteResult {
     }
     $result.Timestamp = $timestamp
     $result.Version = $match.Groups['version'].Value
-    $counts = [regex]::Match($match.Groups['state'].Value, '^(?<passed>\d+)/(?<total>\d+) tests passed$')
+    $reviewIds = [regex]::Matches($suite, '\["testReportsReviewId"\]\s*=\s*(?<value>[^,\r\n}]+)')
+    if ($reviewIds.Count -gt 1) {
+        return Fail "Expected at most one releaseSuite.testReportsReviewId value; found $($reviewIds.Count)."
+    }
+    $reviewId = $null
+    if ($reviewIds.Count -eq 1) {
+        $reviewIdText = $reviewIds[0].Groups['value'].Value.Trim()
+        $reviewIdMatch = [regex]::Match($reviewIdText, '^"(?<value>(?:[^"\\]|\\.)*)"$')
+        if (-not $reviewIdMatch.Success -or $reviewIdMatch.Groups['value'].Value.Length -eq 0) {
+            return Fail "releaseSuite.testReportsReviewId is malformed: '$reviewIdText'."
+        }
+        $reviewId = $reviewIdMatch.Groups['value'].Value
+    }
+    $explicitComplete = $match.Groups['state'].Value -match ' \| COMPLETE$'
+    if ($explicitComplete -and $null -eq $reviewId) {
+        return Fail "releaseSuite.testReportsReviewId is required for an explicit COMPLETE report."
+    }
+    $counts = [regex]::Match($match.Groups['state'].Value, '^(?<passed>\d+)/(?<total>\d+) tests passed(?: \| COMPLETE)?$')
     if (-not $counts.Success) {
         return Fail "The release suite did not complete: '$($match.Groups['state'].Value)'."
     }

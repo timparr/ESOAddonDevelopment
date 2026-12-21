@@ -1,8 +1,8 @@
 # Contract for review testing
 
 Status: AUTHORITATIVE - LibTimsUtilities integration accepted; other addon integrations pending
-Feature: [Testing Arbitrary Apps specification](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
-Plan and current addon inventory: [implementation plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>)
+Feature: [Testing Arbitrary Apps specification](<../AddOns/TimsPrivateTestSuite/Archived Plans/TestingArbitraryApps/001 TestingArbitraryApps - Specification.md>)
+Plan and addon inventory: [historical implementation plan](<../AddOns/TimsPrivateTestSuite/Archived Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>)
 
 ## Tim's summary
 
@@ -16,8 +16,9 @@ in its own SavedVariables. The reviewer keeps evidence in the review document.
 Addons that do not opt into tester coverage are not subject to these
 requirements.
 
-Loaded-addon enumeration, selection and active-run behavior are tracked in the
-[generic tester plan](<../AddOns/TimsPrivateTestSuite/Current Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>).
+Loaded-addon enumeration, selection and active-run behavior are recorded in the
+[generic tester plan](<../AddOns/TimsPrivateTestSuite/Archived Plans/TestingArbitraryApps/002 TestingArbitraryApps - Implementation Plan.md>)
+and its [wash-up](<../AddOns/TimsPrivateTestSuite/Archived Plans/TestingArbitraryApps/003 TestingArbitraryApps - Post-Implementation Wash-Up.md>).
 Per-addon adoption is tracked separately in the IC041, NOM007 and FBG004
 specifications and plans.
 
