@@ -6,11 +6,15 @@ Plan: [implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 
 ## Remaining Work
 
-None.
+1. **W3:** Make setup ticks reflect loaded addons after a reload and visibly
+   mark changes pending application. Stop automatically including
+   LibTimsUtilities solely because the tester is present.
 
 ## Open questions
 
-None.
+| ID | Work | Open question |
+|---|---|---|
+| Q2 | W3 | How should the tester distinguish an explicitly selected addon from an automatically loaded dependency when the current setup came from outside the tester? |
 
 ## Process and acceptance
 
@@ -18,6 +22,7 @@ None.
 |---|---|
 | P1 | Complete the in-game test round and record Tim's observations. |
 | P3 | Obtain feature acceptance and complete closeout. |
+| P4 | Plan, review and implement W3, then verify it in game. |
 
 ## Issue List
 
@@ -91,6 +96,22 @@ The corrected runtime's ordered file-hash-list SHA-256 identities are
 TimsPrivateTestSuite and
 `719BC0751029F07BE6D04B14025F66922AC392E3CF7BF65AD159615603230E97` for
 LibTimsUtilities.
+
+### W3: Setup ticks do not reflect loaded addons
+
+**Report - what it is:** LibTimsUtilities remained loaded with its setup box
+unchecked. The tester automatically adds it as an optional integration, and the
+checkboxes currently represent saved setup selections rather than what loaded.
+
+**Solution (plan):** Do not automatically add LibTimsUtilities just because
+the tester is present. On reload, tick the listed addons that are loaded.
+Visually distinguish a line whose checkbox has changed from its loaded state,
+so it is clear that the change is pending. Track automatic dependencies
+separately from explicit choices so removing a parent need not accidentally
+leave its dependency explicitly selected. The handling of setups created
+outside the tester requires further discussion.
+
+**Brief record of the fix:** Not implemented; planning and review are pending.
 
 ## Process record
 
