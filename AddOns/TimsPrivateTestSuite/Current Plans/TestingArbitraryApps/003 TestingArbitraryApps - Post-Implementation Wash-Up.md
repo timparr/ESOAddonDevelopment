@@ -6,8 +6,7 @@ Plan: [implementation plan](<002 TestingArbitraryApps - Implementation Plan.md>)
 
 ## Remaining Work
 
-1. **W1:** Limit the test-target dropdown to Tim's addons and group opted-in
-   addons before non-opted-in addons, with a divider between the groups.
+None.
 
 ## Open questions
 
@@ -18,7 +17,7 @@ None.
 | ID | Pending step |
 |---|---|
 | P1 | Complete the in-game test round and record Tim's observations. |
-| P2 | Plan and implement W1, following the applicable review gates. |
+| P2 | Record W1's in-game verification. |
 | P3 | Obtain feature acceptance and complete closeout. |
 
 ## Issue List
@@ -58,7 +57,19 @@ existing two setup columns. `SetupProfiles.own` supplies the My addons column.
   pre-resolution branch for an older ineligible selection. The plan above
   specifies that branch; focused re-review confirmed the finding resolved.
 
-**Brief record of the fix:** No fix has been made. In-game testing continues.
+**Brief record of the fix:** Implemented the owned-addon filter, grouping and
+non-selectable divider, including preservation of an older ineligible saved
+selection until the user chooses an eligible target. The source harness passed
+22/22 tests. Independent reviewer `test-suite-review` found no significant
+issues. The updated runtime has been installed, verified against the source,
+and passed 22/22 harness checks from the installed checkout. In-game
+verification is pending.
+
+The W1 tester runtime's ordered file-hash-list SHA-256 identity is
+`F03BE53107CBC388E87DA609CF6380B648C80DC1DAF624EAB67548E00BC2A0D2`;
+the LibTimsUtilities identity remains
+`719BC0751029F07BE6D04B14025F66922AC392E3CF7BF65AD159615603230E97`.
+Both SavedVariables files were backed up and hash-verified before installation.
 
 ### W2: Dropdown startup error
 
@@ -86,3 +97,7 @@ LibTimsUtilities.
 
 - 2026-12-21: Tim reported the dropdown observation and directed a change
   during in-game testing.
+- 2026-12-21: Tim reported that an interrupted test resumed after ReloadUI and
+  selecting the target again, and that the Start/Restart controls were clear.
+  He also recorded an intentional fake Lib test failure; it is not an
+  unexpected test failure.
