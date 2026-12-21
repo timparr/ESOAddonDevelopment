@@ -37,6 +37,27 @@ behavior for eligible addons.
 **Q1 resolved:** Tim chose the same ownership classification used by the
 existing two setup columns. `SetupProfiles.own` supplies the My addons column.
 
+**Implementation and verification plan:**
+- `SetupActions.lua` `GetTestTargets` filters loaded targets through
+  `SetupProfiles.own`, retaining an eligible remembered target when unloaded.
+  Leave setup choices and stored selections unchanged.
+- `LibraryTests.lua` `RefreshTargetDropdown` groups entries by the contract's
+  opt-in marker, sorts names within each group, and uses an unselectable
+  divider only when both groups have entries. Disable the ESO combo box's own
+  automatic sort so it cannot intermix groups. Provider validation remains
+  authoritative when a target is selected.
+- If an older saved selection is no longer eligible, preserve it until the
+  user selects an eligible target. After rebuilding the eligible dropdown,
+  handle the missing selected item before provider resolution: clear the
+  displayed selection and stale results, hide test actions, and display a
+  clear selection prompt. Do not assert or silently rewrite saved data.
+- Update the tester README and harness. Verify filtering, both groups and the
+  disabled divider, a single nonempty group, eligible unloaded selections,
+  ineligible saved selections and existing target-switch/resume behavior.
+- Independent plan review: `test-suite-review` identified the missing explicit
+  pre-resolution branch for an older ineligible selection. The plan above
+  specifies that branch; focused re-review confirmed the finding resolved.
+
 **Brief record of the fix:** No fix has been made. In-game testing continues.
 
 ### W2: Dropdown startup error
