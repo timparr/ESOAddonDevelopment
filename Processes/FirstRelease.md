@@ -13,15 +13,9 @@ review and changelog, but not a previous MAS review baseline.
 ## Preparation
 
 1. Follow the main release process through version agreement. With no previous
-   published release, record that the review has no prior baseline. Back up
-   the complete SavedVariables file immediately after agreement.
-2. Prepare and review the release documents and code, and run relevant offline
-   checks. Once ready, present the runtime identity and ask Tim to run the
-   normal in-game test round when ready. Record the actual test results and
-   Tim's observations.
-3. Complete and commit the pre-package review and documents. The three package
-   checks remain pending until the package is verified. Obtain Tim's release
-   approval before preparing the final package or uploading.
+   published release, record that the review has no prior baseline.
+2. Follow [release process steps 1a–8a](Release.md#preparation-and-review-sequence),
+   then use the manual package and upload steps below.
 
 ## Manual package and upload
 

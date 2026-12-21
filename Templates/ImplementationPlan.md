@@ -193,7 +193,7 @@ not add one task per requirement mechanically or treat list order as a dependenc
 |---|---|---|---|---|
 | AC1 | <Task> | <Existing runner / new regression / in-game action> | <Expected shape, threshold, or observation> | PENDING |
 
-<Separate offline safety checks from approved in-game tests; record required
+<Separate offline safety checks from agreed in-game tests; record required
 backups, migration/downgrade checks, and what synthetic tests cannot establish.
 Never use normal saved-data/inventory mutation for synthetic tests.>
 
@@ -225,7 +225,7 @@ as work happens. Changes to approved behavior/design return to the process gates
 
 ## Acceptance and handoff
 
-- Approved in-game test scope: PENDING
+- In-game test scope and readiness: PENDING
 - Actual Tim-reported results: PENDING
 - Explicit feature acceptance: PENDING
 - Current spec, user docs, TODO status, and archive links updated: PENDING

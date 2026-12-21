@@ -25,7 +25,8 @@ reference them in the review record and the relevant spec or plan.
 Resolve questions from settled requirements, contracts, project rules, and
 verified evidence yourself. Record the answers, remove resolved questions from
 the open-question list, fix their findings, run relevant checks, and repeat the
-appropriate review. Continue the review and any already-authorized work; do
+appropriate independent review for material corrections. Continue the review
+and any already-authorized work; do
 not stop merely because a finding or answerable question arose. Pause for Tim
 only when an open question still requires his decision, or there is
 disagreement or uncertainty. Explain the consequences before asking. Do not
@@ -42,3 +43,32 @@ Tim's decision and rationale, and the actual evidence. An explicit acceptance
 resolves the finding for the review gate without claiming the issue was fixed
 or an unperformed check was passed. Review decisions do not replace the
 applicable acceptance, release, or publication approvals.
+
+## After review
+
+- When a document passes its required review and approval gates, commit it
+  promptly, separately from implementation changes where practical. Do not
+  wait for a later phase to commit it.
+- After code review, commit the reviewed implementation within the existing
+  authorization. Release preparation has additional runtime-identity and
+  commit requirements in the [release process](Release.md).
+- After a release review, continue through the remaining release steps; the
+  review itself is not approval to publish.
+- Do not infer authorization to merge or push from a review or commit.
+
+## In-game acceptance handoff
+
+After review and offline checks, prepare the agreed in-game tests before
+handing them to Tim. Verify that the single installed checkout contains the
+intended reviewed runtime. Make and verify the required SavedVariables backups;
+ensure they reflect the state to protect, coordinating a reload or logout only
+if needed. Prepare any required migration and recovery safeguards without
+restoring or mutating SavedVariables on Tim's behalf. Do not use live data as
+a synthetic fixture.
+
+When preparation is complete, tell Tim the tests are ready, with the test
+scope, relevant evidence, backup status and runtime identity. Tim runs the
+checks when ready; do not request a separate routine GO for UAT. Record his
+actual results, observations, unavailable cases and limitations. A test failure
+returns to the relevant implementation and review steps. Test results are not
+feature acceptance or release approval.

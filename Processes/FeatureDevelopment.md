@@ -83,10 +83,8 @@ deciding.
 - Assess clarity, consistency, completeness, user-visible edge cases,
   compatibility, scope, feasibility, and whether acceptance criteria are
   measurable. Separate confirmed defects, questions, and optional suggestions.
-- Verify findings and fix issues that need no decision under the review
-  findings workflow. Present decisions to Tim before changing agreed behavior.
-  Record findings and decisions, revise both documents as needed, and repeat
-  focused independent review of revisions affecting the assessed requirements.
+- Apply the [review findings workflow](README.md#review-findings) to the spec
+  and provisional plan.
 - Obtain explicit spec approval with no unresolved blocking findings or product
   questions. Plan drafting may continue; spec approval alone does not authorize
   coding.
@@ -124,17 +122,12 @@ deciding.
   explicit method contracts/caller wiring, and adequacy of the verification
   strategy. Do not substitute product redesign
   for assessment of the agreed requirements.
-- Verify findings and fix issues that need no decision under the review
-  findings workflow. Discuss decisions with Tim, resolve blocking questions,
-  update documents, and repeat focused independent review when relevant changes
-  are made.
+- Apply the [review findings workflow](README.md#review-findings).
 - Record Tim's clear GO to implement and the plan revision. The GO approves the
   plan; a separate plan approval is not needed. It may be given before review
   completes, subject to resolving findings and completing the review gates.
   Do not infer a GO from spec approval or a favorable review.
-- Once the spec and plan pass their review and approval gates, commit those
-  reviewed documents promptly, separate from implementation changes where
-  practical. Do not push without authorization.
+- Follow [after review](README.md#after-review) for the spec and plan.
 
 ## 4. Implement and verify
 
@@ -157,27 +150,23 @@ deciding.
   behavior preservation, internal/external boundaries, migration, lifecycle,
   performance, and all relevant UX surfaces. Tests support review; they do not
   replace source inspection.
-- Verify findings and fix issues that need no decision under the review
-  findings workflow. Record corrections, run focused tests, and independently
-  re-review material corrections. Product or design changes return to their
-  earlier approval gates.
+- Apply the [review findings workflow](README.md#review-findings) and
+  [after-review steps](README.md#after-review). Product or design changes
+  return to their earlier approval gates.
 - An exploitable-vulnerability review follows the dedicated security-review
   workflow; ordinary code review is not a substitute for it.
 
 ## 6. Accept and close the feature
 
-1. Obtain Tim's approval for the agreed in-game acceptance checks, after required
-   backups and offline safety checks. Record actual results, unavailable cases,
-   limitations, and observations against the spec's acceptance criteria.
-2. Failures or unexpected behavior return to discussion and the affected
-   implementation/review gates. Do not claim acceptance from silence.
-3. Obtain explicit feature acceptance. Update the current spec to reflect
+1. Follow the [in-game acceptance handoff](README.md#in-game-acceptance-handoff)
+   and record the results against the spec's acceptance criteria.
+2. Obtain explicit feature acceptance. Update the current spec to reflect
    delivered behavior, preserving the decision trail. Move the completed
    feature folder to the selected project's `Archived Plans\<FeatureName>` and
    update inbound links and TODO status.
-4. Retain actual diagnostic output with the feature's project-owned records.
+3. Retain actual diagnostic output with the feature's project-owned records.
    Mark retained plans and dated results historical, not current instructions.
    Commit/merge only within the user's authorization; do not switch branches,
    push, publish, or change release versions merely because a feature is done.
-5. Feature acceptance does not authorize a release; release work follows its
+4. Feature acceptance does not authorize a release; release work follows its
    separate approval process.

@@ -10,7 +10,7 @@ The add-on checkout contains the runtime, manifest, publishing source documents,
 
 0. **Stop and outline.** Briefly outline the release steps and wait for Tim's approval to begin.
 1. **Review the documents and agree the version.** Establish the published baseline from the annotated `v<version>` tag and closeout records. Review cumulative changes and update the working Changelog from them, keeping unreleased changes under `[current version]` until the version is agreed. List the authoritative ReadMe header, ReadMe body and Changelog for Tim to review, with a concise per-document summary of changes since the published baseline (including when a document is unchanged); discuss them and make agreed changes together before recommending a version. Verify the current checkout's manifest/runtime version and release tool, then recommend a version and reason. Wait for agreement. Do not recommend below the checkout version; a successful prior release's `Advance` has already moved it to the next patch. Version agreement authorizes the release preparation, scope, reviews and packaging preparation without further routine approval stops. Continue through the steps, stopping for review failures or unexpected problems requiring Tim's decision, and follow the UAT handoff in step 7 and separate release approval in step 8a.
-1a. **Back up SavedVariables.** Immediately after version agreement, ensure the on-disk SavedVariables reflect the state to protect; coordinate a reload or logout only if needed. From the MAS root, back up the add-on's complete SavedVariables file:
+1a. **Back up SavedVariables.** Immediately after version agreement, follow the [in-game acceptance handoff](README.md#in-game-acceptance-handoff)'s backup safeguards. From the MAS root, back up the add-on's complete SavedVariables file:
 
    ```powershell
    & '.\Release Tools\PackageRelease.ps1' -Addon <Addon> -Action Backup
@@ -20,16 +20,16 @@ The add-on checkout contains the runtime, manifest, publishing source documents,
 
 2. **Prepare the release documents.** After version agreement, replace `[current version]` with the agreed version. Keep `## Version`, `## AddOnVersion`, and the init-file `Version` synchronized. Build root `ReadMe.bbcode` from `ReadMe-Header.bbcode` followed by `ReadMe-Body.bbcode`; copy `Project\Publishing\Source Documents\Changelog.bbcode` byte-for-byte to root `Changelog.bbcode`. Create root `ReleaseReview.md` from the template, or use the hotfix waiver only when authorized. Do not keep a second `Publish\Archive` ZIP copy.
 3. **Compare the baseline and record the change summary.** Compare committed checkout source with the last approved review. Draft **Changes reviewed** and present the scope, changed files/methods, and summary to Tim. Continue directly to standards review; do not imply review or tests are complete.
-4. **Review the source.** Assess applicable template criteria against current code and publishing materials, inspect changed paths and callers, and cite prior PASS results only where source and behavior are unchanged. Verify findings; fix confirmed issues that need no decision and repeat focused review/tests. Stop for decisions or disagreements.
+4. **Review the source.** Assess applicable template criteria against current code and publishing materials, inspect changed paths and callers, and cite prior PASS results only where source and behavior are unchanged. Follow the [review findings workflow](README.md#review-findings) and [after-review steps](README.md#after-review).
 5. **Run relevant synthetic/offline tests.** Use safe tests relevant to the release. Record actual pass rates; tests do not replace source review.
-6. **Review the documentation and report.** Check the header, body, and Changelog against the template. Complete the report's source review, documentation checks, version recommendation, and findings. Keep unassessed criteria pending.
-7. **Prepare and hand off UAT.** Complete the review, resolve decisions and findings, and commit the manifest and runtime files to be tested. From the MAS root, record the runtime identity:
+6. **Review the documentation and report.** Check the header, body, and Changelog against the template. Complete the report's source review, documentation checks, version recommendation, and findings. Keep unassessed criteria pending. Follow [after review](README.md#after-review).
+7. **Prepare and hand off UAT.** Follow the [in-game acceptance handoff](README.md#in-game-acceptance-handoff). Commit the manifest and runtime files to be tested. From the MAS root, record the runtime identity:
 
    ```powershell
    & '.\Release Tools\PackageRelease.ps1' -Addon <Addon> -Action RuntimeIdentity
    ```
 
-   RuntimeIdentity requires the manifest and manifest-listed runtime files to be clean and committed. If the schema changed, identify and verify the actual older-schema backup and prepare the logout, restore and recovery safeguards before the handoff; do not restore or mutate SavedVariables on Tim's behalf. Once preparation is complete, confirm the release is ready for UAT, present the review, synthetic-test evidence, backup status and runtime identity, and ask Tim to run the in-game tests when ready.
+   RuntimeIdentity requires the manifest and manifest-listed runtime files to be clean and committed. If the schema changed, identify and verify the actual older-schema backup before the handoff.
 
 8. **Tim Runs the test round in the single installed checkout.** Run the add-on's Release Test Suite on the prepared runtime using its Debug Key binding. Reload or log out, then verify the result:
 
