@@ -17,7 +17,6 @@ None.
 | ID | Pending step |
 |---|---|
 | P1 | Complete the in-game test round and record Tim's observations. |
-| P2 | Record W1's in-game verification. |
 | P3 | Obtain feature acceptance and complete closeout. |
 
 ## Issue List
@@ -62,8 +61,8 @@ non-selectable divider, including preservation of an older ineligible saved
 selection until the user chooses an eligible target. The source harness passed
 22/22 tests. Independent reviewer `test-suite-review` found no significant
 issues. The updated runtime has been installed, verified against the source,
-and passed 22/22 harness checks from the installed checkout. In-game
-verification is pending.
+and passed 22/22 harness checks from the installed checkout. Tim reported
+that the dropdown works fine in game.
 
 The W1 tester runtime's ordered file-hash-list SHA-256 identity is
 `F03BE53107CBC388E87DA609CF6380B648C80DC1DAF624EAB67548E00BC2A0D2`;
@@ -101,3 +100,6 @@ LibTimsUtilities.
   selecting the target again, and that the Start/Restart controls were clear.
   He also recorded an intentional fake Lib test failure; it is not an
   unexpected test failure.
+- 2026-12-21: **P2 complete:** Tim reported that the W1 dropdown works fine.
+  He also observed that LibTimsUtilities remained loaded after its setup box
+  was unchecked and the UI reloaded.
