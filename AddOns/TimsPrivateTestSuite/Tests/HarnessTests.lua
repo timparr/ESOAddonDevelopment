@@ -1,6 +1,9 @@
 EVENT_ADD_ON_LOADED = 1
 EVENT_PLAYER_ACTIVATED = 2
-ADDON_STATE_DEPENDENCIES_DISABLED = 5
+ADDON_STATE_DISABLED, ADDON_STATE_ENABLED = 1, 2
+ADDON_STATE_NO_STATE, ADDON_STATE_TOC_LOADED = 3, 4
+ADDON_STATE_DEPENDENCIES_DISABLED, ADDON_STATE_VERSION_MISMATCH = 5, 6
+ADDON_STATE_ERROR_STATE_UNABLE_TO_LOAD = 7
 SLASH_COMMANDS = {}
 EVENT_MANAGER = { handlers = {} }
 SI_DIALOG_CONFIRM = "Confirm"
@@ -49,27 +52,38 @@ local function MakeAddonManager(profileNames)
     function manager:GetNumAddOns() return #self.entries end
     function manager:GetAddOnInfo(index)
         local entry = self.entries[index]
-        local state = entry.enabled and self.unavailableDependencies == entry.name
-            and ADDON_STATE_DEPENDENCIES_DISABLED or nil
+        local state = entry.state
+        if state == nil then
+            state = entry.enabled and ADDON_STATE_ENABLED or ADDON_STATE_DISABLED
+            if entry.enabled and self.unavailableDependencies == entry.name then
+                state = ADDON_STATE_DEPENDENCIES_DISABLED
+            end
+        end
         return entry.name, nil, nil, nil, entry.enabled, state
     end
     function manager:SetAddOnEnabled(index, enabled)
         self.calls = self.calls + 1
         local entry = self.entries[index]
         if self.blockName == entry.name and enabled then return end
-        local dependency = self.dependsOn[entry.name]
-        if enabled and dependency then
-            for _, item in ipairs(self.entries) do
-                if item.name == dependency and not item.enabled then return end
+        local dependencies = self.dependsOn[entry.name]
+        if type(dependencies) == "string" then dependencies = { dependencies } end
+        if enabled and dependencies then
+            for _, dependency in ipairs(dependencies) do
+                for _, item in ipairs(self.entries) do
+                    if item.name == dependency and not item.enabled then return end
+                end
             end
         end
         entry.enabled = enabled
     end
     function manager:GetAddOnNumDependencies(index)
-        return self.dependsOn[self.entries[index].name] and 1 or 0
+        local dependencies = self.dependsOn[self.entries[index].name]
+        if type(dependencies) == "string" then return 1 end
+        return dependencies and #dependencies or 0
     end
-    function manager:GetAddOnDependencyInfo(index)
-        local name = self.dependsOn[self.entries[index].name]
+    function manager:GetAddOnDependencyInfo(index, dependencyIndex)
+        local dependencies = self.dependsOn[self.entries[index].name]
+        local name = type(dependencies) == "string" and dependencies or dependencies[dependencyIndex]
         for _, entry in ipairs(self.entries) do
             if entry.name == name then return name, true, entry.enabled, 0, 6 end
         end
@@ -122,6 +136,7 @@ local function MakeControl()
     end
     function control:SetHidden(value) self.hidden = value end
     function control:IsControlHidden() return self.hidden end
+    function control:SetHeight(value) self.height = value end
     function control:SetHandler(name, handler) self.handlers[name] = handler end
     function control:SetEnabled(value) self.enabled = value end
     function control:SetText(value)
@@ -149,9 +164,34 @@ end
 function ZO_CheckButton_SetCheckState(control, checked) control.checked = checked end
 function ZO_CheckButton_SetEnableState(control, enabled) control.enabled = enabled end
 function ZO_CheckButton_SetToggleFunction(control, callback) control.toggle = callback end
+function ZO_CheckButton_OnClicked(control)
+    if control.enabled then
+        control.checked = not control.checked
+        control.toggle(control, control.checked)
+    end
+end
+function ZO_ComboBox_ObjectFromContainer(container)
+    if container.combo then return container.combo end
+    local combo = { items = {}, sortsItems = true }
+    function combo:ClearItems() self.items, self.selectedItem, self.selectedText = {}, nil, "" end
+    function combo:SetSortsItems(value) self.sortsItems = value end
+    function combo:CreateItemEntry(text, callback, enabled)
+        return { text = text, callback = callback, enabled = enabled ~= false }
+    end
+    function combo:AddItem(item)
+        self.items[#self.items + 1] = item
+        if self.sortsItems then table.sort(self.items, function(a, b) return a.text < b.text end) end
+    end
+    function combo:SelectItem(item) self.selectedItem = item end
+    function combo:SetSelectedItemText(text) self.selectedText = text end
+    function combo:SetEnabled(value) self.enabled = value end
+    container.combo = combo
+    return combo
+end
 
 GuiRoot = MakeControl()
 TimsPrivateTestSuiteWindow = MakeControl()
+TimsPrivateTestSuiteWindow:GetNamedChild("TargetDropdown").SetEnabled = nil
 TimsPrivateTestSuiteMinimized = MakeControl()
 TimsPrivateTestSuiteMinimized:GetNamedChild("Expand"):SetHidden(false)
 TimsPrivateTestSuiteCursorLock = MakeControl()
@@ -191,6 +231,13 @@ local definitions = {
                 { stepNumber = 2, label = "See second", actions = { "run", "pass", "fail" } },
             },
         },
+        {
+            id = "secondary",
+            label = "Secondary",
+            guidedTests = {
+                { stepNumber = 1, label = "See secondary", actions = { "pass", "fail" } },
+            },
+        },
     },
     uiTriggers = { { id = "picker", label = "Open picker" } },
 }
@@ -200,6 +247,7 @@ LibTimsUtilities = {
     Diagnostics = { releaseSuite = { testEntries = definitions, guidedTestLists = {} } },
     reviewtests = {},
 }
+LibTimsUtilities_Diagnostics = LibTimsUtilities.Diagnostics
 pickerState, unitCalls = { open = false, calls = 0 }, 0
 observedCallback, rawObservedCallback, observedId = nil, nil, nil
 local activeAttempt
@@ -220,6 +268,7 @@ local function StoreAttempt(attempt, passed, text)
     else
         result.failures[#result.failures + 1] = text ~= "" and text or "Failed without details."
     end
+    result.nextStepNumber = tonumber(attempt.guidedTestId:match("%.(%d+)$")) + 1
     activeAttempt = nil
     attempt.remote.advanceTestEntry(attempt.guidedTestId)
     return true
@@ -243,11 +292,15 @@ end
 
 function provider.TriggerTestStep(reviewId, guidedTestId)
     local listId, number = guidedTestId:match("^([^.]+)%.(%d+)$")
-    local list = assert(definitions.guidedTestLists[1])
-    assert(list.id == listId and list.guidedTests[tonumber(number)])
-    if tonumber(number) == 1 then
+    local list
+    for _, candidate in ipairs(definitions.guidedTestLists) do
+        if candidate.id == listId then list = candidate; break end
+    end
+    assert(list and list.guidedTests[tonumber(number)])
+    local existing = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists[listId]
+    if tonumber(number) == 1 and (not existing or existing.reviewId ~= reviewId) then
         LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists[listId] = {
-            reviewId = reviewId, passed = 0, total = #list.guidedTests, failures = {},
+            reviewId = reviewId, passed = 0, total = #list.guidedTests, failures = {}, nextStepNumber = 1,
         }
     end
     local attempt = {
@@ -297,9 +350,17 @@ end
 
 function provider.writeReviewProgress(reviewId, apiVersion, passed, total)
     local suite = LibTimsUtilities.Diagnostics.releaseSuite
-    suite.testReports = string.format("%d | %s | %d/%d tests passed", timestamp, LibTimsUtilities.Version, passed, total)
     suite.testReportsReviewId = reviewId
     suite.testReportsApiVersion = apiVersion
+    suite.testReports = string.format("%d | %s | %d/%d tests passed | COMPLETE",
+        timestamp, LibTimsUtilities.Version, passed, total)
+end
+
+function provider.beginReviewProgress(reviewId, apiVersion)
+    local suite = LibTimsUtilities.Diagnostics.releaseSuite
+    suite.testReportsReviewId = reviewId
+    suite.testReportsApiVersion = apiVersion
+    suite.testReports = string.format("%d | %s | IN PROGRESS", timestamp, LibTimsUtilities.Version)
 end
 
 function LibTimsUtilities.CancelObservedTest()
@@ -321,12 +382,28 @@ function LibTimsUtilities.IconPicker.Open(anchor, title, icon, color, confirm, c
     pickerState.color, pickerState.confirm, pickerState.cancel = color, confirm, cancel
 end
 
-local function Initialize()
+local function Initialize(initial)
     FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
+    FireEvent(EVENT_PLAYER_ACTIVATED, initial)
 end
 
 local function Click(name)
     TimsPrivateTestSuiteWindow:GetNamedChild(name).handlers.OnClicked()
+end
+
+local function TestRow(index)
+    return createdRows["TimsPrivateTestSuiteTestEntry" .. index]
+end
+
+local function SelectTarget(name)
+    local combo = ZO_ComboBox_ObjectFromContainer(TimsPrivateTestSuiteWindow:GetNamedChild("TargetDropdown"))
+    for _, item in ipairs(combo.items) do
+        if item.text == name then
+            item.callback()
+            return
+        end
+    end
+    error("Target not found in dropdown: " .. name)
 end
 
 function GetHarnessTests()
@@ -335,110 +412,407 @@ function GetHarnessTests()
         tests[#tests + 1] = { name = name, run = run, setup = setup }
     end
 
-    Add("startup gates contract tests until a review round starts", function()
+    Add("review report completes only after every suite and list has an outcome", function()
         Initialize()
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests").enabled == false)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Guided").enabled == false)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Picker").enabled)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").text == "Start Review",
+            tostring(TimsPrivateTestSuiteWindow:GetNamedChild("TargetName").text) .. " / "
+                .. tostring(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text) .. " / "
+                .. tostring(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text))
+        assert(not TestRow(1):GetNamedChild("Button").enabled)
+        assert(not TestRow(2):GetNamedChild("Button").enabled)
+        assert(TestRow(1):GetNamedChild("Status").text == "Nothing new")
+        assert(createdRows.TimsPrivateTestSuiteUtilityEntry1:GetNamedChild("Button").enabled)
         Click("StartRound")
         local reviewId = TimsPrivateTestSuite.reviewId
-        assert(type(reviewId) == "string" and reviewId ~= "")
-        assert(provider.remote ~= nil and TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests").enabled)
-        apiVersion = 101052
-        Click("UnitTests")
         local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        assert(type(reviewId) == "string" and reviewId ~= "")
+        assert(provider.remote ~= nil and suite.testReports:find("| IN PROGRESS$", 1) ~= nil)
+        assert(TestRow(1):GetNamedChild("Button").enabled)
+        assert(TestRow(2):GetNamedChild("Button").enabled)
+        TestRow(1):GetNamedChild("Button").handlers.OnClicked()
         assert(unitCalls == 1 and suite.unitSuite.reviewId == reviewId)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitResult").text == "Passed: 3/3 tests passed")
-        assert(suite.testReports == "1000 | 0.1.0 | 1/2 tests passed")
+        assert(TestRow(1):GetNamedChild("Status").text == "Passed")
+        assert(suite.testReports:find("| IN PROGRESS$", 1) ~= nil)
+        TestRow(2):GetNamedChild("Button").handlers.OnClicked()
+        observedCallback(true)
+        TimsPrivateTestSuiteMinimized:GetNamedChild("Pass").handlers.OnClicked()
+        assert(observedId == "messaging.2")
+        observedCallback(true)
+        TimsPrivateTestSuiteMinimized:GetNamedChild("Pass").handlers.OnClicked()
+        TestRow(3):GetNamedChild("Button").handlers.OnClicked()
+        TimsPrivateTestSuiteMinimized:GetNamedChild("FailureNote"):SetText("Observed failure")
+        TimsPrivateTestSuiteMinimized:GetNamedChild("Fail").handlers.OnClicked()
+        local result = suite.guidedTestLists.secondary
+        assert(result.reviewId == reviewId and result.failures[1] == "Observed failure")
+        assert(result.nextStepNumber == 2)
+        assert(suite.testReports == "1000 | 0.1.0 | 2/3 tests passed | COMPLETE")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").text == "Start New Review")
+        assert(not TestRow(1):GetNamedChild("Button").enabled)
+        assert(TestRow(1):GetNamedChild("Status").text == "Passed")
         assert(suite.testReportsReviewId == reviewId)
         assert(suite.testReportsApiVersion == 101051)
     end)
 
-    Add("guided actions use addon-owned definitions and stored outcomes", function()
+    Add("target switching adopts the active report and resumes only its saved list cursor", function()
         Initialize()
         Click("StartRound")
         local reviewId = TimsPrivateTestSuite.reviewId
-        Click("Guided")
-        local compact = TimsPrivateTestSuiteMinimized
+        TestRow(2):GetNamedChild("Button").handlers.OnClicked()
         assert(observedId == "messaging.1")
-        assert(compact:GetNamedChild("Instructions").text == "See first")
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        assert(compact:GetNamedChild("Instructions").text == "The automatic check is still running.")
         observedCallback(true)
-        compact:GetNamedChild("Pass").handlers.OnClicked()
+        TimsPrivateTestSuiteMinimized:GetNamedChild("Pass").handlers.OnClicked()
         local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
-        assert(result.reviewId == reviewId and result.passed == 1 and #result.failures == 0)
-        assert(TimsPrivateTestSuite_SavedVariables.guidedReport == nil)
-        assert(observedId == "messaging.2" and compact:GetNamedChild("Instructions").text == "See second")
-    end)
-
-    Add("human fail during a running step advances once and rejects late completion", function()
-        Initialize()
-        Click("StartRound")
-        Click("Guided")
-        local compact = TimsPrivateTestSuiteMinimized
-        local staleCompletion = observedCallback
-        compact:GetNamedChild("FailureNote"):SetText("Observed issue")
-        compact:GetNamedChild("Fail").handlers.OnClicked()
-        local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
-        assert(result.passed == 0 and result.total == 2 and result.failures[1] == "Observed issue")
+        assert(result.reviewId == reviewId and result.passed == 1 and result.nextStepNumber == 2)
+        SelectTarget("InventoryCompanion")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "not enabled for testing")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").hidden)
+        assert(TestRow(1).hidden and TestRow(2).hidden)
+        assert(TimsPrivateTestSuite_SavedVariables.selectedTestTarget == "InventoryCompanion")
+        assert(TimsPrivateTestSuite_SavedVariables.setupSelections.InventoryCompanion)
+        assert(TimsPrivateTestSuite_SavedVariables.unrelated == "preserved")
+        SelectTarget("LibTimsUtilities")
+        TestRow(2):GetNamedChild("Button").handlers.OnClicked()
         assert(observedId == "messaging.2")
-        staleCompletion(true)
-        assert(result.passed == 0 and #result.failures == 1)
-        observedCallback(true)
-        compact:GetNamedChild("Pass").handlers.OnClicked()
-        assert(TimsPrivateTestSuiteMinimized.hidden)
+        assert(result.passed == 1 and result.nextStepNumber == 2)
+        InventoryCompanion = nil
+        TimsPrivateTestSuite.SetSelectedTestTarget("InventoryCompanion")
+        TimsPrivateTestSuite.RefreshLibraryTests()
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "InventoryCompanion not loaded")
+        local combo = ZO_ComboBox_ObjectFromContainer(
+            TimsPrivateTestSuiteWindow:GetNamedChild("TargetDropdown"))
+        assert(combo.selectedItem.text == "InventoryCompanion (not loaded)")
+    end, function()
+        InventoryCompanion = {}
+        addonManager.entries[#addonManager.entries + 1] = { name = "InventoryCompanion", enabled = true }
+        TimsPrivateTestSuite_SavedVariables = {
+            schemaVersion = 1,
+            setupSelections = { InventoryCompanion = true },
+            unrelated = "preserved",
+        }
     end)
 
-    Add("new round invalidates callbacks and does not import old results", function()
+    Add("target dropdown groups owned addons and rejects non-owned selections", function()
+        Initialize()
+        local combo = ZO_ComboBox_ObjectFromContainer(TimsPrivateTestSuiteWindow:GetNamedChild("TargetDropdown"))
+        assert(#combo.items == 4 and combo.items[1].text == "LibTimsUtilities")
+        assert(combo.items[2].text == "----------------" and combo.items[2].enabled == false
+            and combo.items[2].callback == nil)
+        assert(combo.items[3].text == "AutoNomNom" and combo.items[4].text == "InventoryCompanion")
+        assert(not combo.sortsItems)
+        assert(TimsPrivateTestSuite_SavedVariables.selectedTestTarget == "OtherAddon")
+        assert(combo.selectedItem == nil and combo.selectedText == "Select an addon")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "Select one of your addons")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").hidden)
+        SelectTarget("InventoryCompanion")
+        assert(TimsPrivateTestSuite_SavedVariables.selectedTestTarget == "InventoryCompanion")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "not enabled for testing")
+        SelectTarget("LibTimsUtilities")
+        Click("StartRound")
+        TimsPrivateTestSuite_SavedVariables.selectedTestTarget = "OtherAddon"
+        TimsPrivateTestSuite.RefreshLibraryTests()
+        assert(TimsPrivateTestSuite_SavedVariables.selectedTestTarget == "OtherAddon")
+        assert(TimsPrivateTestSuite.reviewId == nil and TestRow(1).hidden)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").hidden)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "Select one of your addons")
+    end, function()
+        AutoNomNom, InventoryCompanion, OtherAddon = {}, {}, {}
+        addonManager.entries[#addonManager.entries + 1] = { name = "InventoryCompanion", enabled = true }
+        addonManager.entries[#addonManager.entries + 1] = { name = "AutoNomNom", enabled = true }
+        TimsPrivateTestSuite_SavedVariables = { schemaVersion = 1, selectedTestTarget = "OtherAddon" }
+    end)
+
+    Add("malformed opt-in marker stays grouped and reports a provider error", function()
+        Initialize()
+        local combo = ZO_ComboBox_ObjectFromContainer(TimsPrivateTestSuiteWindow:GetNamedChild("TargetDropdown"))
+        assert(combo.items[1].text == "AutoNomNom" and combo.items[2].text == "LibTimsUtilities")
+        SelectTarget("AutoNomNom")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "Provider error")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("marker", 1, true))
+    end, function()
+        AutoNomNom = {}
+        AutoNomNom_Diagnostics = { releaseSuite = { testEntries = "malformed" } }
+        addonManager.entries[#addonManager.entries + 1] = { name = "AutoNomNom", enabled = true }
+    end)
+
+    Add("restarting a review invalidates stale callbacks and preserves old results", function()
         Initialize()
         Click("StartRound")
-        Click("Guided")
+        TestRow(2):GetNamedChild("Button").handlers.OnClicked()
         local oldReviewId, oldCallback = TimsPrivateTestSuite.reviewId, observedCallback
         local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
         Click("StartRound")
         assert(TimsPrivateTestSuite.reviewId ~= oldReviewId)
         oldCallback(true)
-        assert(result.reviewId == oldReviewId and result.passed == 0)
-        assert(TimsPrivateTestSuiteMinimized.hidden)
+        assert(result.reviewId == oldReviewId and result.passed == 0 and result.nextStepNumber == 1)
+        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReportsReviewId ~= oldReviewId)
     end)
 
-    Add("UI triggers work before a review round and preserve legacy saved data", function()
+    Add("new report IDs do not reuse IDs retained by old results", function()
+        Initialize()
+        Click("StartRound")
+        local reviewId = TimsPrivateTestSuite.reviewId
+        assert(reviewId ~= "1000-5000-1")
+        assert(LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging.reviewId == "1000-5000-1")
+    end, function()
+        LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging = {
+            reviewId = "1000-5000-1", passed = 0, total = 2, failures = {},
+        }
+    end)
+
+    Add("UI triggers work before a review without changing tester saved data", function()
         local legacy = "preserve this legacy value"
         TimsPrivateTestSuite_SavedVariables = {
             schemaVersion = 1, guidedReport = legacy, preserved = true,
         }
         Initialize()
-        Click("Picker")
+        createdRows.TimsPrivateTestSuiteUtilityEntry1:GetNamedChild("Button").handlers.OnClicked()
         assert(pickerState.calls == 1 and TimsPrivateTestSuite_SavedVariables.guidedReport == legacy)
         pickerState.confirm("selected.dds")
         assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text == "Selected: selected.dds")
         assert(TimsPrivateTestSuite_SavedVariables.preserved)
     end)
 
-    Add("missing optional library hides its tests but leaves setup available", function()
+    Add("missing optional library is retained as an unloaded selected target", function()
         Initialize()
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Picker").hidden)
-        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests").hidden)
+        local combo = ZO_ComboBox_ObjectFromContainer(TimsPrivateTestSuiteWindow:GetNamedChild("TargetDropdown"))
+        assert(combo.enabled)
+        assert(#combo.items == 1 and combo.items[1].text == "LibTimsUtilities (not loaded)")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "LibTimsUtilities not loaded")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").hidden)
+        assert(not TestRow(1) or TestRow(1).hidden)
         assert(TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").handlers.OnClicked)
     end, function() LibTimsUtilities = nil end)
 
-    Add("incompatible provider stays unavailable without calling partial methods", function()
-        LibTimsUtilities = { Diagnostics = { releaseSuite = {} }, reviewtests = {} }
+    Add("invalid tester settings disable the target dropdown", function()
+        local saved = { schemaVersion = 2 }
+        TimsPrivateTestSuite_SavedVariables = saved
         Initialize()
-        assert(not TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").enabled)
-        assert(not TimsPrivateTestSuiteWindow:GetNamedChild("UnitTests").enabled)
+        TimsPrivateTestSuite.RefreshLibraryTests()
+        local combo = ZO_ComboBox_ObjectFromContainer(TimsPrivateTestSuiteWindow:GetNamedChild("TargetDropdown"))
+        assert(combo.enabled == false)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("Invalid tester settings", 1, true))
+        assert(TimsPrivateTestSuite_SavedVariables == saved and saved.schemaVersion == 2)
     end)
 
-    Add("setup applies required addons and preserves unrelated selection", function()
+    Add("malformed opted-in provider is reported as an error", function()
+        provider.beginReviewProgress = nil
+        Initialize()
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "Provider error")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("beginReviewProgress", 1, true))
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").hidden)
+    end)
+
+    Add("providers without guided lists or UI triggers need only the unit methods", function()
+        Initialize()
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("UtilitiesHeading").hidden)
+        Click("StartRound")
+        TestRow(1):GetNamedChild("Button").handlers.OnClicked()
+        assert(LibTimsUtilities.Diagnostics.releaseSuite.testReports
+            == "1000 | 0.1.0 | 1/1 tests passed | COMPLETE")
+    end, function()
+        definitions.guidedTestLists = {}
+        definitions.uiTriggers = {}
+        LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists = {}
+        provider.TriggerUI = nil
+        provider.TriggerTestStep = nil
+        provider.onPass = nil
+        provider.onFail = nil
+    end)
+
+    Add("legacy completed report without an ID remains read-only", function()
+        local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        suite.testReports = "1000 | 0.1.0 | 3/3 tests passed"
+        Initialize()
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").text == "Start New Review")
+        assert(not TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").hidden)
+        assert(TestRow(1):GetNamedChild("Status").text == "Nothing new")
+        assert(not TestRow(1):GetNamedChild("Button").enabled)
+    end)
+
+    Add("matching cursorless in-progress results reset only that guided list", function()
+        Initialize()
+        local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        local result = suite.guidedTestLists.messaging
+        assert(result.reviewId == "resume-1" and result.passed == 0
+            and #result.failures == 0 and result.nextStepNumber == 1)
+        assert(TestRow(2):GetNamedChild("Status").text == "0/2 finished")
+        TestRow(2):GetNamedChild("Button").handlers.OnClicked()
+        assert(observedId == "messaging.1")
+    end, function()
+        local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        suite.testReports = "1000 | 0.1.0 | IN PROGRESS"
+        suite.testReportsReviewId = "resume-1"
+        suite.testReportsApiVersion = 101051
+        suite.guidedTestLists.messaging = {
+            reviewId = "resume-1", passed = 1, total = 2, failures = {},
+        }
+    end)
+
+    Add("legacy completed report with matching result IDs remains read-only", function()
+        local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        suite.testReports = "1000 | 0.1.0 | 2/3 tests passed"
+        suite.testReportsReviewId = "legacy-review"
+        suite.testReportsApiVersion = 101051
+        suite.unitSuite = {
+            reviewId = "legacy-review", passed = 3, total = 3, failures = {},
+        }
+        suite.guidedTestLists.messaging = {
+            reviewId = "legacy-review", passed = 2, total = 2, failures = {}, nextStepNumber = 3,
+        }
+        suite.guidedTestLists.secondary = {
+            reviewId = "legacy-review", passed = 0, total = 1, failures = { "Failed" }, nextStepNumber = 2,
+        }
+        Initialize()
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("StartRound").text == "Start New Review")
+        assert(TestRow(1):GetNamedChild("Status").text == "Passed")
+        assert(TestRow(3):GetNamedChild("Status").text == "Failed")
+        assert(not TestRow(2):GetNamedChild("Button").enabled)
+    end)
+
+    Add("completed report with missing per-entry result is a provider error", function()
+        local suite = LibTimsUtilities.Diagnostics.releaseSuite
+        suite.testReports = "1000 | 0.1.0 | 0/3 tests passed | COMPLETE"
+        suite.testReportsReviewId = "review-1"
+        suite.testReportsApiVersion = 101051
+        Initialize()
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("TargetStatus").text == "Provider error")
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("unit-suite result", 1, true))
+    end)
+
+    Add("setup label clicks follow checkbox behavior", function()
+        Initialize()
+        local row = createdRows.TimsPrivateOwn1
+        local check, label = row:GetNamedChild("Check"), row:GetNamedChild("Label")
+        function label:GetParent() return row end
+        local onMouseUp = assert(loadstring(
+            "return function(self, button, upInside)\n" .. CheckboxLabelHandlerSource .. "\nend"))()
+        onMouseUp(label, 1, false)
+        assert(not check.checked and not TimsPrivateTestSuite_SavedVariables.setupSelections.InventoryCompanion)
+        onMouseUp(label, 1, true)
+        assert(check.checked and TimsPrivateTestSuite_SavedVariables.setupSelections.InventoryCompanion)
+        onMouseUp(label, 1, true)
+        assert(not check.checked and not TimsPrivateTestSuite_SavedVariables.setupSelections.InventoryCompanion)
+        ZO_CheckButton_SetEnableState(check, false)
+        onMouseUp(label, 1, true)
+        assert(not check.checked and not TimsPrivateTestSuite_SavedVariables.setupSelections.InventoryCompanion)
+    end)
+
+    Add("setup starts from ESO startup state and marks pending changes", function()
+        addonManager = MakeAddonManager({ {
+            "TimsPrivateTestSuite", "VotansKeybinder", "libAddonKeybinds",
+            "InventoryCompanion", "FlobotsBlameGame", "LibTimsUtilities",
+        } })
+        for _, entry in ipairs(addonManager.entries) do
+            entry.enabled = entry.name == "FlobotsBlameGame" or entry.name == "LibTimsUtilities"
+            if entry.name == "InventoryCompanion" then
+                entry.enabled, entry.state = true, ADDON_STATE_DEPENDENCIES_DISABLED
+            elseif entry.name == "OtherAddon" then
+                entry.state = 99
+            end
+        end
+        TimsPrivateTestSuite_SavedVariables = {
+            schemaVersion = 1, setupSelections = { InventoryCompanion = true, Unlisted = true },
+            unrelated = "preserved",
+        }
+        Initialize()
+        local inventory = createdRows.TimsPrivateOwn1
+        local flo, lib = createdRows.TimsPrivateOwn3, createdRows.TimsPrivateOwn4
+        assert(not inventory:GetNamedChild("Check").checked)
+        assert(flo:GetNamedChild("Check").checked and lib:GetNamedChild("Check").checked)
+        assert(TimsPrivateTestSuite_SavedVariables.setupSelections.Unlisted)
+        assert(TimsPrivateTestSuite_SavedVariables.unrelated == "preserved")
+        for _, entry in ipairs(addonManager.entries) do
+            if entry.name == "LibTimsUtilities" then entry.enabled = false end
+        end
+        ZO_CheckButton_OnClicked(lib:GetNamedChild("Check"))
+        assert(not lib:GetNamedChild("Check").checked)
+        assert(lib:GetNamedChild("Label").color[2] == 0.8)
+        ZO_CheckButton_OnClicked(lib:GetNamedChild("Check"))
+        assert(lib:GetNamedChild("Label").color[2] == 1)
+        Click("SelectNone")
+        assert(not flo:GetNamedChild("Check").checked and flo:GetNamedChild("Label").color[2] == 0.8)
+        assert(TimsPrivateTestSuite_SavedVariables.setupSelections.Unlisted)
+    end)
+
+    Add("required dependents untick while optional dependents stay selected", function()
+        addonManager = MakeAddonManager({ {
+            "TimsPrivateTestSuite", "VotansKeybinder", "libAddonKeybinds",
+            "InventoryCompanion", "AutoNomNom", "FlobotsBlameGame", "LibTimsUtilities",
+            "TimCollectibles", "AutoCategory", "TamrielTradeCentre", "FCOItemSaver",
+        } })
+        addonManager.dependsOn.InventoryCompanion = "LibTimsUtilities"
+        addonManager.dependsOn.AutoNomNom = "LibTimsUtilities"
+        addonManager.dependsOn.TimCollectibles = "InventoryCompanion"
+        Initialize()
+        local inventory = createdRows.TimsPrivateOwn1:GetNamedChild("Check")
+        local nom = createdRows.TimsPrivateOwn2:GetNamedChild("Check")
+        local flo = createdRows.TimsPrivateOwn3:GetNamedChild("Check")
+        local lib = createdRows.TimsPrivateOwn4:GetNamedChild("Check")
+        local collectibles = createdRows.TimsPrivateOwn7:GetNamedChild("Check")
+        ZO_CheckButton_OnClicked(flo)
+        assert(flo.checked and lib.checked)
+        ZO_CheckButton_OnClicked(flo)
+        assert(not flo.checked and lib.checked)
+        ZO_CheckButton_OnClicked(flo)
+        ZO_CheckButton_OnClicked(inventory)
+        ZO_CheckButton_OnClicked(nom)
+        ZO_CheckButton_OnClicked(collectibles)
+        assert(collectibles.checked)
+        ZO_CheckButton_OnClicked(lib)
+        assert(flo.checked and not lib.checked)
+        assert(not inventory.checked and not nom.checked and not collectibles.checked)
+        ZO_CheckButton_OnClicked(flo)
+        ZO_CheckButton_OnClicked(flo)
+        assert(flo.checked and lib.checked)
+        ZO_CheckButton_OnClicked(lib)
+        Click("SetupReload")
+        assert(reloaded == 1 and addonManager:Enabled("FlobotsBlameGame"))
+        assert(not addonManager:Enabled("InventoryCompanion") and not addonManager:Enabled("LibTimsUtilities"))
+    end)
+
+    Add("an unrelated missing dependency does not block unticking Lib", function()
+        addonManager = MakeAddonManager({ {
+            "TimsPrivateTestSuite", "VotansKeybinder", "libAddonKeybinds",
+            "InventoryCompanion", "AutoNomNom", "FlobotsBlameGame", "LibTimsUtilities",
+            "AutoCategory", "TamrielTradeCentre", "FCOItemSaver",
+        } })
+        addonManager.dependsOn.InventoryCompanion = "LibTimsUtilities"
+        addonManager.dependsOn.AutoNomNom = "MissingLibrary"
+        Initialize()
+        local inventory = createdRows.TimsPrivateOwn1:GetNamedChild("Check")
+        local nom = createdRows.TimsPrivateOwn2:GetNamedChild("Check")
+        local flo = createdRows.TimsPrivateOwn3:GetNamedChild("Check")
+        local lib = createdRows.TimsPrivateOwn4:GetNamedChild("Check")
+        ZO_CheckButton_OnClicked(flo)
+        ZO_CheckButton_OnClicked(inventory)
+        ZO_CheckButton_OnClicked(nom)
+        assert(nom.checked and TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("MissingLibrary", 1, true))
+        ZO_CheckButton_OnClicked(lib)
+        assert(not lib.checked and not inventory.checked and flo.checked and nom.checked)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("MissingLibrary", 1, true))
+    end)
+
+    Add("invalid startup load state prevents setup changes", function()
+        for _, entry in ipairs(addonManager.entries) do
+            if entry.name == "LibTimsUtilities" then entry.state = 99 end
+        end
+        Initialize()
+        assert(not TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").enabled)
+        assert(not TimsPrivateTestSuiteWindow:GetNamedChild("SelectNone").enabled)
+        assert(not createdRows.TimsPrivateOwn1:GetNamedChild("Check").enabled)
+        assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("Invalid ESO addon load state", 1, true))
+    end)
+
+    Add("setup applies required addons without automatically including Lib", function()
         local manager = InstallManager()
         manager.dependsOn.libAddonKeybinds = "VotansKeybinder"
         Initialize()
         Click("SetupReload")
         assert(reloaded == 1 and not manager:Enabled("OtherAddon"))
-        for _, name in ipairs({ "TimsPrivateTestSuite", "LibTimsUtilities", "VotansKeybinder", "libAddonKeybinds" }) do
+        for _, name in ipairs({ "TimsPrivateTestSuite", "VotansKeybinder", "libAddonKeybinds" }) do
             assert(manager:Enabled(name), name)
         end
+        assert(not manager:Enabled("LibTimsUtilities"))
     end)
 
     Add("missing setup dependencies fail before changing addon selection", function()
@@ -452,9 +826,10 @@ function GetHarnessTests()
 
     Add("optional addon omissions require confirmation without changing selection", function()
         addonManager = MakeAddonManager({ {
-            "TimsPrivateTestSuite", "VotansKeybinder", "libAddonKeybinds",
+            "TimsPrivateTestSuite", "VotansKeybinder", "libAddonKeybinds", "FlobotsBlameGame",
         } })
         Initialize()
+        ZO_CheckButton_OnClicked(createdRows.TimsPrivateOwn3:GetNamedChild("Check"))
         Click("SetupReload")
         assert(shownDialog and shownData.warnings:find("LibTimsUtilities", 1, true))
         assert(addonManager.calls == 0 and addonManager:Enabled("OtherAddon") and reloaded == 0)
@@ -472,8 +847,7 @@ function GetHarnessTests()
         assert(manager:Enabled("OtherAddon") and reloaded == 1 and loggedOut == 0)
         SetupSelector()
         for _, source in ipairs(RuntimeSources) do assert(loadstring(source))() end
-        Initialize()
-        FireEvent(EVENT_PLAYER_ACTIVATED, false)
+        Initialize(false)
         assert(loggedOut == 1 and TimsPrivateTestSuite_SavedVariables.pendingLogout == nil)
     end)
 

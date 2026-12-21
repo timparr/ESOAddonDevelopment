@@ -12,6 +12,9 @@ tests_root = Path(__file__).resolve().parent
 mas_root = tests_root.parents[2]
 parser = argparse.ArgumentParser()
 parser.add_argument("--addon-root", type=Path, help="Addon checkout; defaults to the MAS profile.")
+parser.add_argument("--library-root", type=Path, help="LibTimsUtilities checkout; defaults to the MAS profile.")
+parser.add_argument("--tim-collectibles-root", type=Path, help="TimCollectibles manifest source; defaults to a sibling checkout.")
+parser.add_argument("--votans-keybinder-root", type=Path, help="Votan's Keybinder manifest source; defaults to a sibling checkout.")
 args = parser.parse_args()
 
 
@@ -32,6 +35,9 @@ def profile_checkout(name):
 
 
 root = (args.addon_root.expanduser() if args.addon_root else profile_checkout("TimsPrivateTestSuite")).resolve()
+library_root = (
+    args.library_root.expanduser() if args.library_root else profile_checkout("LibTimsUtilities")
+).resolve()
 manifest = root / "TimsPrivateTestSuite.txt"
 if not manifest.is_file():
     raise SystemExit(f"Addon manifest not found: {manifest}")
@@ -68,9 +74,10 @@ if int(window.find("Dimensions").get("x")) > 700:
 names = {node.get("name") for node in window.iter()}
 for child in ("Title", "Close", "KeepCursor", "KeepCursorLabel", "Minimize",
               "TopDivider", "ColumnDivider", "BottomDivider", "SetupHeading",
-              "TestsHeading", "OtherHeading", "OwnList", "OtherList", "StartRound",
-              "Picker", "UnitTests", "Guided", "TestConfirmation", "UnitResult",
-              "GuidedResult", "SetupReload", "SelectNone", "Finished", "Result"):
+              "TestsHeading", "OtherHeading", "OwnList", "OtherList", "TargetLabel",
+              "TargetDropdown", "TargetName", "TargetStatus", "StartRound",
+              "TestSectionHeading", "TestsList", "UtilitiesHeading", "UtilitiesList",
+              "SetupReload", "SelectNone", "Finished", "Result"):
     if f"$(parent){child}" not in names:
         raise SystemExit(f"The private window is missing its {child} control.")
 compact = window_xml.find(".//TopLevelControl[@name='TimsPrivateTestSuiteMinimized']")
@@ -109,11 +116,9 @@ for button, relative in (("Run", "FailureNoteBackdrop"), ("Pass", "Run"), ("Fail
     button_anchor = compact.find(f"./Controls/Button[@name='$(parent){button}']/Anchor")
     if button_anchor is None or button_anchor.get("relativeTo") != f"$(parent){relative}":
         raise SystemExit(f"The guided {button} button must be on the feedback row.")
-confirmation = window.find("./Controls/Label[@name='$(parent)TestConfirmation']")
-unit_button = window.find("./Controls/Button[@name='$(parent)UnitTests']")
-if (confirmation.get("text") != "Start a round before running unit or guided tests."
-        or unit_button.find("Anchor").get("relativeTo") != "$(parent)TestConfirmation"):
-    raise SystemExit("The review-round guidance must appear above the test buttons.")
+start_round = window.find("./Controls/Button[@name='$(parent)StartRound']")
+if start_round is None or start_round.get("hidden") != "true":
+    raise SystemExit("The review action must remain hidden until a provider is available.")
 for divider in ("TopDivider", "ColumnDivider", "BottomDivider"):
     texture = window.find(f"./Controls/Texture[@name='$(parent){divider}']")
     if texture is None or texture.get("textureFile") != "EsoUI/Art/Miscellaneous/white.dds":
@@ -121,7 +126,21 @@ for divider in ("TopDivider", "ColumnDivider", "BottomDivider"):
 row = window_xml.find(".//Control[@name='TimsPrivateTestSuite_CheckboxRow']")
 if row is None or any(row.find(f".//*[@name='$(parent){child}']") is None for child in ("Check", "Label")):
     raise SystemExit("The checkbox row template is missing its check or label.")
-for removed in ("WritsSetup", "SelectedSetup", "ResultsReload", "ReportReload", "CurrentHeading",
+checkbox_label = row.find(".//Label[@name='$(parent)Label']")
+label_mouse_up = checkbox_label.find("OnMouseUp")
+if checkbox_label.get("mouseEnabled") != "true" or label_mouse_up is None or not label_mouse_up.text:
+    raise SystemExit("The setup checkbox label must handle mouse clicks.")
+for template, children in (
+    ("TimsPrivateTestSuite_TestEntry", ("Button", "Status")),
+    ("TimsPrivateTestSuite_UtilityEntry", ("Button",)),
+):
+    row_template = window_xml.find(f".//Control[@name='{template}']")
+    if row_template is None or any(
+        row_template.find(f".//*[@name='$(parent){child}']") is None for child in children
+    ):
+        raise SystemExit(f"The {template} template is missing required controls.")
+for removed in ("Picker", "UnitTests", "Guided", "TestConfirmation", "UnitResult",
+                "WritsSetup", "SelectedSetup", "ResultsReload", "ReportReload", "CurrentHeading",
                 "CurrentTitle", "Instructions", "Run", "Pass", "Fail", "FailureNote"):
     if f"$(parent){removed}" in names:
         raise SystemExit(f"The removed {removed} control is still present.")
@@ -139,6 +158,7 @@ for index in range(1, count + 1):
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(harness_source)
     lua.globals().RuntimeSources = lua.table_from([source for _, source in runtime_sources])
+    lua.globals().CheckboxLabelHandlerSource = label_mouse_up.text
     test = lua.globals().GetHarnessTests()[index]
     try:
         if test["setup"] is not None:
@@ -157,7 +177,6 @@ def run_real_library_integration(name, prepare_lua, library_files, lua_test):
     global count, passed
     count += 1
     try:
-        library_root = profile_checkout("LibTimsUtilities")
         lua = LuaRuntime(unpack_returned_tuples=True)
         lua.execute(harness_source)
         if prepare_lua:
@@ -187,14 +206,15 @@ run_real_library_integration(
         FireEvent(EVENT_PLAYER_ACTIVATED)
         LibTimsUtilities.Diagnostics.unrelated = "preserved"
         local window = TimsPrivateTestSuiteWindow
-        assert(not window:GetNamedChild("UnitTests").enabled)
+        local unitRow = createdRows.TimsPrivateTestSuiteTestEntry1
+        assert(not unitRow:GetNamedChild("Button").enabled)
         window:GetNamedChild("StartRound").handlers.OnClicked()
         local reviewId = TimsPrivateTestSuite.reviewId
-        window:GetNamedChild("UnitTests").handlers.OnClicked()
+        unitRow:GetNamedChild("Button").handlers.OnClicked()
         local suite = LibTimsUtilities.Diagnostics.releaseSuite
-        assert(window:GetNamedChild("UnitResult").text == "Passed: 5/5 tests passed")
+        assert(unitRow:GetNamedChild("Status").text == "Passed")
         assert(suite.unitSuite.reviewId == reviewId and suite.unitSuite.passed == 5)
-        assert(suite.testReports == "1000 | " .. LibTimsUtilities.Version .. " | 1/2 tests passed")
+        assert(suite.testReports:match("| IN PROGRESS$"))
         assert(suite.testReportsReviewId == reviewId)
         assert(suite.testReportsApiVersion == 101051)
         assert(LibTimsUtilities.Diagnostics.unitTestResults.state == "complete")
@@ -244,7 +264,9 @@ run_real_library_integration(
         local window, compact = TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized
         window:GetNamedChild("StartRound").handlers.OnClicked()
         local reviewId = TimsPrivateTestSuite.reviewId
-        window:GetNamedChild("Guided").handlers.OnClicked()
+        createdRows.TimsPrivateTestSuiteTestEntry1:GetNamedChild("Button").handlers.OnClicked()
+        local messageCount = #messages
+        createdRows.TimsPrivateTestSuiteTestEntry2:GetNamedChild("Button").handlers.OnClicked()
         local function RunScheduled()
             while #scheduled > 0 do
                 table.sort(scheduled, function(a, b) return a.due < b.due end)
@@ -257,24 +279,30 @@ run_real_library_integration(
         local result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
         assert(result.reviewId == reviewId and result.passed == 0 and result.total == 2,
             table.concat(result.failures, "; "))
-        assert(#messages == 8 and #alerts > 0 and alerts[#alerts].text == "|c00FF00TEST OVER|r")
+        assert(#messages - messageCount == 8 and #alerts > 0
+            and alerts[#alerts].text == "|c00FF00TEST OVER|r")
         compact:GetNamedChild("Pass").handlers.OnClicked()
-        assert(result.passed == 1 and #result.failures == 0)
+        result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
+        assert(result.passed == 1 and #result.failures == 0,
+            "passed=" .. tostring(result.passed) .. " failures=" .. table.concat(result.failures, "; ")
+                .. " instruction=" .. tostring(compact:GetNamedChild("Instructions").text))
         assert(compact:GetNamedChild("Instructions").text
             == "In the picker, select an icon and change its colour. Did both actions work as expected?")
         assert(pickerState.calls == 1)
         compact:GetNamedChild("Pass").handlers.OnClicked()
+        result = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
         assert(result.passed == 2 and #result.failures == 0)
         local suite = LibTimsUtilities.Diagnostics.releaseSuite
-        assert(suite.testReports == "1000 | " .. LibTimsUtilities.Version .. " | 1/2 tests passed")
+        assert(suite.testReports == "1000 | " .. LibTimsUtilities.Version .. " | 2/2 tests passed | COMPLETE")
         assert(suite.testReportsReviewId == reviewId)
         assert(suite.testReportsApiVersion == 101051)
+        assert(result.nextStepNumber == 3)
 
         window:GetNamedChild("StartRound").handlers.OnClicked()
-        window:GetNamedChild("Guided").handlers.OnClicked()
+        createdRows.TimsPrivateTestSuiteTestEntry2:GetNamedChild("Button").handlers.OnClicked()
         compact:GetNamedChild("FailureNote"):SetText("Stopped during run")
-        local current = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
         compact:GetNamedChild("Fail").handlers.OnClicked()
+        local current = LibTimsUtilities.Diagnostics.releaseSuite.guidedTestLists.messaging
         assert(current.reviewId == TimsPrivateTestSuite.reviewId and #current.failures == 1)
         local chatCount, alertCount = #messages, #alerts
         RunScheduled()
@@ -293,9 +321,14 @@ try:
         "LibTimsUtilities", "AssistantsAndMore", "QuestingTools", "TimCollectibles",
     )
     for name in own_addons:
-        checkout = root if name == "TimsPrivateTestSuite" else (
-            root.parent / name if name == "TimCollectibles" else profile_checkout(name)
-        )
+        if name == "TimsPrivateTestSuite":
+            checkout = root
+        elif name == "TimCollectibles":
+            checkout = args.tim_collectibles_root.expanduser() if args.tim_collectibles_root else (
+                root.parent / name
+            )
+        else:
+            checkout = profile_checkout(name)
         manifest_lines = (checkout / f"{name}.txt").read_bytes().splitlines()
         declared = set()
         for line in manifest_lines:
@@ -303,13 +336,18 @@ try:
                 declared.update(line.partition(b":")[2].decode("ascii").split())
         if name == "InventoryCompanion":
             declared.add("FCOItemSaver")
+        if name == "TimsPrivateTestSuite":
+            declared.remove("LibTimsUtilities")
         configured = profiles[name]
         actual = set() if configured is None else {
             configured[index] for index in range(1, len(configured) + 1)
         }
         if actual != declared:
             raise ValueError(f"{name} optional dependencies differ: manifest={declared}, setup={actual}")
-    votan_manifest = (root.parent / "VotansKeybinder" / "VotansKeybinder.txt").read_bytes().splitlines()
+    votan_root = args.votans_keybinder_root.expanduser() if args.votans_keybinder_root else (
+        root.parent / "VotansKeybinder"
+    )
+    votan_manifest = (votan_root / "VotansKeybinder.txt").read_bytes().splitlines()
     if not any(b"libAddonKeybinds>=6" in line for line in votan_manifest
                if line.startswith(b"## OptionalDependsOn:")):
         raise ValueError("Check VotansKeybinder's libAddonKeybinds minimum")
