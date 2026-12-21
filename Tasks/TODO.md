@@ -1,3 +1,9 @@
+# Tim's ideas to turn into formal todos
+votan's keybinder / normal keybinder - use modifier keys. game doesn't let me any more, and I have to hack the sv for votan to do it. an in game way to add a keybind to votan would work, or a fix for the keybinder
+
+pa worker, or banker or something that moves stuff from bag to bank to bag etc. leaves the inventory in a wierd state. it has ghost entries. stuff that I have removed still shows up but with the 'ww icon' on it. Things that I pick up show as different things, - you can tell by their tooltips. This doesn't appear to happen when my addons do it, and the behaviour predates any of my addons, but it would be interesting to see what is going on here - inspecting the pa code might shed some light on it. Failing that, it might be that ic can implement some of the transfer functions that pa worker does, but it would be a shame to have to do that work if a fix can be suggested to pa's author, or a patch can be applied in lib or something
+
+quick 
 # Suite Master To-Do List
 
 Entries use addon-specific IDs; MAS IDs identify suite-wide work. Previous
