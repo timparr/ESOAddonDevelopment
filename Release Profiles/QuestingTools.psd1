@@ -18,7 +18,7 @@
         Supported = $false
         AddonId = $null
     }
-    OfflineTestEntryPoint = $null
+    OfflineTestEntryPoint = 'AddOns\QuestingTools\Tests\Run-QuestingToolsTests.py'
     Capabilities = @{
         PackageRelease = $false
         Publish = $false
@@ -26,6 +26,6 @@
     Unsupported = @{
         PackageRelease = 'The addon is a scaffold; its behavior and release suite have not been implemented.'
         Publish = 'No ESOUI listing is configured.'
-        OfflineTestEntryPoint = 'The addon has no behavior or offline tests yet.'
+        OfflineTestEntryPoint = ''
     }
 }

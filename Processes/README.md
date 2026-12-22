@@ -17,6 +17,12 @@ Completed feature folders belong in that project's `Archived Plans` folder.
 
 ## Review findings
 
+Timebox reviews at five minutes. If a review has not reached a result by then,
+stop the review, explain what is established and what is taking longer, and
+wait for Tim's direction before continuing it. Do not spend review time
+resolving low-impact details that can be exercised in the authorized
+implementation.
+
 For any review, verify each suspected finding and map it to the underlying open
 question or questions. Do not assume a one-to-one mapping: a finding can raise
 multiple questions, and one question can address multiple findings. Cross-

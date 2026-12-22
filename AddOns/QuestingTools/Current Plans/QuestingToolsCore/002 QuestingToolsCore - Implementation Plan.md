@@ -1,6 +1,6 @@
 # QuestingToolsCore: implementation plan
 
-Status: APPROVED - GO TO IMPLEMENT after the documentation commit and feature branch
+Status: Implementation in progress; plan approval and pre-implementation gate complete
 TODO item: [QT001, QuestingTools](../../../../Tasks/TODO.md)
 Spec: [001 QuestingToolsCore - Specification.md](<001 QuestingToolsCore - Specification.md>)
 Spec review: COMPLETE; the revised requirements and source findings are recorded
@@ -523,20 +523,52 @@ reviewer's non-blocking corrections below; they do not change feature scope.
 ## Pre-implementation gate
 
 - Approved spec and plan documentation-only commit before implementation:
-  PENDING.
+  COMPLETE, MAS commit `7350277` (`Document QuestingTools implementation plan`).
 - Dedicated feature branch created from that documentation commit before any
-  code, test, manifest or release-profile changes: PENDING.
+  code, test, manifest or release-profile changes: COMPLETE,
+  `feature/questing-tools`, created from `7350277`.
 
 ## Implementation record and deviations
 
-No implementation has started.
+Implemented the approved scope in the single installed QuestingTools checkout:
+required LAM and LibTimsUtilities dependencies, validated schema-1 account and
+character profiles, exact-name pickup/manual abandonment, restricted library
+messaging, independent quest/settings bindings, LAM settings and copy controls,
+scrollable quest lists, and the in-game Release Test Suite. Added the MAS
+Lua 5.1 offline runner/tests, enabled the QuestingTools release-profile test
+entry point, and replaced the scaffold README with feature usage and test
+instructions. No product-scope deviation was made. The LAM expander and list
+controls follow the installed LAM/InventoryCompanion patterns; live rendering
+remains an in-game acceptance check.
 
 ## Independent code review and verification
 
-- Reviewer and reviewed diff/source identity: PENDING
-- Findings, corrections, decisions where needed, and re-review: PENDING
-- Actual test results and retained evidence: PENDING
-- Unavailable checks and remaining limitations: PENDING
+- Reviewer: `QuestingTools code review` agent
+  `46022c8d-2a61-4067-9791-31a2639be3ef`; completed in 70 seconds.
+  Reviewed-source SHA-256 values:
+  - Installed `QuestingTools.txt`:
+    `4F3821C18A8081A9C503FB9ABB04E731F884189F49C7226BF1719936FE25418E`
+  - Installed `main.lua`:
+    `9DA3F7FBD8E9A9B9130AED42ACF33D7246859135B681C1C1DEAF915BB51E82FC`
+  - Installed `QuestingTools_Settings.lua`:
+    `8DC643BD1E77CC276FAD5D4E97436BF0994AF574F8B972340D6D0B9283EA4627`
+  - Installed `Bindings.xml`:
+    `35AB16E1F149AB06DA0F17B0E42AF88D579BADFF7EDCBBDDD1106CCE496F581B`
+  - Installed `QuestingTools_UnitTests.lua`:
+    `FB9D22D997089687CB118F88213A456AD18A9C16762320358B829985276737B1`
+  - MAS `Run-QuestingToolsTests.py`:
+    `49E11DEDCABEC969DF255620C0C0E407021CCE07FE3F1F9DAE9A8D45D984724E`
+  - MAS `QuestingToolsTests.lua`:
+    `2EC8C12BE46E0B39E4BD5EFA48158762D6620B8788FBE529D0374608B6C7B77C`
+- Findings, corrections, decisions where needed, and re-review: no
+  high-confidence findings; no re-review required.
+- Actual test results and retained evidence: `python
+  .\AddOns\QuestingTools\Tests\Run-QuestingToolsTests.py` passed, 17/17 tests;
+  targeted `git diff --check` passed.
+- Unavailable checks and remaining limitations: LAM UI rendering, installed
+  dependency load, bindings/coexistence and quest behavior have not been
+  exercised in game. The QuestingTools SavedVariables file was absent when
+  checked; no live saved data was used or changed.
 
 ## Acceptance and handoff
 
