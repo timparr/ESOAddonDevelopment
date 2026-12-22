@@ -40,8 +40,8 @@ IC's copy remains in use until the separately approved IC039 migration.
   using the same `AbandonQuest` method as AutoAbandonContracts. Provide a UI
   listing the current character's active quests so the user can choose quests
   to block, plus hotkeys and UI to enable or disable the addon as a whole.
-  Include QuestCycleHotKeys' previous/next quest hotkeys and preserve existing
-  key bindings during migration.
+  Include equivalent previous/next quest hotkeys as separate actions, leaving
+  QuestCycleHotKeys and its existing key bindings unchanged when both coexist.
   Specify list management, storage scope, handling of already-active quests
   and safeguards before implementation; add focused tests and the MAS Debug
   Key suite. The current [addon scaffold](../AddOns/QuestingTools/README.md)
