@@ -1,6 +1,7 @@
 # QuestingToolsCore: feature spec
 
-Status: APPROVED - 2026-12-22
+Status: Approved 2026-12-22; later clarifications reflect Tim's explicit
+directions and are covered by the conditional implementation approval.
 TODO item: [QT001, QuestingTools](../../../../Tasks/TODO.md)
 Owner: @Tim-P
 Updated: 2026-12-22
@@ -100,12 +101,15 @@ enabled/disabled, quest-drop and error messages. It also provides **Currently
 enabled** and **use shared list rather than [name's] own** controls.
 Enablement and message options are account-wide; the list-selection control
 is per character. Enablement defaults to on for a new account configuration.
-Each message is sent only to its selected destinations. Enabled/disabled and error
-messages default to both HUD and chat; quest-drop messages default to chat
-only. There is no separate silent mode. Enabled/disabled messages correspond
-to a change of enabled state, quest-drop messages to a confirmed drop, and
-error messages to detected errors. Do not claim a drop succeeded without
-confirmation; which failures ESO can detect must be verified.
+Each message is sent only to its selected destinations. Enabled/disabled and
+error messages default to both HUD and chat; quest-drop messages default to
+chat only. There is no separate silent mode. Enabled/disabled messages
+correspond to a change of enabled state, quest-drop messages follow the
+known-working AutoAbandonContracts sequence, and error messages correspond to
+detected errors. Do not add a separate quest-removal confirmation mechanism;
+Tim reports that the existing call-and-message sequence drops the quest every
+time. If a drop appears to fail, check whether the quest is still in the active
+list.
 
 **Drop Now** abandons that currently active quest only. It does not add or
 remove an entry from the drop-always list. **Drop Always** adds the exact
@@ -121,9 +125,9 @@ becomes available again when the name is no longer on that list.
 
 **Drop Now** requests abandonment of the selected active quest without a
 confirmation dialog or lost-progress warning. If a drop appears to fail, check
-whether the quest is still in the active list. Do not report an unconfirmed
-drop as successful. A **Drop Always** action changes future matching behavior
-only.
+whether the quest is still in the active list. Use the known-working
+AutoAbandonContracts call-and-message sequence without a second confirmation
+step. A **Drop Always** action changes future matching behavior only.
 
 The addon enabled state is account-wide, independently of whether a character
 uses the shared or character-specific drop list. Disabling pauses automatic
@@ -195,6 +199,8 @@ own Debug Key for the MAS Release Test Suite.
 - Declare `LibTimsUtilities>=10101` as a required dependency in the manifest.
   QuestingTools must not provide fallback implementations of methods owned by
   the library or continue as if the dependency contract is available.
+- Declare `LibAddonMenu-2.0>=43` as a required dependency for the settings
+  panel. QuestingTools must not provide a fallback settings UI.
 - Do not modify AutoAbandonContracts or QuestCycleHotKeys at runtime.
 - QuestingTools loads only with its required dependencies; optional libraries
   must not be assumed available for core behavior.
@@ -229,6 +235,7 @@ own Debug Key for the MAS Release Test Suite.
 | AC18 | An open-settings hotkey opens the QuestingTools settings panel without changing settings or abandoning quests. | Synthetic callback tests and approved in-game keybind observation. |
 | AC19 | Removing an entry removes it from the selected Auto-Refuse list without an additional message. | Synthetic removal and message-capture tests; approved in-game observation. |
 | AC20 | Matching uses the exact displayed name, including case and localized text; quests with the same name match the same entry. A quest acquired while disabled remains active when re-enabled. | Synthetic name-matching, duplicate-name and disable/pickup/re-enable tests; approved in-game observation. |
+| AC21 | QuestingTools requires `LibAddonMenu-2.0>=43` for its settings panel and does not initialize that panel without the dependency. | Manifest/source review, offline load test, and approved in-game load. |
 
 ## Options and product decisions
 
@@ -255,6 +262,7 @@ own Debug Key for the MAS Release Test Suite.
 | D19 | Automatically dropping already-active quests on lifecycle or list changes. | Automatic drops occur only on pickup; **Drop Now** is a manual convenience. | Agreed: 2026-12-22; Tim: "14 no the addon only drops quests when they are picked up. the 'drop now' is a convenience in the ui". |
 | D20 | Feedback when removing an Auto-Refuse entry. | Remove it from the list without an additional message. | Agreed: 2026-12-22; Tim: "15 none - except it should be removed from the list". |
 | D21 | Exact names, localization and duplicate displayed names. | Match the exact displayed name without special disambiguation; disable before pickup to keep a same-named quest. | Agreed: 2026-12-22. |
+| D22 | Settings-panel library dependency. | Require the installed LibAddonMenu API used by the existing addons. | Technical decision: use `LibAddonMenu-2.0>=43`, matching InventoryCompanion's declared minimum and the installed library version. |
 
 ## Feasibility notes
 
@@ -288,26 +296,36 @@ Reviewed document revision/source identity: uncommitted draft at MAS HEAD
 (before corrections). Focused follow-up reviewed SHA-256
 `9188FCDC2D23A9741D5E9BD829B354AE3A9322CD16277CF5C719970701BE022C`
 before this review-record update; it found no blocking spec-text findings.
-Technical investigations below remain unperformed, not passed.
+`QT plan reviewer` agent `45eabfb9-073b-4737-ad25-b0a21c9c4c20` then reviewed
+the revised spec SHA-256
+`E2AE688FACC4C6BB936A04BB8FD407987754CB47360D767760216CEEC494DD35` alongside
+the plan. It found no blocking spec-text findings; the installed LibAddonMenu
+API-version check remains an in-game verification item in the plan. Subsequent
+edits only clarified the review status and did not change requirements.
+The current plan records the source findings; implementation and in-game
+verification remain pending.
 
 | Finding | Evidence | Tim's decision (if needed) | Resolution / re-review |
 |---|---|---|---|
-| B1: Message triggers and failure feedback | Destinations were specified, but triggers were not. | Tim's agreed recovery is to check the list if a drop appears to fail. | Triggers clarified; follow-up notes failure detection remains plan Q4. |
-| B2: Pickup versus login event | ESO event semantics were not evidenced by the generated stubs. | None yet; do not change the pickup-only rule. | Plan investigation Q7; in-game evidence remains PENDING. |
-| B3: Settings-panel dependency | ESO settings-panel mechanism and dependencies were not established. | None yet; assess IC/LibAddonMenu prior art. | Plan investigation Q8; dependency and in-game verification PENDING. |
+| B1: Message triggers and failure feedback | Destinations were specified, but triggers were not. | Tim's agreed recovery is to check the active list if a drop appears to fail. | Clarified: enabled-state notices follow a state change, quest-drop notices follow the known-working AutoAbandonContracts call-and-message sequence, and errors follow detected errors. |
+| B2: Pickup versus login event | ESO event semantics were not evidenced by the generated stubs. | Tim directs reuse of the known-working AutoAbandonContracts pickup and immediate abandon-call sequence, with bugs fixed later. | Clarified: automatic drops occur only on pickup; no separate removal-confirmation mechanism is added. Runtime tests remain PENDING. |
+| B3: Settings-panel dependency | ESO settings-panel mechanism and dependencies were not established. | Require the established LAM settings panel used by other addons. | Resolved by D22 and AC21: require `LibAddonMenu-2.0>=43`; manifest/load verification remains PENDING. |
 | B4: TODO binding-migration wording | TODO referred to migration while the spec keeps independent actions. | Tim agreed both addons remain independent and existing assignments remain unchanged. | TODO clarified to match D5; follow-up resolved. |
-| B5: Malformed data criterion | AC6 did not distinguish malformed data from recognized legacy migrations. | None required: project boundary rules apply. | AC6 clarified; follow-up notes legacy format and reporting details remain plan Q2. No legacy format is assumed. |
+| B5: Malformed data criterion | AC6 did not distinguish malformed data from recognized legacy migrations. | None required: project boundary rules apply. | AC6 clarified; the scaffold has no recognized legacy format. The plan defines schema-boundary handling; execution tests remain PENDING. |
 | N1, N3, N5: Terminology, measurable criteria and shared-list effect | Auto-Refuse/drop-always names, list visibility and cross-character impact needed clarity. | None required. | List names linked, AC3/AC14 and shared-list effect clarified; follow-up resolved. |
 | N2: Quest cycling edge cases | Previous-quest behavior when no assisted/matching quest was not explicit. | None required: preserve the inspected QuestCycleHotKeys behavior. | Previous no-op and next delegation clarified; follow-up resolved. |
-| N4: Profile-copy sources | Source availability, self-copy and discovery needed clarity. | None required for self-copy/unavailable sources: IC pattern reports these. | Failure behavior clarified; follow-up notes source discovery remains plan Q9. |
-| N6: Library messaging reuse | Shared messaging behavior may affect selected destinations. | None yet; use the library if it meets the agreed destination contract. | Plan investigation Q5; do not invent an unverified library API. |
+| N4: Profile-copy sources | Source availability, self-copy and discovery needed clarity. | None required for self-copy/unavailable sources: IC pattern reports these. | Failure behavior clarified; plan uses the shared list and existing validated character-ID profiles, including valid blank lists. |
+| N6: Library messaging reuse | Shared messaging behavior may affect selected destinations. | Tim directs that message delivery and limiting remain LibTimsUtilities responsibilities; do not add Quest-side routing or a queue. | Focused review completed. Use `UserWarning` with nil-or-text chat/HUD arguments and the restricted flag; runtime destination tests remain PENDING. |
 
 ## Approvals and acceptance
 
 - Product discussion agreement: Agreed by Tim.
-- Explicit spec approval: Tim, 2026-12-22; reviewed revision SHA-256
-  `9188FCDC2D23A9741D5E9BD829B354AE3A9322CD16277CF5C719970701BE022C`,
-  followed only by review-record and approval-status updates.
+- Prior explicit spec approval: Tim, 2026-12-22; reviewed revision SHA-256
+  `9188FCDC2D23A9741D5E9BD829B354AE3A9322CD16277CF5C719970701BE022C`.
+- Revised spec agreement: Tim's explicit directions to use the
+  AutoAbandonContracts call-and-message sequence and existing LAM settings
+  panel, with no substantial product-scope change; conditional implementation
+  approval applies.
 - Feature acceptance: PENDING
 - Actual acceptance evidence and disclosed limitations: PENDING
 

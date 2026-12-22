@@ -77,6 +77,24 @@ tables above.
 |---|---|---|
 | [AddOns/Example/NewModule.lua](<../../../../AddOns/Example/NewModule.lua>) | <New module or rename from existing path> | <Role required by this work> |
 
+### Shared-library reuse and extraction assessment
+
+For each substantial planned method or process, check whether it should use an
+existing shared-library API, whether addon code is a candidate to move into a
+library, whether a new library API may be useful, or whether it should remain
+addon-owned. Compare relevant implementations in other addons and document the
+reason for the disposition. Write `None identified` when no candidates exist.
+
+A candidate is an assessment, not authorization to change a library or migrate
+an addon. Keep saved-data and domain-specific behavior addon-owned unless a
+generic contract can be defined; record unresolved suitability as `PENDING`.
+Any proposed library change must identify its owning project, consumers,
+dependency/version impact and required approval before implementation.
+
+| Method/process | Existing library API or addon prior art | Disposition | Rationale / follow-up |
+|---|---|---|---|
+| <Feature component> | <Library API or addon/file/symbol> | <Reuse existing library / candidate to move to library / candidate for new library API / keep addon-owned> | <Why; any separate approval or investigation> |
+
 Use the [feature development process](../Processes/FeatureDevelopment.md). Keep this plan
 aligned with the spec during discussion, but do not silently change requirements.
 When copied into the feature folder, change this process link to
@@ -210,6 +228,21 @@ Reviewed plan/spec revision and source identity: PENDING
 
 - Explicit spec approval and revision: PENDING
 - Clear GO to implement and plan revision: PENDING
+
+## Pre-implementation gate
+
+Before changing runtime code, tests, manifests or release profiles:
+
+1. Complete the independent spec and plan reviews, record their final reviewed
+   revisions, resolve findings, and obtain the required spec approval and clear
+   GO to implement.
+2. Commit the approved spec and implementation plan as a documentation-only
+   commit. Do this before implementation so the reviewed baseline is preserved.
+   Keep unrelated worktree changes out of the commit.
+3. Check the current branch and create/switch to a dedicated feature branch
+   from that documentation commit. If already on this feature's branch, remain
+   there. Do not start implementation on the base branch or switch branches
+   without the author's approval.
 
 ## Implementation record and deviations
 
