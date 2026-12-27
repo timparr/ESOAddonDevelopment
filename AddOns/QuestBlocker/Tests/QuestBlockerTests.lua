@@ -84,7 +84,6 @@ local function LoadAddon(savedVariables, diagnosticData, questNames)
         table.remove(syntheticQuests, index)
         if calls.events[EVENT_QUEST_REMOVED] then calls.events[EVENT_QUEST_REMOVED]() end
     end
-    GetGameTimeMilliseconds = function() return math.floor(os.clock() * 1000) end
     GetTimeStamp = function() return 123456 end
     ZO_CreateStringId = function(id, label) calls.stringIds[id] = label end
     d = function(message) calls.debug[#calls.debug + 1] = message end
@@ -605,13 +604,13 @@ end)
 Test("in-game Release Test Suite records its outcome", function()
     local calls, addon = LoadAddon(nil, nil, {})
     local passed, count, total = addon.RunReleaseTestSuite()
-    assert(passed and count == total and total == 4)
-    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 0.1.0 | 4/4 tests passed")
+    assert(passed and count == total and total == 3)
+    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 0.1.0 | 3/3 tests passed")
     local recordedTiming = false
     for _, message in ipairs(calls.debug) do
         if message:find("Exact-name lookup performance:", 1, true) then recordedTiming = true end
     end
-    assert(recordedTiming, "The successful performance test did not report its timing")
+    assert(not recordedTiming, "The release suite reported an unneeded synthetic timing benchmark")
 end)
 
 Test("malformed release report is reported and replaced without changing other diagnostics", function()
@@ -622,7 +621,7 @@ Test("malformed release report is reported and replaced without changing other d
     assert(diagnostic.releaseSuite.other == "keep" and diagnostic.unrelated == "keep")
     assert(#calls.debug > 0)
     assert(addon.RunReleaseTestSuite())
-    assert(diagnostic.releaseSuite.testReports == "123456 | 0.1.0 | 4/4 tests passed")
+    assert(diagnostic.releaseSuite.testReports == "123456 | 0.1.0 | 3/3 tests passed")
 end)
 
 Test("malformed diagnostics containers are reported and preserved", function()
@@ -652,7 +651,7 @@ Test("unit-only provider runs the existing suite and completes its review", func
     provider.TriggerUnitTests("review-1")
     assert(notifications == 1)
     assert(suite.unitSuite.reviewId == "review-1")
-    assert(suite.unitSuite.passed == 4 and suite.unitSuite.total == 4)
+    assert(suite.unitSuite.passed == 3 and suite.unitSuite.total == 3)
     assert(#suite.unitSuite.failures == 0)
     assert(suite.testReports == "123456 | 0.1.0 | 1/1 tests passed | COMPLETE")
     assert(suite.testReportsApiVersion == 101051)
