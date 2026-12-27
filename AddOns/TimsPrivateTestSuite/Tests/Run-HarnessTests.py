@@ -13,6 +13,7 @@ mas_root = tests_root.parents[2]
 parser = argparse.ArgumentParser()
 parser.add_argument("--addon-root", type=Path, help="Addon checkout; defaults to the MAS profile.")
 parser.add_argument("--library-root", type=Path, help="LibTimsUtilities checkout; defaults to the MAS profile.")
+parser.add_argument("--quest-blocker-root", type=Path, help="QuestBlocker checkout; defaults to the MAS profile.")
 parser.add_argument("--tim-collectibles-root", type=Path, help="TimCollectibles manifest source; defaults to a sibling checkout.")
 parser.add_argument("--votans-keybinder-root", type=Path, help="Votan's Keybinder manifest source; defaults to a sibling checkout.")
 args = parser.parse_args()
@@ -37,6 +38,9 @@ def profile_checkout(name):
 root = (args.addon_root.expanduser() if args.addon_root else profile_checkout("TimsPrivateTestSuite")).resolve()
 library_root = (
     args.library_root.expanduser() if args.library_root else profile_checkout("LibTimsUtilities")
+).resolve()
+quest_blocker_root = (
+    args.quest_blocker_root.expanduser() if args.quest_blocker_root else profile_checkout("QuestBlocker")
 ).resolve()
 manifest = root / "TimsPrivateTestSuite.txt"
 if not manifest.is_file():
@@ -146,6 +150,7 @@ for removed in ("Picker", "UnitTests", "Guided", "TestConfirmation", "UnitResult
         raise SystemExit(f"The removed {removed} control is still present.")
 
 harness_source = (tests_root / "HarnessTests.lua").read_text(encoding="utf-8-sig")
+quest_blocker_unit_source = (quest_blocker_root / "QuestBlocker_UnitTests.lua").read_text(encoding="utf-8-sig")
 runtime_sources = [
     (entry, (root / entry).read_text(encoding="utf-8-sig"))
     for entry in entries if entry.endswith(".lua")
@@ -159,6 +164,7 @@ for index in range(1, count + 1):
     lua.execute(harness_source)
     lua.globals().RuntimeSources = lua.table_from([source for _, source in runtime_sources])
     lua.globals().CheckboxLabelHandlerSource = label_mouse_up.text
+    lua.globals().QuestBlockerUnitTestsSource = quest_blocker_unit_source
     test = lua.globals().GetHarnessTests()[index]
     try:
         if test["setup"] is not None:
@@ -318,7 +324,7 @@ try:
     profiles = lua.globals().TimsPrivateTestSuite.SetupProfiles.optional
     own_addons = (
         "TimsPrivateTestSuite", "InventoryCompanion", "AutoNomNom", "FlobotsBlameGame",
-        "LibTimsUtilities", "AssistantsAndMore", "QuestingTools", "TimCollectibles",
+        "LibTimsUtilities", "AssistantsAndMore", "QuestBlocker", "TimCollectibles",
     )
     for name in own_addons:
         if name == "TimsPrivateTestSuite":

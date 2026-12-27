@@ -262,5 +262,25 @@ without approval.
 
 ## Implementation record and acceptance
 
-Implementation, independent code review, actual tests, in-game handoff and
-feature acceptance: PENDING.
+- Implemented the unit-only provider, diagnostic validation and standalone
+  report handling in QuestBlocker; removed the Test Project setup entry's
+  unbuilt marker without reverting its existing rename.
+- Offline Lua 5.1 checks: QuestBlocker 37/37; Test Project 29/29, including
+  the real provider with isolated fixtures and setup dependencies.
+- Release-suite result reader checks: 21 assertions passed. Python editor
+  diagnostics for the modified harness runner: no errors.
+- Independent code review by `qb-integration-code-review`: no significant
+  issues. QuestBlocker runtime commit `3f1a0b0`, runtime identity
+  `EEA76986002866E3DBAB8A6F4D6A2897C9B89275F4D92137DA654DD6D903B94B`.
+  Test Project setup commit `48db35f` includes the related existing rename.
+- Tim reported running the unit tests through the Test Project. The saved
+  report at 2026-12-27 21:05:04 UTC records 1/1 completed entries, API
+  101051, with the matching unit result 4/4 and zero failures. Runtime files
+  were last modified before that report; attribution to the loaded runtime
+  and Tim's actual observations remain PENDING.
+- Verified last-on-disk SavedVariables backup:
+  `QuestBlocker-20261227-210629338Z.lua`, SHA-256
+  `270855091B6104778866619414440016A9E5DD5B56DC01DF91E6EE9C2E380DE0`.
+  It does not include any changes ESO has not yet written.
+- Final in-game acceptance, gameplay observations and feature acceptance:
+  PENDING.

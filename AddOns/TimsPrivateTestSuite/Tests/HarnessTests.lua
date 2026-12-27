@@ -619,6 +619,66 @@ function GetHarnessTests()
         provider.onFail = nil
     end)
 
+    Add("QuestBlocker provider runs through the generic tester", function()
+        Initialize()
+        SelectTarget("QuestBlocker")
+        local window = TimsPrivateTestSuiteWindow
+        assert(window:GetNamedChild("TargetName").text == "QuestBlocker")
+        assert(window:GetNamedChild("UtilitiesHeading").hidden)
+        assert(not TestRow(2) or TestRow(2).hidden)
+        Click("StartRound")
+        local reviewId = TimsPrivateTestSuite.reviewId
+        TestRow(1):GetNamedChild("Button").handlers.OnClicked()
+        local suite = QuestBlocker_Diagnostics.releaseSuite
+        assert(suite.unitSuite.reviewId == reviewId)
+        assert(suite.unitSuite.passed == 2 and suite.unitSuite.total == 2)
+        assert(#suite.unitSuite.failures == 0)
+        assert(suite.testReports == "1000 | 0.1.0 | 1/1 tests passed | COMPLETE")
+        assert(suite.testReportsApiVersion == 101051)
+        assert(TestRow(1):GetNamedChild("Status").text == "Passed")
+        assert(LibTimsUtilities.Diagnostics.releaseSuite.unitSuite == nil)
+        Click("StartRound")
+        local previousReview = TimsPrivateTestSuite.reviewId
+        QuestBlocker.Debug()
+        assert(suite.testReportsReviewId == nil and suite.unitSuite.reviewId == reviewId)
+        assert(previousReview ~= reviewId)
+        TimsPrivateTestSuite.RefreshLibraryTests()
+        assert(window:GetNamedChild("StartRound").text == "Start New Review")
+        assert(TestRow(1):GetNamedChild("Status").text == "Nothing new")
+    end, function()
+        addonManager.entries[#addonManager.entries + 1] = { name = "QuestBlocker", enabled = true }
+        QuestBlocker_Diagnostics = {
+            releaseSuite = {
+                testEntries = { guidedTestLists = {}, uiTriggers = {} },
+                guidedTestLists = {},
+            },
+        }
+        QuestBlocker = {
+            DisplayName = "QuestBlocker",
+            Version = "0.1.0",
+            state = { diagnosticsReady = true, diagnostics = QuestBlocker_Diagnostics },
+        }
+        assert(loadstring(QuestBlockerUnitTestsSource, "QuestBlocker_UnitTests.lua"))()
+        QuestBlocker.GetReleaseTests = function()
+            return {
+                { name = "synthetic one", run = function() end },
+                { name = "synthetic two", run = function() end },
+            }
+        end
+    end)
+
+    Add("QuestBlocker is selectable in setup", function()
+        addonManager.entries[#addonManager.entries + 1] = { name = "QuestBlocker", enabled = false }
+        addonManager.entries[#addonManager.entries + 1] = { name = "LibAddonMenu-2.0", enabled = false }
+        addonManager.dependsOn.QuestBlocker = { "LibTimsUtilities", "LibAddonMenu-2.0" }
+        Initialize()
+        ZO_CheckButton_OnClicked(createdRows.TimsPrivateOwn6:GetNamedChild("Check"))
+        Click("SetupReload")
+        assert(reloaded == 1 and addonManager:Enabled("QuestBlocker"))
+        assert(addonManager:Enabled("LibTimsUtilities"))
+        assert(addonManager:Enabled("LibAddonMenu-2.0"))
+    end)
+
     Add("legacy completed report without an ID remains read-only", function()
         local suite = LibTimsUtilities.Diagnostics.releaseSuite
         suite.testReports = "1000 | 0.1.0 | 3/3 tests passed"

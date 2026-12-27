@@ -1,0 +1,825 @@
+local testCount = 0
+local failures = {}
+
+local function Test(name, callback)
+    testCount = testCount + 1
+    local ok, detail = pcall(callback)
+    if not ok then
+        failures[#failures + 1] = name .. ": " .. tostring(detail)
+    end
+end
+
+local function DeepCopy(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, item in pairs(value) do copy[DeepCopy(key)] = DeepCopy(item) end
+    return copy
+end
+
+local function DeepEqual(left, right)
+    if type(left) ~= type(right) then return false end
+    if type(left) ~= "table" then return left == right end
+    for key, value in pairs(left) do
+        if not DeepEqual(value, right[key]) then return false end
+    end
+    for key in pairs(right) do
+        if left[key] == nil then return false end
+    end
+    return true
+end
+
+local function FindOption(options, optionType, name)
+    for _, option in ipairs(options) do
+        if option.type == optionType and option.name == name then return option end
+    end
+    error("Missing " .. optionType .. " option " .. name)
+end
+
+local function LoadAddon(savedVariables, diagnosticData, questNames)
+    local calls = {
+        events = {},
+        constructors = 0,
+        registrations = 0,
+        warnings = {},
+        abandoned = {},
+        stringIds = {},
+        debug = {},
+    }
+    lastCalls = calls
+    QuestBlocker = nil
+    QuestBlocker_SavedVariables = savedVariables
+    QuestBlocker_Diagnostics = diagnosticData
+    syntheticQuests = {}
+    for index, name in ipairs(questNames or {}) do
+        syntheticQuests[index] = { name = name, canAbandon = true }
+    end
+    EVENT_ADD_ON_LOADED = "add-on-loaded"
+    EVENT_QUEST_ADDED = "quest-added"
+    EVENT_QUEST_REMOVED = "quest-removed"
+    EVENT_CHATTER_END = "chatter-end"
+    INTERACTION_CONVERSATION = 1
+    EVENT_MANAGER = {
+        RegisterForEvent = function(_, addonName, eventCode, callback)
+            calls.events[eventCode] = callback
+        end,
+        UnregisterForEvent = function() end,
+    }
+    GetDisplayName = function() return "account" end
+    GetCurrentCharacterId = function() return 101 end
+    GetUnitName = function() return "Test Character" end
+    MAX_JOURNAL_QUESTS = 25
+    GetNumJournalQuests = function() return #syntheticQuests end
+    IsValidQuestIndex = function(index)
+        return type(index) == "number" and index == math.floor(index) and syntheticQuests[index] ~= nil
+    end
+    GetJournalQuestName = function(index)
+        return syntheticQuests[index] and syntheticQuests[index].name
+    end
+    GetInteractionType = function() return calls.interaction end
+    CanAbandonJournalQuest = function(index)
+        return syntheticQuests[index] and syntheticQuests[index].canAbandon == true
+    end
+    AbandonQuest = function(index)
+        calls.abandoned[#calls.abandoned + 1] = index
+        table.remove(syntheticQuests, index)
+        if calls.events[EVENT_QUEST_REMOVED] then calls.events[EVENT_QUEST_REMOVED]() end
+    end
+    GetGameTimeMilliseconds = function() return math.floor(os.clock() * 1000) end
+    GetTimeStamp = function() return 123456 end
+    ZO_CreateStringId = function(id, label) calls.stringIds[id] = label end
+    d = function(message) calls.debug[#calls.debug + 1] = message end
+    ZO_Dialogs_RegisterCustomDialog = function(name, definition)
+        calls.dialogDefinition = definition
+    end
+    ZO_Dialogs_ShowDialog = function(name, data)
+        calls.dialogData = data
+    end
+    GAMEPAD_DIALOGS = { BASIC = "basic" }
+    SI_DIALOG_CANCEL = "Cancel"
+    TRACK_TYPE_QUEST = "quest"
+    QUEST_JOURNAL_MANAGER = { quests = {} }
+    CALLBACK_MANAGER = {
+        RegisterCallback = function(_, name, callback)
+            calls.callbacks = calls.callbacks or {}
+            calls.callbacks[name] = callback
+        end,
+        UnregisterCallback = function() end,
+        FireCallbacks = function(_, name, panel)
+            calls.firedCallbacks = calls.firedCallbacks or {}
+            calls.firedCallbacks[name] = (calls.firedCallbacks[name] or 0) + 1
+        end,
+    }
+    FOCUSED_QUEST_TRACKER = {
+        assistedData = nil,
+        nextCount = 0,
+        tracked = {},
+        AssistNext = function(self) self.nextCount = self.nextCount + 1 end,
+        BeginTracking = function(self, trackType, questIndex)
+            self.tracked[#self.tracked + 1] = { trackType, questIndex }
+            return true
+        end,
+    }
+    LibTimsUtilities = {
+        RegisterAddon = function(name, debugGetter)
+            calls.registrations = calls.registrations + 1
+            calls.registeredName = name
+            calls.debugGetter = debugGetter
+            return "test-token"
+        end,
+        UserWarning = function(token, chatMessage, hudAlert, restrictDestinations)
+            calls.warnings[#calls.warnings + 1] = {
+                token = token,
+                chat = chatMessage,
+                hud = hudAlert,
+                restricted = restrictDestinations,
+            }
+        end,
+    }
+    LibAddonMenu2 = {
+        RegisterAddonPanel = function(_, id, data)
+            calls.panelId = id
+            return { id = id, data = data }
+        end,
+        RegisterOptionControls = function(_, id, options)
+            calls.optionControls = options
+            for _, option in ipairs(options) do
+                if option.reference == "QuestBlocker_ProfileCopySource" then
+                    QuestBlocker_ProfileCopySource = {
+                        UpdateChoices = function(self, choices, values)
+                            self.choices = choices
+                            self.values = values
+                        end,
+                    }
+                end
+            end
+        end,
+        OpenToPanel = function(_, panel) calls.openedPanel = panel end,
+    }
+    ZO_SavedVars = {
+        NewAccountWide = function(_, name, version, _, defaults)
+            calls.constructors = calls.constructors + 1
+            local root = _G[name]
+            if root == nil then root = {}; _G[name] = root end
+            if root.Default == nil then root.Default = {} end
+            if root.Default.account == nil then root.Default.account = {} end
+            local profiles = root.Default.account
+            if profiles["$AccountWide"] == nil then
+                profiles["$AccountWide"] = DeepCopy(defaults)
+                profiles["$AccountWide"].version = version
+            end
+            return profiles["$AccountWide"]
+        end,
+        NewCharacterIdSettings = function(_, name, version, _, defaults)
+            calls.constructors = calls.constructors + 1
+            local root = _G[name]
+            if root == nil then root = {}; _G[name] = root end
+            if root.Default == nil then root.Default = {} end
+            if root.Default.account == nil then root.Default.account = {} end
+            local profiles = root.Default.account
+            if profiles[101] == nil then
+                profiles[101] = DeepCopy(defaults)
+                profiles[101].version = version
+            end
+            return profiles[101]
+        end,
+    }
+    assert(loadstring(MainSource, "main.lua"))()
+    assert(loadstring(SettingsSource, "QuestBlocker_Settings.lua"))()
+    assert(loadstring(UnitTestsSource, "QuestBlocker_UnitTests.lua"))()
+    calls.events[EVENT_ADD_ON_LOADED](1, "QuestBlocker")
+    return calls, QuestBlocker
+end
+
+Test("new profiles use expected defaults and one library registration", function()
+    local calls, addon = LoadAddon(nil, nil, { "Beta", "Alpha" })
+    assert(addon.state.accountWide.enabled == true)
+    assert(addon.state.accountWide.messages.enabledChanged.hud == true)
+    assert(addon.state.accountWide.messages.enabledChanged.chat == true)
+    assert(addon.state.accountWide.messages.questDrop.hud == false)
+    assert(addon.state.accountWide.messages.questDrop.chat == true)
+    assert(addon.state.character.useAccountWideList == true)
+    assert(#addon.state.character.autoRefuse == 0)
+    assert(calls.registrations == 1 and calls.registeredName == "QuestBlocker")
+    assert(calls.debugGetter() == false)
+    assert(calls.panelId == "QuestBlockerSettingsPanel")
+    assert(addon.Settings.panel.data.name == "QuestBlocker")
+    assert(calls.constructors == 2)
+    assert(addon.state.activeQuests[1].name == "Alpha")
+    assert(addon.state.activeQuests[2].name == "Beta")
+end)
+
+Test("active quest refresh includes sparse journal slots", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    syntheticQuests[4] = { name = "Beta", canAbandon = true }
+    syntheticQuests[20] = { name = "Alpha", canAbandon = true }
+    GetNumJournalQuests = function() return 2 end
+    addon.RefreshActiveQuests()
+    assert(#addon.state.activeQuests == 2)
+    assert(addon.state.activeQuests[1].name == "Alpha")
+    assert(addon.state.activeQuests[1].journalIndex == 20)
+    assert(addon.state.activeQuests[2].name == "Beta")
+    assert(addon.state.activeQuests[2].journalIndex == 4)
+end)
+
+Test("opening the settings panel refreshes current quests", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    syntheticQuests[1] = { name = "New Quest", canAbandon = true }
+    calls.callbacks["LAM-PanelOpened"]({})
+    assert(#addon.state.activeQuests == 0)
+    calls.callbacks["LAM-PanelOpened"](addon.Settings.panel)
+    assert(#addon.state.activeQuests == 1)
+    assert(addon.state.activeQuests[1].name == "New Quest")
+end)
+
+Test("quest lists use distinct named scroll containers and show rows", function()
+    local calls = LoadAddon(nil, nil, { "Active Quest" })
+    local names = {}
+    local function NewControl(name)
+        local control = { name = name, width = 400 }
+        function control:GetName() return self.name end
+        function control:GetWidth() return self.width end
+        function control:SetWidth(value) self.width = value end
+        function control:SetHeight(value) self.height = value end
+        function control:SetDimensions(width, height) self.width, self.height = width, height end
+        function control:SetAnchor(...) self.anchor = { ... } end
+        function control:ClearAnchors() end
+        function control:SetAnchorFill() end
+        function control:SetFont() end
+        function control:SetWrapMode() end
+        function control:SetText(value) self.text = value end
+        function control:SetMouseEnabled(value) self.mouseEnabled = value end
+        function control:SetHandler(name, handler)
+            self.handlers = self.handlers or {}
+            self.handlers[name] = handler
+        end
+        function control:WasTruncated() return self.truncated end
+        function control:SetHidden(value) self.hidden = value end
+        function control:SetEnabled(value) self.enabled = value end
+        function control:GetNamedChild(name) return self[name] end
+        return control
+    end
+    WINDOW_MANAGER = {
+        CreateControlFromVirtual = function(_, name, parent, template)
+            if template == "ZO_ScrollContainer" then
+                assert(type(name) == "string" and name ~= "" and not names[name],
+                    "scroll containers require distinct names")
+                names[name] = true
+                local scroll = NewControl(name)
+                scroll.ScrollChild = NewControl(name .. "ScrollChild")
+                return scroll
+            end
+            return NewControl(name)
+        end,
+        CreateControl = function(_, name) return NewControl(name) end,
+    }
+    TOPLEFT, TOP, CT_CONTROL, CT_LABEL, TEXT_WRAP_MODE_ELLIPSIS = 1, 2, 3, 4, 5
+    local tooltip
+    ZO_Tooltips_ShowTextTooltip = function(_, _, text) tooltip = text end
+    ZO_Tooltips_HideTextTooltip = function() tooltip = nil end
+    ZO_Scroll_UpdateScrollBar = function() end
+    local current = FindOption(calls.optionControls, "submenu", "Current quests").controls[1]
+    local auto = FindOption(calls.optionControls, "submenu", "Auto-Refuse list").controls[1]
+    local currentControl = NewControl(current.reference)
+    local autoControl = NewControl(auto.reference)
+    current.createFunc(currentControl)
+    auto.createFunc(autoControl)
+    assert(currentControl.rows[1].nameLabel.text == "Active Quest")
+    assert(currentControl.rows[1].hidden == false)
+    assert(currentControl.rows[1].dropAlways.enabled == true)
+    local label = currentControl.rows[1].nameLabel
+    label.truncated = true
+    label.handlers.OnMouseEnter(label)
+    assert(tooltip == "Active Quest")
+    label.handlers.OnMouseExit()
+    assert(tooltip == nil)
+    assert(#autoControl.rows == 0)
+    QuestBlocker_MessageSection = { open = true }
+    QuestBlocker_CurrentSection = { open = true }
+    QuestBlocker_AutoSection = { open = true }
+    QuestBlocker_CurrentQuestList = currentControl
+    QuestBlocker_AutoRefuseList = autoControl
+    QuestBlocker_ProfileCopySource.combobox = NewControl("CopyCombobox")
+    QuestBlocker_ProfileCopyButton = { button = NewControl("CopyButton") }
+    LEFT, RIGHT = 6, 7
+    calls.callbacks["LAM-PanelControlsCreated"](QuestBlocker.Settings.panel)
+    assert(QuestBlocker_ProfileCopyButton.button.anchor[2] == QuestBlocker_ProfileCopySource.combobox)
+end)
+
+Test("schema 2 is rejected before constructors and remains unchanged", function()
+    local saved = {
+        Default = {
+            account = {
+                ["$AccountWide"] = { version = 2, enabled = true, autoRefuse = {} },
+                [101] = { version = 1, useAccountWideList = true, autoRefuse = {} },
+            },
+        },
+    }
+    local before = DeepCopy(saved)
+    local ok = pcall(function() LoadAddon(saved, nil, {}) end)
+    assert(not ok)
+    assert(lastCalls.constructors == 0)
+    assert(DeepEqual(saved, before))
+    assert(QuestBlocker == nil or QuestBlocker.state.loaded == false)
+end)
+
+Test("all profiles validate before missing defaults are normalized", function()
+    local saved = {
+        Default = {
+            account = {
+                ["$AccountWide"] = { version = 1, unrelated = "keep" },
+                [101] = { version = 1, useAccountWideList = false, autoRefuse = { "Saved Quest" } },
+                [102] = { version = 2, autoRefuse = {} },
+            },
+            anotherAccount = {
+                ["$AccountWide"] = { version = 1, unrelated = "untouched" },
+            },
+        },
+    }
+    local before = DeepCopy(saved)
+    local ok = pcall(function() LoadAddon(saved, nil, {}) end)
+    assert(not ok)
+    assert(DeepEqual(saved, before))
+end)
+
+Test("valid saved profiles preserve unrelated keys and normalize missing options", function()
+    local saved = {
+        Default = {
+            account = {
+                ["$AccountWide"] = { version = 1, unrelated = "keep" },
+                [101] = { version = 1, useAccountWideList = false, autoRefuse = { "Saved Quest" } },
+            },
+            anotherAccount = {
+                ["$AccountWide"] = { version = 1, unrelated = "untouched" },
+            },
+        },
+    }
+    local calls, addon = LoadAddon(saved, nil, {})
+    assert(addon.state.accountWide.unrelated == "keep")
+    assert(addon.state.accountWide.enabled == true)
+    assert(addon.state.character.autoRefuse[1] == "Saved Quest")
+    assert(saved.Default.anotherAccount["$AccountWide"].enabled == nil)
+    assert(calls.constructors == 2)
+end)
+
+Test("malformed quest names in saved data are rejected before constructors", function()
+    local saved = {
+        Default = {
+            account = {
+                ["$AccountWide"] = { version = 1, enabled = true, autoRefuse = { [2] = "Gap" } },
+                [101] = { version = 1, useAccountWideList = true, autoRefuse = {} },
+            },
+        },
+    }
+    local before = DeepCopy(saved)
+    local ok = pcall(function() LoadAddon(saved, nil, {}) end)
+    assert(not ok and DeepEqual(saved, before))
+end)
+
+Test("Drop Always adds only and pickup matching is exact", function()
+    local calls, addon = LoadAddon(nil, nil, { "Quest .*", "Different" })
+    assert(addon.AddAlways("Quest .*"))
+    assert(#calls.abandoned == 0)
+    addon.HandleQuestAdded(1, 1, "Quest .*")
+    assert(#calls.abandoned == 1 and calls.abandoned[1] == 1)
+    addon.HandleQuestAdded(1, 1, "Different")
+    assert(#calls.abandoned == 1)
+    assert(not addon.ContainsName("Quest Anything", addon.GetSelectedAutoRefuseList()))
+end)
+
+Test("disabled pickup and later enable do not abandon an existing quest", function()
+    local calls, addon = LoadAddon(nil, nil, { "Keep This" })
+    addon.AddAlways("Keep This")
+    addon.SetEnabled(false)
+    addon.HandleQuestAdded(1, 1, "Keep This")
+    addon.SetEnabled(true)
+    assert(#calls.abandoned == 0)
+end)
+
+Test("non-abandonable pickup reports an error instead of success", function()
+    local calls, addon = LoadAddon(nil, nil, { "Protected" })
+    addon.AddAlways("Protected")
+    syntheticQuests[1].canAbandon = false
+    local warnings = #calls.warnings
+    addon.HandleQuestAdded(1, 1, "Protected")
+    assert(#calls.abandoned == 0 and #calls.warnings == warnings + 1)
+    assert(calls.warnings[#calls.warnings].chat:find("cannot be abandoned", 1, true))
+end)
+
+Test("conversation pickups wait until chatter ends and resolve shifted slots", function()
+    local calls, addon = LoadAddon(nil, nil, { "Existing", "First", "Keep", "Second" })
+    addon.AddAlways("Existing")
+    addon.AddAlways("First")
+    addon.AddAlways("Second")
+    calls.interaction = INTERACTION_CONVERSATION
+    addon.HandleQuestAdded(1, 2, "First")
+    addon.HandleQuestAdded(1, 3, "Keep")
+    addon.HandleQuestAdded(1, 4, "Second")
+    assert(#calls.abandoned == 0)
+    calls.interaction = nil
+    calls.events[EVENT_CHATTER_END]()
+    assert(#calls.abandoned == 2)
+    assert(#syntheticQuests == 2)
+    assert(syntheticQuests[1].name == "Existing" and syntheticQuests[2].name == "Keep")
+    calls.events[EVENT_CHATTER_END]()
+    assert(#calls.abandoned == 2)
+end)
+
+Test("unrelated chatter end leaves the quest list alone", function()
+    local calls, addon = LoadAddon(nil, nil, { "Existing" })
+    local active = addon.state.activeQuests
+    calls.events[EVENT_CHATTER_END]()
+    assert(addon.state.activeQuests == active)
+end)
+
+Test("pending drops respect disabling and list changes", function()
+    local calls, addon = LoadAddon(nil, nil, { "Disabled", "Removed" })
+    addon.AddAlways("Disabled")
+    addon.AddAlways("Removed")
+    calls.interaction = INTERACTION_CONVERSATION
+    addon.HandleQuestAdded(1, 1, "Disabled")
+    addon.SetEnabled(false)
+    addon.SetEnabled(true)
+    addon.HandleQuestAdded(1, 2, "Removed")
+    addon.RemoveAlways("Removed")
+    calls.events[EVENT_CHATTER_END]()
+    assert(#calls.abandoned == 0)
+end)
+
+Test("a removed quest cancels queued drops and reports the cancellation", function()
+    local calls, addon = LoadAddon(nil, nil, { "Listed" })
+    addon.AddAlways("Listed")
+    calls.interaction = INTERACTION_CONVERSATION
+    addon.HandleQuestAdded(1, 1, "Listed")
+    local warnings = #calls.warnings
+    calls.events[EVENT_QUEST_REMOVED](0, false, 1, "Listed", 0, 0, 1)
+    syntheticQuests[1] = { name = "Listed", canAbandon = true }
+    calls.events[EVENT_CHATTER_END]()
+    assert(#calls.abandoned == 0 and #calls.warnings == warnings + 1)
+end)
+
+Test("unverifiable queued quests cannot drop replacements", function()
+    local calls, addon = LoadAddon(nil, nil, { "Listed" })
+    addon.AddAlways("Listed")
+    calls.interaction = INTERACTION_CONVERSATION
+    addon.HandleQuestAdded(1, 1, "Listed")
+    syntheticQuests[1] = { name = "Replacement", canAbandon = true }
+    local warnings = #calls.warnings
+    calls.events[EVENT_CHATTER_END]()
+    assert(#calls.abandoned == 0 and #calls.warnings == warnings + 1)
+end)
+
+Test("manual drop remains immediate during conversation", function()
+    local calls, addon = LoadAddon(nil, nil, { "Manual" })
+    calls.interaction = INTERACTION_CONVERSATION
+    assert(addon.DropNow(1, "Manual"))
+    assert(#calls.abandoned == 1)
+end)
+
+Test("invalid pickup boundaries report and never abandon", function()
+    local calls, addon = LoadAddon(nil, nil, { "Listed" })
+    addon.AddAlways("Listed")
+    addon.HandleQuestAdded(1, 77, "Listed")
+    addon.HandleQuestAdded(1, 1, nil)
+    assert(#calls.abandoned == 0)
+    assert(#calls.warnings >= 2)
+end)
+
+Test("message destinations are independent and both-off skips the library", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    local function LastWarning() return calls.warnings[#calls.warnings] end
+    addon.SetMessageDestination("questDrop", "hud", false)
+    addon.SetMessageDestination("questDrop", "chat", false)
+    local before = #calls.warnings
+    addon.SendMessage("questDrop", "message")
+    assert(#calls.warnings == before)
+    addon.SetMessageDestination("questDrop", "chat", true)
+    addon.SendMessage("questDrop", "chat only")
+    assert(LastWarning().chat == "chat only" and LastWarning().hud == nil)
+    assert(LastWarning().restricted == true and LastWarning().token == "test-token")
+    addon.SetMessageDestination("questDrop", "chat", false)
+    addon.SetMessageDestination("questDrop", "hud", true)
+    addon.SendMessage("questDrop", "hud only")
+    assert(LastWarning().chat == nil and LastWarning().hud == "hud only")
+    addon.SetMessageDestination("questDrop", "chat", true)
+    addon.SendMessage("questDrop", "both")
+    assert(LastWarning().chat == "both" and LastWarning().hud == "both")
+end)
+
+Test("Drop Now works while disabled and does not alter the Auto-Refuse list", function()
+    local calls, addon = LoadAddon(nil, nil, { "Manual Quest" })
+    addon.AddAlways("Keep Entry")
+    addon.SetEnabled(false)
+    local before = DeepCopy(addon.GetSelectedAutoRefuseList())
+    assert(addon.DropNow(1, "Manual Quest"))
+    assert(#calls.abandoned == 1)
+    assert(DeepEqual(addon.GetSelectedAutoRefuseList(), before))
+end)
+
+Test("stale manual selection is rejected without abandonment", function()
+    local calls, addon = LoadAddon(nil, nil, { "Current Quest" })
+    assert(not addon.DropNow(1, "Old Quest"))
+    assert(not addon.DropNow(77, "Current Quest"))
+    assert(#calls.abandoned == 0)
+end)
+
+Test("character lists start blank and confirmed copying replaces only that list", function()
+    local saved = {
+        Default = {
+            account = {
+                ["$AccountWide"] = {
+                    version = 1,
+                    enabled = false,
+                    messages = {
+                        enabledChanged = { hud = false, chat = true },
+                        questDrop = { hud = false, chat = true },
+                        error = { hud = true, chat = true },
+                    },
+                    autoRefuse = { "Shared One", "Shared Two" },
+                },
+            },
+        },
+    }
+    local calls, addon = LoadAddon(saved, nil, {})
+    addon.SetUseAccountWideList(false)
+    assert(#addon.state.character.autoRefuse == 0)
+    local dropdown = FindOption(calls.optionControls, "dropdown", "Copy from")
+    local go = FindOption(calls.optionControls, "button", "Go")
+    dropdown.setFunc("$AccountWide")
+    go.func()
+    assert(calls.dialogData.sourceLabel == "Account-wide")
+    assert(#addon.state.character.autoRefuse == 0)
+    dropdown.setFunc("$AccountWide")
+    go.func()
+    calls.dialogDefinition.buttons[1].callback({ data = calls.dialogData })
+    assert(#addon.state.character.autoRefuse == 2)
+    assert(addon.state.character.autoRefuse[1] == "Shared One")
+    assert(addon.state.accountWide.enabled == false)
+    assert(addon.state.accountWide.messages.enabledChanged.chat == true)
+    addon.AddAlways("Character Only")
+    assert(not addon.ContainsName("Character Only", addon.state.accountWide.autoRefuse))
+end)
+
+Test("copy validation rejects self-copy and unavailable sources", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    local shared = addon.GetSelectedAutoRefuseList()
+    assert(addon.ValidateCopySource("$AccountWide", shared) == nil)
+    assert(not addon.CopyAutoRefuseList("missing", shared))
+    assert(#calls.warnings >= 2)
+end)
+
+Test("quest cycling matches QuestCycleHotKeys and obeys enabled state", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    QUEST_JOURNAL_MANAGER.quests = {
+        { questIndex = 4 },
+        { questIndex = 8 },
+        { questIndex = 12 },
+    }
+    FOCUSED_QUEST_TRACKER.assistedData = { arg1 = 8 }
+    addon.PreviousQuest()
+    assert(FOCUSED_QUEST_TRACKER.tracked[1][2] == 4)
+    FOCUSED_QUEST_TRACKER.assistedData = { arg1 = 4 }
+    addon.PreviousQuest()
+    assert(FOCUSED_QUEST_TRACKER.tracked[2][2] == 12)
+    FOCUSED_QUEST_TRACKER.assistedData = nil
+    addon.PreviousQuest()
+    assert(#FOCUSED_QUEST_TRACKER.tracked == 2)
+    addon.NextQuest()
+    assert(FOCUSED_QUEST_TRACKER.nextCount == 1)
+    addon.SetEnabled(false)
+    addon.PreviousQuest()
+    addon.NextQuest()
+    assert(#FOCUSED_QUEST_TRACKER.tracked == 2)
+    assert(FOCUSED_QUEST_TRACKER.nextCount == 1)
+end)
+
+Test("toggle and settings hotkeys use the registered panel and account state", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    addon.ToggleEnabled()
+    assert(addon.state.accountWide.enabled == false)
+    addon.ToggleEnabled()
+    assert(addon.state.accountWide.enabled == true)
+    addon.OpenSettings()
+    assert(calls.openedPanel == addon.Settings.panel)
+end)
+
+Test("in-game Release Test Suite records its outcome", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    local passed, count, total = addon.RunReleaseTestSuite()
+    assert(passed and count == total and total == 4)
+    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 0.1.0 | 4/4 tests passed")
+    local recordedTiming = false
+    for _, message in ipairs(calls.debug) do
+        if message:find("Exact-name lookup performance:", 1, true) then recordedTiming = true end
+    end
+    assert(recordedTiming, "The successful performance test did not report its timing")
+end)
+
+Test("malformed release report is reported and replaced without changing other diagnostics", function()
+    local diagnostic = { releaseSuite = { testReports = "not a valid report", other = "keep" }, unrelated = "keep" }
+    local calls, addon = LoadAddon(nil, diagnostic, {})
+    assert(addon.state.diagnosticsReady)
+    assert(diagnostic.releaseSuite.testReports == nil)
+    assert(diagnostic.releaseSuite.other == "keep" and diagnostic.unrelated == "keep")
+    assert(#calls.debug > 0)
+    assert(addon.RunReleaseTestSuite())
+    assert(diagnostic.releaseSuite.testReports == "123456 | 0.1.0 | 4/4 tests passed")
+end)
+
+Test("malformed diagnostics containers are reported and preserved", function()
+    local diagnostic = { releaseSuite = "invalid", unrelated = "keep" }
+    local before = DeepCopy(diagnostic)
+    local calls, addon = LoadAddon(nil, diagnostic, {})
+    assert(not addon.state.diagnosticsReady and not addon.RunReleaseTestSuite())
+    assert(DeepEqual(diagnostic, before) and #calls.debug > 0)
+end)
+
+Test("unit-only provider runs the existing suite and completes its review", function()
+    local diagnostic = { unrelated = "keep", releaseSuite = { other = "keep" } }
+    local _, addon = LoadAddon(nil, diagnostic, {})
+    local suite = diagnostic.releaseSuite
+    assert(next(suite.testEntries.guidedTestLists) == nil)
+    assert(next(suite.testEntries.uiTriggers) == nil)
+    assert(next(suite.guidedTestLists) == nil)
+    local provider = addon.reviewtests
+    local notifications = 0
+    provider.SetRemote({ advanceTestEntry = function(entry)
+        assert(entry == "unitTests")
+        notifications = notifications + 1
+        provider.writeReviewProgress("review-1", 101051, 1, 1)
+    end })
+    provider.beginReviewProgress("review-1", 101051)
+    assert(suite.testReports == "123456 | 0.1.0 | IN PROGRESS")
+    provider.TriggerUnitTests("review-1")
+    assert(notifications == 1)
+    assert(suite.unitSuite.reviewId == "review-1")
+    assert(suite.unitSuite.passed == 4 and suite.unitSuite.total == 4)
+    assert(#suite.unitSuite.failures == 0)
+    assert(suite.testReports == "123456 | 0.1.0 | 1/1 tests passed | COMPLETE")
+    assert(suite.testReportsApiVersion == 101051)
+    assert(suite.other == "keep" and diagnostic.unrelated == "keep")
+    local _, reloaded = LoadAddon(nil, diagnostic, {})
+    assert(reloaded.state.diagnosticsReady and suite.unitSuite.reviewId == "review-1")
+end)
+
+Test("unit-only provider retains failures and rejects false completion", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    addon.GetReleaseTests = function()
+        return {
+            { name = "passes", run = function() end },
+            { name = "fails", run = function() error("deliberate failure") end },
+        }
+    end
+    local provider = addon.reviewtests
+    provider.SetRemote({ advanceTestEntry = function(entry) assert(entry == "unitTests") end })
+    provider.beginReviewProgress("review-2", 101051)
+    provider.TriggerUnitTests("review-2")
+    local suite = addon.state.diagnostics.releaseSuite
+    assert(suite.unitSuite.passed == 1 and suite.unitSuite.total == 2)
+    assert(#suite.unitSuite.failures == 1)
+    assert(suite.unitSuite.failures[1]:find("deliberate failure", 1, true))
+    assert(not pcall(provider.writeReviewProgress, "review-2", 101051, 1, 1))
+    assert(suite.testReports:find("IN PROGRESS", 1, true))
+    provider.writeReviewProgress("review-2", 101051, 0, 1)
+    assert(suite.testReports == "123456 | 0.1.0 | 0/1 tests passed | COMPLETE")
+end)
+
+Test("stale reviews and replaced remotes cannot record unit results", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    local provider = addon.reviewtests
+    local notifications, runs = 0, 0
+    local replacement = { advanceTestEntry = function() notifications = notifications + 1 end }
+    provider.SetRemote({ advanceTestEntry = function() notifications = notifications + 1 end })
+    provider.beginReviewProgress("old", 101051)
+    addon.GetReleaseTests = function()
+        return { { name = "replace remote", run = function()
+            runs = runs + 1
+            provider.SetRemote(replacement)
+        end } }
+    end
+    provider.TriggerUnitTests("old")
+    assert(runs == 1 and notifications == 0)
+    assert(addon.state.diagnostics.releaseSuite.unitSuite == nil)
+    provider.beginReviewProgress("new", 101051)
+    provider.TriggerUnitTests("old")
+    assert(runs == 1 and notifications == 0)
+    assert(addon.state.diagnostics.releaseSuite.testReportsReviewId == "new")
+end)
+
+Test("restarting a review while tests run discards the old result", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    local provider = addon.reviewtests
+    local notifications = 0
+    provider.SetRemote({ advanceTestEntry = function() notifications = notifications + 1 end })
+    provider.beginReviewProgress("old", 101051)
+    addon.GetReleaseTests = function()
+        return { { name = "start another review", run = function()
+            provider.beginReviewProgress("new", 101051)
+        end } }
+    end
+    provider.TriggerUnitTests("old")
+    local suite = addon.state.diagnostics.releaseSuite
+    assert(suite.testReportsReviewId == "new")
+    assert(suite.testReports == "123456 | 0.1.0 | IN PROGRESS")
+    assert(suite.unitSuite == nil and notifications == 0)
+end)
+
+Test("standalone run replaces review metadata without attributing old results", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    local provider = addon.reviewtests
+    local suite = addon.state.diagnostics.releaseSuite
+    local oldResult = { reviewId = "older", passed = 1, total = 1, failures = {} }
+    suite.unitSuite = oldResult
+    provider.SetRemote({ advanceTestEntry = function() error("stale notification") end })
+    provider.beginReviewProgress("unfinished", 101051)
+    addon.GetReleaseTests = function() return { { name = "pass", run = function() end } } end
+    assert(addon.RunReleaseTestSuite())
+    assert(suite.testReports == "123456 | 0.1.0 | 1/1 tests passed")
+    assert(suite.testReportsReviewId == nil and suite.testReportsApiVersion == nil)
+    assert(suite.unitSuite == oldResult)
+    provider.TriggerUnitTests("unfinished")
+    assert(suite.unitSuite == oldResult)
+    local warned = false
+    for _, message in ipairs(calls.debug) do
+        if message:find("review", 1, true) then warned = true end
+    end
+    assert(warned, "Replacing an unfinished review must be reported")
+end)
+
+Test("standalone run clears metadata from a completed review", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    local provider = addon.reviewtests
+    provider.SetRemote({ advanceTestEntry = function()
+        provider.writeReviewProgress("completed", 101051, 1, 1)
+    end })
+    provider.beginReviewProgress("completed", 101051)
+    addon.GetReleaseTests = function() return { { name = "pass", run = function() end } } end
+    provider.TriggerUnitTests("completed")
+    local suite = addon.state.diagnostics.releaseSuite
+    local result = suite.unitSuite
+    assert(addon.RunReleaseTestSuite())
+    assert(suite.testReportsReviewId == nil and suite.testReportsApiVersion == nil)
+    assert(suite.testReports == "123456 | 0.1.0 | 1/1 tests passed")
+    assert(suite.unitSuite == result)
+end)
+
+Test("interrupted standalone report remains incomplete and can be rerun", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    addon.GetReleaseTests = function() error("suite unavailable") end
+    assert(not pcall(addon.RunReleaseTestSuite))
+    local suite = addon.state.diagnostics.releaseSuite
+    assert(suite.testReports == "123456 | 0.1.0 | IN PROGRESS")
+    assert(suite.testReportsReviewId == nil and suite.testReportsApiVersion == nil)
+    local _, reloaded = LoadAddon(nil, QuestBlocker_Diagnostics, {})
+    reloaded.GetReleaseTests = function() return { { name = "pass", run = function() end } } end
+    assert(reloaded.RunReleaseTestSuite())
+    assert(suite.testReports == "123456 | 0.1.0 | 1/1 tests passed")
+end)
+
+Test("malformed provider fields are reported and preserved", function()
+    local diagnostic = { releaseSuite = {
+        testEntries = { guidedTestLists = {}, uiTriggers = {} },
+        guidedTestLists = {},
+        unitSuite = "invalid",
+    }, unrelated = "keep" }
+    local before = DeepCopy(diagnostic)
+    local calls, addon = LoadAddon(nil, diagnostic, {})
+    assert(not addon.state.diagnosticsReady)
+    assert(DeepEqual(diagnostic, before))
+    local named = false
+    for _, message in ipairs(calls.debug) do
+        if message:find("unitSuite", 1, true) then named = true end
+    end
+    assert(named, "The malformed field must be named")
+    assert(not addon.RunReleaseTestSuite())
+end)
+
+Test("malformed definitions and report metadata are reported and preserved", function()
+    local invalid = {
+        { field = "testEntries", value = "invalid" },
+        { field = "guidedTestLists", value = { unexpected = {} } },
+        { field = "testReportsApiVersion", value = "invalid" },
+    }
+    for _, item in ipairs(invalid) do
+        local suite = {
+            testEntries = { guidedTestLists = {}, uiTriggers = {} },
+            guidedTestLists = {},
+        }
+        suite[item.field] = item.value
+        local diagnostic = { releaseSuite = suite, unrelated = "keep" }
+        local before = DeepCopy(diagnostic)
+        local calls, addon = LoadAddon(nil, diagnostic, {})
+        assert(not addon.state.diagnosticsReady and DeepEqual(diagnostic, before))
+        local named = false
+        for _, message in ipairs(calls.debug) do
+            if message:find(item.field, 1, true) then named = true end
+        end
+        assert(named, "The malformed field must be named: " .. item.field)
+    end
+end)
+
+if #failures > 0 then
+    for _, failure in ipairs(failures) do print("FAIL " .. failure) end
+    error(tostring(#failures) .. " of " .. tostring(testCount) .. " QuestBlocker tests failed")
+end
+
+print("OK - " .. tostring(testCount) .. " QuestBlocker tests passed")
