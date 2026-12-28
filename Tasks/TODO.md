@@ -1,8 +1,4 @@
 # Tim's ideas to turn into formal todos
-votan's keybinder / normal keybinder - use modifier keys. game doesn't let me any more, and I have to hack the sv for votan to do it. an in game way to add a keybind to votan would work, or a fix for the keybinder
-
-pa worker, or banker or something that moves stuff from bag to bank to bag etc. leaves the inventory in a wierd state. it has ghost entries. stuff that I have removed still shows up but with the 'ww icon' on it. Things that I pick up show as different things, - you can tell by their tooltips. This doesn't appear to happen when my addons do it, and the behaviour predates any of my addons, but it would be interesting to see what is going on here - inspecting the pa code might shed some light on it. Failing that, it might be that ic can implement some of the transfer functions that pa worker does, but it would be a shame to have to do that work if a fix can be suggested to pa's author, or a patch can be applied in lib or something
-
 quick 
 # Suite Master To-Do List
 
@@ -36,7 +32,7 @@ IC's copy remains in use until the separately approved IC039 migration.
 
 ## Section A: 🛠️ In Progress & Immediate Tasks
 
-- **QT001. QuestingTools:** Maintain a list of quests to drop immediately,
+- **QT001. QuestBlocker:** Maintain a list of quests to drop immediately,
   using the same `AbandonQuest` method as AutoAbandonContracts. Provide a UI
   listing the current character's active quests so the user can choose quests
   to block, plus hotkeys and UI to enable or disable the addon as a whole.
@@ -44,12 +40,23 @@ IC's copy remains in use until the separately approved IC039 migration.
   QuestCycleHotKeys and its existing key bindings unchanged when both coexist.
   Specify list management, storage scope, handling of already-active quests
   and safeguards before implementation; add focused tests and the MAS Debug
-  Key suite. The current [addon scaffold](../AddOns/QuestingTools/README.md)
+  Key suite. The current [addon scaffold](../AddOns/QuestBlocker/README.md)
   does not refuse quests or modify AutoAbandonContracts.
+- **QT002. QuestBlocker review-testing integration:** Expose the existing
+  synthetic unit suite through TimsPrivateTestSuite without guided tests or UI
+  triggers. See the [draft spec](<../AddOns/QuestBlocker/Current Plans/ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md>)
+  and [provisional plan](<../AddOns/QuestBlocker/Current Plans/ReviewTestingIntegration/002 ReviewTestingIntegration - Implementation Plan.md>).
+- **TPS003. Test and debug window:** One window in LibTimsUtilities for every
+  addon's unit tests, debug tests, guided tests, results, logs, data setup and
+  settings backup. Each addon owns its tests, and guided tests are lists of
+  steps. First used for InventoryCompanion's price checks. Draft, not approved;
+  see the [specification](<../AddOns/LibTimsUtilities/Current Plans/TestAndDebugWindow/001 TestAndDebugWindow - Specification.md>).
+  If approved, it replaces IC034, IC041, NOM007 and FBG004.
 - **AAM001. AssistantsAndMore:** Specify and implement hotkeys for assistants,
   mementos and companions, with focused tests and the MAS Debug Key suite.
   The current [addon scaffold](../AddOns/AssistantsAndMore/README.md) has no
-  hotkey behavior and does not modify TimCollectibles.
+  hotkey behavior and does not modify TimCollectibles. To be covered by KEY001
+  instead of being built separately.
 - **IC039. InventoryCompanion LibTimsUtilities migration:** With LIB002 now
   published, remove IC's duplicate shared utilities while retaining IC-owned
   interaction helpers, depend on the published minimum, verify behavior, and
@@ -88,6 +95,16 @@ Normal F16 crafting/banking observation remains open under F16 below.
 
 ## Section B: 🐛 Bug Fixes (Pending)
 
+- **MAS002. PersonalAssistant phantom inventory follow-up:** The installed full
+  diagnostic patch is **NOT READY**: independent review failed because an
+  ordinary fill followed by a same-item merge is rejected even after settlement,
+  a material behavior regression. Offline test passes do not establish
+  suitability; correcting this requires a serialization redesign. The
+  [investigation record](PA-PhantomInventory/README.md) preserves the full
+  patch and identifies the tested minimal diagnostic recovery. Leave runtime
+  changes pending Tim's decision; share the A/B/A observations with the PA
+  author and reassess after updates. A/B/A evidence implicates the transfer
+  path but does not establish the underlying cause.
 - **IC001 (B3). Item Transfer Edge Cases:** Audit and refine bank/chest transfer
   execution plans and stack merging helpers.
 - **IC002 (B4). Account-Wide AutoCategory Initial Setup Choice:** Make the initial
@@ -152,6 +169,27 @@ Normal F16 crafting/banking observation remains open under F16 below.
 
 ## Section D: 🚀 Features Roadmap (Pending)
 
+- **KEY001. Keybind Mapper (Idea):** A new addon that answers two questions:
+  which keys are free, and what do S, Shift-S, Alt-S and Ctrl-Alt-S each do?
+  It also sets bindings with modifiers, which currently means editing Votan's
+  saved variables by hand. Not specified or approved for implementation.
+  - **Window idea:** a clickable keyboard diagram. Shift, Ctrl and Alt buttons
+    switch the whole board to show what is free with those modifiers. Clicking
+    a key lists all eight combinations in a side panel, where a binding can be
+    set or cleared.
+  - **Points to settle:** an unbound combination may still clash in play
+    (Shift-S while Shift is sprint and S is walk back); one key can do different
+    things in normal play, menus and housing; UK and US layouts; mouse buttons.
+  - **Votan's Keybinder:** use its saved data or methods, or do a similar job
+    and stand alone. Undecided. Overlap is fine, as this addon does more.
+  - **Decided 27 December 2026:** it replaces TimCollectibles, which stays
+    published with no further releases. Planning chooses which of its functions
+    to keep. Write it from scratch without copying tralce's or Votan's code.
+    Existing users would need to set those hotkeys again.
+  - **Lead to test in game:** `KEYBINDINGS_MANAGER:SetChordingAlwaysEnabled(true)`
+    may make the game's own binding screen accept modifiers. TimCollectibles,
+    rChat and FCO ItemSaver override `KEYBINDING_MANAGER` instead, which the
+    local copy of the game source shows the binding dialog does not check.
 - **IC009 (D1). Auto-Restock & Stack Balancer:** Add `targetCount` settings and
   `autoBalance` toggles to tracked items to automatically queue
   deposits/withdrawals upon opening a bank or chest.
