@@ -38,7 +38,7 @@ if not addon_root.is_dir() or not manifest.is_file():
 
 manifest_text = manifest.read_text(encoding="utf-8-sig")
 required_manifest_lines = (
-    "## DependsOn: LibAddonMenu-2.0>=43 LibTimsUtilities>=10101",
+    "## DependsOn: LibAddonMenu-2.0>=43 LibTimsUtilities>=10100",
     "Bindings.xml",
     "main.lua",
     "QuestBlocker_Settings.lua",
