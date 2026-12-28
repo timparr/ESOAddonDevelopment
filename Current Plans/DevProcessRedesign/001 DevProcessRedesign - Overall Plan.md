@@ -7,13 +7,13 @@ Tim wants a streamlined way of working on the ESO addons that:
 - gives a decent overview of the ideas, with a new idea added at any moment;
 - doesn't cost many tokens.
 
-The session "DevProcessRedesign ticket system design" holds this plan and designs stage 1. Building and release each get a fresh session when their turn comes.
+Building and release each get a fresh session, which starts from the issue for that stage.
 
 ## Stages
 
 1. **Issues** (done on 28/12/26): the list is in GitHub instead of `Tasks/TODO.md`. See "Stage 1" below.
-2. **Building:** plan, build and review steps at two speeds, with a script that checks ESOUI's rules. Brief not written yet.
-3. **Release:** a slimmer release process that starts from the finished issues. Brief not written yet.
+2. **Building:** plan, build and review steps at two speeds, with a script that checks ESOUI's rules. The brief is issue #96.
+3. **Release:** a slimmer release process that starts from the finished issues. The issue is #56 (MAS001).
 
 Each stage is usable before the next one starts. Nothing is built until Tim says go to that stage's detailed plan.
 
