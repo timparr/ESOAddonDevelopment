@@ -605,7 +605,7 @@ Test("in-game Release Test Suite records its outcome", function()
     local calls, addon = LoadAddon(nil, nil, {})
     local passed, count, total = addon.RunReleaseTestSuite()
     assert(passed and count == total and total == 3)
-    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.0 | 3/3 tests passed")
+    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 3/3 tests passed")
     local recordedTiming = false
     for _, message in ipairs(calls.debug) do
         if message:find("Exact-name lookup performance:", 1, true) then recordedTiming = true end
@@ -621,7 +621,7 @@ Test("malformed release report is reported and replaced without changing other d
     assert(diagnostic.releaseSuite.other == "keep" and diagnostic.unrelated == "keep")
     assert(#calls.debug > 0)
     assert(addon.RunReleaseTestSuite())
-    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.0 | 3/3 tests passed")
+    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 3/3 tests passed")
 end)
 
 Test("malformed diagnostics containers are reported and preserved", function()
@@ -647,13 +647,13 @@ Test("unit-only provider runs the existing suite and completes its review", func
         provider.writeReviewProgress("review-1", 101051, 1, 1)
     end })
     provider.beginReviewProgress("review-1", 101051)
-    assert(suite.testReports == "123456 | 1.0.0 | IN PROGRESS")
+    assert(suite.testReports == "123456 | 1.0.1 | IN PROGRESS")
     provider.TriggerUnitTests("review-1")
     assert(notifications == 1)
     assert(suite.unitSuite.reviewId == "review-1")
     assert(suite.unitSuite.passed == 3 and suite.unitSuite.total == 3)
     assert(#suite.unitSuite.failures == 0)
-    assert(suite.testReports == "123456 | 1.0.0 | 1/1 tests passed | COMPLETE")
+    assert(suite.testReports == "123456 | 1.0.1 | 1/1 tests passed | COMPLETE")
     assert(suite.testReportsApiVersion == 101051)
     assert(suite.other == "keep" and diagnostic.unrelated == "keep")
     local _, reloaded = LoadAddon(nil, diagnostic, {})
@@ -679,7 +679,7 @@ Test("unit-only provider retains failures and rejects false completion", functio
     assert(not pcall(provider.writeReviewProgress, "review-2", 101051, 1, 1))
     assert(suite.testReports:find("IN PROGRESS", 1, true))
     provider.writeReviewProgress("review-2", 101051, 0, 1)
-    assert(suite.testReports == "123456 | 1.0.0 | 0/1 tests passed | COMPLETE")
+    assert(suite.testReports == "123456 | 1.0.1 | 0/1 tests passed | COMPLETE")
 end)
 
 Test("stale reviews and replaced remotes cannot record unit results", function()
@@ -718,7 +718,7 @@ Test("restarting a review while tests run discards the old result", function()
     provider.TriggerUnitTests("old")
     local suite = addon.state.diagnostics.releaseSuite
     assert(suite.testReportsReviewId == "new")
-    assert(suite.testReports == "123456 | 1.0.0 | IN PROGRESS")
+    assert(suite.testReports == "123456 | 1.0.1 | IN PROGRESS")
     assert(suite.unitSuite == nil and notifications == 0)
 end)
 
@@ -732,7 +732,7 @@ Test("standalone run replaces review metadata without attributing old results", 
     provider.beginReviewProgress("unfinished", 101051)
     addon.GetReleaseTests = function() return { { name = "pass", run = function() end } } end
     assert(addon.RunReleaseTestSuite())
-    assert(suite.testReports == "123456 | 1.0.0 | 1/1 tests passed")
+    assert(suite.testReports == "123456 | 1.0.1 | 1/1 tests passed")
     assert(suite.testReportsReviewId == nil and suite.testReportsApiVersion == nil)
     assert(suite.unitSuite == oldResult)
     provider.TriggerUnitTests("unfinished")
@@ -757,7 +757,7 @@ Test("standalone run clears metadata from a completed review", function()
     local result = suite.unitSuite
     assert(addon.RunReleaseTestSuite())
     assert(suite.testReportsReviewId == nil and suite.testReportsApiVersion == nil)
-    assert(suite.testReports == "123456 | 1.0.0 | 1/1 tests passed")
+    assert(suite.testReports == "123456 | 1.0.1 | 1/1 tests passed")
     assert(suite.unitSuite == result)
 end)
 
@@ -766,12 +766,12 @@ Test("interrupted standalone report remains incomplete and can be rerun", functi
     addon.GetReleaseTests = function() error("suite unavailable") end
     assert(not pcall(addon.RunReleaseTestSuite))
     local suite = addon.state.diagnostics.releaseSuite
-    assert(suite.testReports == "123456 | 1.0.0 | IN PROGRESS")
+    assert(suite.testReports == "123456 | 1.0.1 | IN PROGRESS")
     assert(suite.testReportsReviewId == nil and suite.testReportsApiVersion == nil)
     local _, reloaded = LoadAddon(nil, QuestBlocker_Diagnostics, {})
     reloaded.GetReleaseTests = function() return { { name = "pass", run = function() end } } end
     assert(reloaded.RunReleaseTestSuite())
-    assert(suite.testReports == "123456 | 1.0.0 | 1/1 tests passed")
+    assert(suite.testReports == "123456 | 1.0.1 | 1/1 tests passed")
 end)
 
 Test("malformed provider fields are reported and preserved", function()
