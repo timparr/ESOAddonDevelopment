@@ -255,6 +255,11 @@ tasks. Superseded approaches and closed proposals are not carried forward.
 Entries are self-contained so useful ideas survive removal of the old plans.
 They may be refined or discarded during future triage.
 
+- **MAS003. BBCode editor (Idea):** A small editor for each addon's ESOUI
+  ReadMe and changelog. Pick an addon, edit the text as it will look on ESOUI,
+  and Save writes the BBCode source. Start as a page of its own; it could later
+  become a pane in the workspace app. Until then, edits go through Word and are
+  converted by hand.
 - **IC020 (F1). Configurable Currency Grid Columns:** Promoted to active standalone
   task D10.3 after a fresh discussion; the integrated HUD-editor path remains
   abandoned.
