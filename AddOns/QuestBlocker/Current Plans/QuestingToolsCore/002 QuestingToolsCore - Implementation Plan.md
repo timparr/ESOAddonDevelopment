@@ -1,5 +1,9 @@
 # QuestingToolsCore: implementation plan
 
+The addon was subsequently renamed QuestBlocker. Paths and identities below
+describe the original implementation and its historical evidence; current
+paths and rename verification are recorded in the wash-up.
+
 Status: Implementation in progress; plan approval and pre-implementation gate complete
 TODO item: [QT001, QuestingTools](../../../../Tasks/TODO.md)
 Spec: [001 QuestingToolsCore - Specification.md](<001 QuestingToolsCore - Specification.md>)
@@ -21,7 +25,7 @@ This document proposes code shape only.
 | `C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\QuestingTools\QuestingTools.txt` | Existing installed manifest and scaffold identity. | Add required dependencies, bindings and implementation files in load order. | Gains runtime dependencies and feature registration. | Yes: manifest scope. |
 | `C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\QuestingTools\main.lua` | Existing installed identity table only. | Implement initialization, saved-state validation, quest behavior and hotkey callbacks. | Gains runtime state and feature behavior. | Yes: runtime scope. |
 | `C:\Users\timpa\OneDrive\Documents\Elder Scrolls Online\live\AddOns\QuestingTools\QuestingTools_Settings.lua` | Does not exist. | Add the LAM settings panel and list/profile controls. | Gains UI presentation and callbacks. | Yes: runtime scope. |
-| [Release Profiles/QuestingTools.psd1](<../../../../Release Profiles/QuestingTools.psd1>) | Identifies the installed checkout and its unsupported test/release capabilities. | Set the offline test entry point to the QuestingTools Python/Lupa runner and remove that entry point from `Unsupported`; keep packaging and publishing disabled. | Enables MAS offline test discovery only. | Yes |
+| [Release profile](<../../../../Release Profiles/QuestBlocker.psd1>) | Identifies the installed checkout and its unsupported test/release capabilities. | Set the offline test entry point to the QuestingTools Python/Lupa runner and remove that entry point from `Unsupported`; keep packaging and publishing disabled. | Enables MAS offline test discovery only. | Yes |
 
 No other existing files are planned for modification.
 
@@ -164,7 +168,7 @@ library-level work.
 | D3 | Immediate abandon after adding active quest vs separate now/always actions. | `Drop Now` abandons directly; `Drop Always` is future-only. | Agreed: 2026-12-21 |
 | D4 | Add separate UI module vs keep all implementation in `main.lua`. | Put the settings panel and dynamic controls in `QuestingTools_Settings.lua`; keep state and quest behavior in `main.lua`. | Technical decision: separate UI surface keeps the profile/list presentation isolated without generalizing addon-specific saved-data logic. |
 | D5 | Separate cycling actions versus suppressing or superseding QuestCycleHotKeys. | Use distinct QuestingTools-prefixed actions and leave QuestCycleHotKeys and its assignments unchanged. | Agreed: 2026-12-21; both addons may remain active. |
-| D6 | Required versus optional shared-library integration. | Require `LibTimsUtilities>=10101` and `LibAddonMenu-2.0>=43`; no fallback or duplicate implementation. | LibTimsUtilities agreed 2026-12-21; LibAddonMenu minimum matches the existing settings-panel consumer and installed library. |
+| D6 | Required versus optional shared-library integration. | Require `LibTimsUtilities>=10100` and `LibAddonMenu-2.0>=43`; no fallback or duplicate implementation. | LibTimsUtilities agreed 2026-12-21; LibAddonMenu minimum matches the existing settings-panel consumer and installed library. |
 | D7 | SavedVariables ownership and proposed shape. | Use the file shape below, with the same schema version in account and character profiles as in IC. | Tim agreed the shape and restored per-profile versions for easier lift/shift on 2026-12-22. The proposed initial version and safeguards are described below. |
 | D8 | Direct ESO settings UI vs LibAddonMenu. | Require `LibAddonMenu-2.0>=43` and use its registered settings panel. | Spec clarification: use the existing LAM panel and require the installed minimum used by InventoryCompanion. |
 | D9 | Initial schema number. | Use `1` for the first supported QuestingTools schema, after the pre-load checks below. | Technical proposal; not a schema bump of an existing supported release. |
@@ -274,8 +278,8 @@ reject incompatible data as close to the load boundary as possible.
   must place the library before QuestingTools. QuestingTools must validate the
   required public API/instance contract at initialization and fail near the
   boundary if a required method is unavailable or incompatible.
-- Minimum manifest version is `LibTimsUtilities>=10101`, matching the library's
-  `AddOnVersion` 10101. Do not silently lower or omit the minimum.
+- Minimum manifest version is `LibTimsUtilities>=10100`, matching the library's
+  published version 1.1.0. Do not silently lower or omit the minimum.
 - Addon-owned state and internal contracts must not be nil-guarded as a silent
   substitute for implementation bugs.
 - Malformed entries must not match all quests or trigger abandonment.
@@ -314,7 +318,7 @@ N/A. No textures or UI art are proposed.
     `OfflineTestEntryPoint = 'AddOns\QuestingTools\Tests\Run-QuestingToolsTests.py'`
     and `Unsupported.OfflineTestEntryPoint = ''`.
 - Changes: declare `LibAddonMenu-2.0>=43` and
-  `LibTimsUtilities>=10101`. Before either ZOS SavedVariables constructor,
+  `LibTimsUtilities>=10100`. Before either ZOS SavedVariables constructor,
   `PrepareSavedVariables` validates every existing profile and rejects
   malformed, unversioned, unsupported or newer-than-1 data without mutation.
   No legacy shape is recognized. Then initialize account-wide and character-ID

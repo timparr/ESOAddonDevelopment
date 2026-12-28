@@ -1,5 +1,10 @@
 # QuestingToolsCore: feature spec
 
+Naming update, 27 December 2026: Tim chose QuestBlocker as the complete addon
+identity. References to QuestingTools below describe the same addon under its
+original name; the current addon, saved-variable and binding identifiers use
+the QuestBlocker prefix. Existing QuestingTools saved data is not migrated.
+
 Status: Approved 2026-12-22; later clarifications reflect Tim's explicit
 directions and are covered by the conditional implementation approval.
 TODO item: [QT001, QuestingTools](../../../../Tasks/TODO.md)
@@ -24,7 +29,7 @@ This is a draft specification, not a description of shipped behavior.
   addon enable/disable control to pause all QuestingTools refusal and cycling
   behavior while retaining the configured drop list and keybinds.
 - **Share established addon utilities.** QuestingTools requires
-  `LibTimsUtilities>=10101` and may use its reviewed methods for UI, formatting,
+  `LibTimsUtilities>=10100` and may use its reviewed methods for UI, formatting,
   diagnostics or test integration where the implementation needs them.
 
 ## Scope and non-goals
@@ -42,7 +47,7 @@ This is a draft specification, not a description of shipped behavior.
   - Previous/next quest hotkeys equivalent to QuestCycleHotKeys.
   - Independent, addon-prefixed QuestingTools keybind actions, preserving
     QuestCycleHotKeys' existing actions and assignments.
-  - A required load-time dependency on `LibTimsUtilities>=10101`.
+  - A required load-time dependency on `LibTimsUtilities>=10100`.
 - Out of scope:
   - Modifying AutoAbandonContracts behavior or saved variables.
   - Modifying or suppressing QuestCycleHotKeys.
@@ -196,7 +201,7 @@ own Debug Key for the MAS Release Test Suite.
 - Preserve QuestCycleHotKeys' previous/next semantics in QuestingTools while
   using separate QuestingTools-prefixed actions. Leave QuestCycleHotKeys'
   actions and assignments unchanged.
-- Declare `LibTimsUtilities>=10101` as a required dependency in the manifest.
+- Declare `LibTimsUtilities>=10100` as a required dependency in the manifest.
   QuestingTools must not provide fallback implementations of methods owned by
   the library or continue as if the dependency contract is available.
 - Declare `LibAddonMenu-2.0>=43` as a required dependency for the settings
@@ -223,7 +228,7 @@ own Debug Key for the MAS Release Test Suite.
 | AC6 | Malformed saved data is reported and rejected without changing unrelated saved variables or abandoning quests based on malformed entries. Only explicitly recognized legacy data follows a documented migration. | Synthetic boundary/migration tests; no live SavedVariables mutation. |
 | AC7 | The MAS Debug Key suite discovers and runs the QuestingTools test suite; normal addon operation does not depend on test UI. | Offline runner suite and approved in-game Release Test Suite run. |
 | AC8 | AutoAbandonContracts behavior is unchanged during the feature. | Dependency/load regression and source review. |
-| AC9 | QuestingTools declares `LibTimsUtilities>=10101` as required and the installed runtime exposes that dependency before QuestingTools initialization. | Manifest/source review, offline load test, and approved in-game load. |
+| AC9 | QuestingTools declares `LibTimsUtilities>=10100` as required and the installed runtime exposes that dependency before QuestingTools initialization. | Manifest/source review, offline load test, and approved in-game load. |
 | AC10 | **Drop Now** requests abandonment of the selected active quest without a confirmation dialog or lost-progress warning and does not change the drop-always list. | Focused synthetic UI callback tests and approved in-game observation. |
 | AC11 | Account-wide enabled/disabled and error messages default to HUD and chat; quest-drop messages default to chat only. Each has independent HUD and chat controls; enabled and list selection use their respective account and character scopes. | Synthetic defaults, multi-character and destination-combination tests and approved in-game UI observation. |
 | AC12 | The active-quest list and drop-always list are each displayed in alphabetical order by quest name. | Focused list-order tests and approved in-game UI observation. |
@@ -246,7 +251,7 @@ own Debug Key for the MAS Release Test Suite.
 | D3 | Add-only future refusal versus immediate abandon of newly selected active quests. | Separate the actions: Drop Now abandons the active quest; Drop Always adds exact-name future refusal without an immediate abandon. | Agreed: 2026-12-21 |
 | D4 | Account-wide addon enable state versus character-specific state. | Account-wide enabled state, independent of drop-list scope. | Tim changed the earlier per-character decision on 2026-12-22 to avoid settings being fiddly across characters. |
 | D5 | Separate cycling actions versus suppressing or superseding QuestCycleHotKeys. | Use addon-prefixed QuestingTools actions; leave QuestCycleHotKeys independent and unchanged. | Agreed: 2026-12-21; both addons may remain active. |
-| D6 | Use no shared library versus add LibTimsUtilities as a required utility dependency. | Require `LibTimsUtilities>=10101`; use only reviewed public methods and no duplicate fallback implementations. | Agreed: 2026-12-21 |
+| D6 | Use no shared library versus add LibTimsUtilities as a required utility dependency. | Require `LibTimsUtilities>=10100`; use only reviewed public methods and no duplicate fallback implementations. | Agreed: 2026-12-21 |
 | D7 | ESO addon settings panel versus a separate QuestingTools window. | Use the addon settings panel. | Agreed: 2026-12-21; Tim: "6 is settings panel". |
 | D8 | Require confirmation or a lost-progress warning for **Drop Now**, or act directly. | Act without either. | Agreed: 2026-12-21; Tim: "8 no" and "q8 it shouldn't". |
 | D9 | Message destinations and options layout. | Account-wide HUD/chat controls for enabled/disabled, quest drops and errors; no separate silent mode. List selection remains per character. | Agreed: 2026-12-21; defaults and account-wide message scope agreed 2026-12-22. |
@@ -277,8 +282,8 @@ own Debug Key for the MAS Release Test Suite.
 - The QuestingTools repository folder is currently an inert README-only
   scaffold; implementation requires a real manifest/init source, test entry
   point, and MAS profile test wiring.
-- `LibTimsUtilities` is an ESO library with manifest version `1.1.1` and
-  `AddOnVersion=10101`. QuestingTools must declare that minimum version and
+- `LibTimsUtilities` is an ESO library. QuestingTools must declare version
+  `1.1.0` (`AddOnVersion=10100`), the published version, as its minimum and
   use only library methods verified in the implementation plan.
 - Verify that the chosen settings-panel implementation can refresh the
   active-quest list as quests change.
