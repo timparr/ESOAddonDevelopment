@@ -80,9 +80,11 @@ deciding.
   read-only objective. Identify the reviewer and the document revision/commit
   reviewed. Fix confirmed issues that need no decision under the review findings
   workflow; review does not authorize implementation.
-- Assess clarity, consistency, completeness, user-visible edge cases,
-  compatibility, scope, feasibility, and whether acceptance criteria are
-  measurable. Separate confirmed defects, questions, and optional suggestions.
+- Focus on requirement holes: missing user flows or UI states, poorly specified
+  behavior/defaults/boundaries, ambiguity or contradiction, compatibility or
+  scope gaps, and acceptance criteria that cannot verify the intended user
+  outcome. Do not turn spec review into a nitty-gritty implementation/API
+  review unless a technical constraint exposes a product requirement gap.
 - Apply the [review findings workflow](README.md#review-findings) to the spec
   and provisional plan.
 - Obtain explicit spec approval with no unresolved blocking findings or product
@@ -117,11 +119,12 @@ deciding.
 - Use a different agent from the plan author, with the approved spec, current
   plan, and relevant source. The reviewer may have reviewed the spec, but must
   not have authored the plan it now reviews.
-- Assess spec coverage, correctness of source assumptions, sequencing,
-  integration surfaces, saved-data safety, fail-fast contracts, maintainability,
-  explicit method contracts/caller wiring, and adequacy of the verification
-  strategy. Do not substitute product redesign
-  for assessment of the agreed requirements.
+- Focus on major technical choices likely to require rework: architecture and
+  data ownership, lifecycle/load order, external contracts, saved-data safety
+  and compatibility, caller wiring, sequencing, and whether tests can verify
+  the agreed behavior. Check source assumptions needed to assess those choices;
+  defer low-impact mechanics that can be tried directly during implementation.
+- Do not substitute product redesign for assessment of the agreed requirements.
 - Apply the [review findings workflow](README.md#review-findings).
 - Record Tim's clear GO to implement and the plan revision. The GO approves the
   plan; a separate plan approval is not needed. It may be given before review
@@ -146,10 +149,10 @@ deciding.
 
 - Give a different agent from the implementer the approved spec/plan, exact diff
   or source identity, relevant callers, and actual test evidence.
-- Review implementation against requirements and project rules, including
-  behavior preservation, internal/external boundaries, migration, lifecycle,
-  performance, and all relevant UX surfaces. Tests support review; they do not
-  replace source inspection.
+- Focus on wrong core logic or implementation shape, data safety, compatibility,
+  lifecycle/contracts, and behavior that fails the approved requirements.
+  Defer style and minor polish unless they affect behavior, safety or acceptance.
+  Tests support review; they do not replace source inspection.
 - Apply the [review findings workflow](README.md#review-findings) and
   [after-review steps](README.md#after-review). Product or design changes
   return to their earlier approval gates.

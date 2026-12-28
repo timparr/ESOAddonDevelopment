@@ -31,7 +31,7 @@ The add-on checkout contains the runtime, manifest, publishing source documents,
 
    RuntimeIdentity requires the manifest and manifest-listed runtime files to be clean and committed. If the schema changed, identify and verify the actual older-schema backup before the handoff.
 
-8. **Tim Runs the test round in the single installed checkout.** Run the add-on's Release Test Suite on the prepared runtime using its Debug Key binding. Reload or log out, then verify the result:
+8. **Tim Runs the test round in the single installed checkout.** Run the add-on's Release Test Suite on the prepared runtime. Reload or log out, then verify the result:
 
    ```powershell
    & '.\Release Tools\Read-ReleaseSuiteResult.ps1' -Addon <Addon> -ExpectedVersion <version>

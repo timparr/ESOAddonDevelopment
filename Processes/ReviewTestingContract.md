@@ -300,7 +300,10 @@ UI-only triggers.
       the specified arguments, and are guided-test and UI-trigger methods
       present when their entries are exposed?
 3. [ ] Does the suite cover important behavior and risks, including at least
-      one functional test and one performance test with a defined limit?
+      one functional test, and either a performance test with a defined workload
+      and limit when meaningful performance-sensitive or long-running work
+      exists, or an addon-specific decision recorded in its approved
+      specification or review explaining why a performance test is not needed?
 4. [ ] Does the suite report actual outcomes and counts, without treating
       skipped, incomplete, failed or missing tests as passes?
 5. [ ] When the suite finishes, does it store its result and call

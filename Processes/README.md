@@ -17,16 +17,29 @@ Completed feature folders belong in that project's `Archived Plans` folder.
 
 ## Review findings
 
-Timebox reviews at five minutes. If a review has not reached a result by then,
-stop the review, explain what is established and what is taking longer, and
-wait for Tim's direction before continuing it. Do not spend review time
-resolving low-impact details that can be exercised in the authorized
-implementation.
+Reviews are risk-first, not exhaustive. Look for problems that could force a
+change to approved behavior, major architecture, data shape or core logic, or
+that could compromise safety, compatibility or acceptance. Defer minor
+refinements to implementation or wash-up unless they affect behavior, safety
+or an acceptance criterion. Follow the stage-specific review focus in
+[FeatureDevelopment.md](FeatureDevelopment.md); do not expand a review into
+low-impact implementation details just because they are discoverable.
+Implementation and wash-up may address refinements that preserve approved
+scope, architecture, data shape and core logic. If a correction would change
+those, return to the relevant spec or plan gate instead of treating it as
+minor wash-up work.
 
-For any review, verify each suspected finding and map it to the underlying open
-question or questions. Do not assume a one-to-one mapping: a finding can raise
-multiple questions, and one question can address multiple findings. Cross-
-reference them in the review record and the relevant spec or plan.
+Timebox each review to five minutes. If it has not reached a result by then,
+pause and tell Tim what major risk or question remains, what evidence is
+established, and why it cannot be resolved quickly. Wait for direction before
+expanding the review; already-authorized implementation may proceed using the
+best available evidence. If no material issue is found, report that and defer
+minor or directly testable uncertainties to implementation or wash-up.
+
+For each reported material finding, verify it and map it to the underlying
+open question or questions. Do not assume a one-to-one mapping: a finding can
+raise multiple questions, and one question can address multiple findings.
+Cross-reference them in the review record and the relevant spec or plan.
 
 Resolve questions from settled requirements, contracts, project rules, and
 verified evidence yourself. Record the answers, remove resolved questions from
