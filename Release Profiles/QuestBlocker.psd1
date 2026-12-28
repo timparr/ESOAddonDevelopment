@@ -15,17 +15,17 @@
     DiagnosticsSavedVariable = 'QuestBlocker_Diagnostics'
     MasAddonFolder = 'AddOns\QuestBlocker'
     ESOUI = @{
-        Supported = $false
-        AddonId = $null
+        Supported = $true
+        AddonId = 5311
     }
     OfflineTestEntryPoint = 'AddOns\QuestBlocker\Tests\Run-QuestBlockerTests.py'
     Capabilities = @{
-        PackageRelease = $false
-        Publish = $false
+        PackageRelease = $true
+        Publish = $true
     }
     Unsupported = @{
-        PackageRelease = 'The initial release is planned as a manual upload.'
-        Publish = 'No ESOUI listing is configured.'
+        PackageRelease = ''
+        Publish = ''
         OfflineTestEntryPoint = ''
     }
 }
