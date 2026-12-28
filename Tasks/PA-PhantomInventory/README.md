@@ -50,7 +50,8 @@ On 23 December, delayed same-bag merges and existing-stack fills reproduced
 review findings before their corrections. Both regression suites pass afterward,
 including partial plans; conservative rejection of chained, net-zero and cyclic
 plans; source-before-destination and destination-before-source updates; identity
-changes; timeout; and bank-close cancellation. Author follow-up remains pending.
+changes; timeout; and bank-close cancellation. The findings
+have been sent to the PA author; no reply is recorded yet.
 
 ## File identity
 

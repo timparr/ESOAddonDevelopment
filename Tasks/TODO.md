@@ -102,8 +102,8 @@ Normal F16 crafting/banking observation remains open under F16 below.
   suitability; correcting this requires a serialization redesign. The
   [investigation record](PA-PhantomInventory/README.md) preserves the full
   patch and identifies the tested minimal diagnostic recovery. Leave runtime
-  changes pending Tim's decision; share the A/B/A observations with the PA
-  author and reassess after updates. A/B/A evidence implicates the transfer
+  changes pending Tim's decision. The observations have been sent to the PA
+  author; reassess after a reply or a PA update. A/B/A evidence implicates the transfer
   path but does not establish the underlying cause.
 - **IC001 (B3). Item Transfer Edge Cases:** Audit and refine bank/chest transfer
   execution plans and stack merging helpers.
