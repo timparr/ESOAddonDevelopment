@@ -476,7 +476,7 @@ function Backup-SavedVariables {
     Write-Output "SavedVariables source: $source"
     Write-Output "SavedVariables backup: $dest"
     Write-Output "SavedVariables backup SHA256: $sectionBody"
-    Write-Output 'Backup is the last-on-disk snapshot. Exit ESO before restoring it.'
+    Write-Output 'Backup is the last-on-disk snapshot. Log out to the character screen before restoring it.'
 }
 function Set-DevelopmentVersion([string]$version) {
     $encoded = Get-EncodedVersion $version
