@@ -388,3 +388,15 @@ Tim's wish after looking at the settings (D14 in the spec), built quietly on the
 - `closedGivers` is an account-wide set beside `closedSections`. Quests with no known giver are under `$Unknown` in it.
 - The sort order has never been released, so its new default needs no migration.
 - All 87 offline tests pass.
+
+A fresh reviewer found nothing serious, so the review is done. It compared 21,037 reused rows with fresh ones, using the
+game's own tick box code, and tried 18 deliberate breakages.
+
+| Finding | Outcome |
+|---|---|
+| No test noticed when a click on a heading didn't draw the list again | Fixed: test added |
+| Long headings could lose their quest count | Fixed after the review: the tick moves right on a heading, where a quest has **Remove** |
+| The ReadMe described the old list | Already changed, and saved by Tim |
+| A saved Name order from a development build stays | No change: only Tim has one, and it is on Quest giver |
+
+Left for the game: whether empty space is left to scroll through when many givers are closed.

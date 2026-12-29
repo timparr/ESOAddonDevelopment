@@ -442,7 +442,11 @@ Test("quest lists use distinct named scroll containers and show rows", function(
     end
     local function ClickHeading(index, part, button)
         local row = autoControl.rows[index]
+        local refreshes = calls.firedCallbacks["LAM-RefreshPanel"]
+        local isToggle = row.group ~= nil and button == nil
         row[part or "nameLabel"].handlers.OnMouseUp(nil, button or MOUSE_BUTTON_INDEX_LEFT, true)
+        assert(calls.firedCallbacks["LAM-RefreshPanel"] == refreshes + (isToggle and 1 or 0),
+            "the list must be drawn again")
     end
     assert(sortBy.name == "Sort by" and sortBy.getFunc() == "giver")
     assert(Shown() == "v +ONE (1), Both, v +TWO (1), Both, v grey+QUEST GIVER NOT KNOWN YET (1), Unknown")
