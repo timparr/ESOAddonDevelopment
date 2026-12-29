@@ -100,6 +100,7 @@ local function LoadAddon(savedVariables, diagnosticData, questNames, useReleased
     EVENT_SHOW_BOOK, EVENT_HIDE_BOOK, EVENT_QUEST_ADVANCED = "show-book", "hide-book", "quest-advanced"
     INTERACTION_BOOK = 7
     GetGameTimeMilliseconds = function() return calls.now end
+    zo_callLater = function(callback) calls.later = callback end
     GetLoreBookOverrideImageFromBookId = function(bookId) return "image " .. bookId, 3 end
     LORE_READER = { Show = function(_, ...) calls.reopened[#calls.reopened + 1] = { ... } end }
     SCENE_MANAGER = {
@@ -1492,10 +1493,34 @@ Test("a quest that moves on before the game has closed the book reopens it after
     calls.now = calls.now + 100
     calls.bookEvents[EVENT_QUEST_ADVANCED](0, 1, "Quest")
     assert(#calls.reopened == 0)
+    calls.isInWorld = false -- the book is still showing, and the game may close it after our handler
     calls.bookEvents[EVENT_HIDE_BOOK](0)
+    assert(#calls.reopened == 0)
+    calls.isClosingBook = true
+    calls.later()
     assert(#calls.reopened == 1)
-    calls.bookEvents[EVENT_HIDE_BOOK](0)
+    calls.later()
     assert(#calls.reopened == 1)
+end)
+
+Test("changing the settings forgets the last book and quest", function()
+    local calls, addon = LoadWithBooks("notQuest")
+    calls.bookEvents[EVENT_QUEST_ADVANCED](0, 1, "Quest")
+    addon.SetSkipBooks("notQuest")
+    assert(OpenBook(calls))
+    addon.SetSkipBooks("notQuest")
+    calls.bookEvents[EVENT_QUEST_ADVANCED](0, 1, "Quest")
+    assert(#calls.reopened == 0)
+end)
+
+Test("a book opened in a conversation that was started with the pause key held stays open", function()
+    local calls = LoadWithBooks("all")
+    calls.speaker, calls.keyDown = "Giver", "shift"
+    calls.events[EVENT_CHATTER_BEGIN](0, 0)
+    calls.keyDown = nil
+    assert(not OpenBook(calls))
+    calls.events[EVENT_CHATTER_END]()
+    assert(OpenBook(calls))
 end)
 
 Test("a skipped book doesn't reopen over another window, or after a later book", function()

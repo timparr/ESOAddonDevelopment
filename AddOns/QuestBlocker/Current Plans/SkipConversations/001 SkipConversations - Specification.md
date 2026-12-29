@@ -91,7 +91,7 @@ Updated: 2026-12-29
 - These are the same for all characters: **Currently enabled**, the messages, the
   hold key (#143), the learned givers and the sort order.
 - A character already using its own list starts with **Skip all dialog** on None
-  and **Skip books** off.
+  and **Skip books** on None.
 
 ### The Auto-Refuse list
 
@@ -138,7 +138,7 @@ as possible.
 | AC4 | Red choices, a red goodbye included, are never picked, shops and other services stay usable, and a hand-in the game would warn about is left to the player. | Autotest, and a shop in the game |
 | AC5 | Existing lists load unchanged with every tick on. | Autotest |
 | AC6 | Both sort orders show as described, including a quest with several givers and one with none. | Autotest, and a look in the game |
-| AC7 | Switching between shared and own settings changes the list, ticks and **Skip all dialog** together, and **Skip books** once #145 is built; until then nothing on screen mentions books. Copying replaces them all and leaves the account-wide settings alone. | Autotest |
+| AC7 | Switching between shared and own settings changes the list, ticks and **Skip all dialog** together, and **Skip books** with them. Copying replaces them all and leaves the account-wide settings alone. | Autotest |
 | AC8 | Nothing is skipped while QuestBlocker is disabled. | Autotest |
 | AC9 | Picking up a quest from a person records them, also for a quest not on the list and while disabled. A second giver is added, and another character sees both. A quest shared by another player records nobody. | Autotest |
 | AC10 | The ReadMe and changelog describe it. | Review |
