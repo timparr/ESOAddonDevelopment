@@ -25,9 +25,11 @@ Each stage is usable before the next one starts. Nothing is built until Tim says
 - **Release checks fit the change.** A release with the same code Tim has already checked needs no new check in the game.
 - **Specs, plans and wash-ups stay** as readable files in git, linked from the issue, because they help anyone picking up an addon to contribute. The templates keep their structure but get lighter and less rigid.
 
+- **Skills govern the process** (29/12/26): one to plan an issue, one to build it and, later, one to release. The pages in `Processes` describe how the work is done and don't prescribe it.
+
 ## Proposed, and not yet confirmed by Tim
 
-- One short process file per stage in this repo (Planning, Building, Testing, Release) and one ESOUI rules file. Claude's skills are a few lines that point to them.
+- One ESOUI rules file in this repo.
 - Reviews report findings and Tim decides. The exceptions would be anything that could damage players' saved settings or break an ESOUI rule.
 - Dropped is not a status. In GitHub it would be an item closed as "not planned".
 - Any change to a saved data format counts as big.
