@@ -3,8 +3,8 @@
 Save this document as `001 <FeatureName> - Specification.md` in
 `<Project>\Current Plans\<FeatureName>`.
 
-Status: DRAFT - not approved
-TODO item: <ID and link>
+Status: <planned, being built, or built, with the date>
+Issue: <number and link>
 Owner: <author>
 Updated: <date>
 Implementation plan: <relative link>
@@ -33,21 +33,18 @@ from this list. Do not retain answered questions, resolution notes, or a
 question history here. When no open questions remain, remove the entire
 section, including its heading, rather than writing `None`.
 
-| ID | Question | Blocking phase and why |
+| ID | Question | What it holds up |
 |---|---|---|
-| Q1 | <Unanswered question> | <Spec / plan / coding / acceptance> |
+| Q1 | <Unanswered question> | <What can't be settled or built until it is answered> |
 
-Use the [feature development process](../Processes/FeatureDevelopment.md). Replace
-placeholders without copying historical approvals or test results. When copied
-into the feature folder, change this process link to
-`../../../Common/Processes/FeatureDevelopment.md` and set the plan link to
-`002 <FeatureName> - Implementation Plan.md` in the same folder. Enclose
+Replace the placeholders, and leave out sections that do not apply. The plan
+link is `002 <FeatureName> - Implementation Plan.md` in the same folder. Enclose
 relative Markdown link targets containing spaces in angle brackets.
 
 ## Scope and non-goals
 
 - In scope: <included behavior and contexts>.
-- Out of scope: <explicit exclusions and deferred ideas>.
+- Out of scope: <what was ruled out or put off, and why>.
 
 ## User experience and behavior
 
@@ -60,7 +57,7 @@ internal implementation.>
 
 <Existing behavior to preserve; saved data and profile ownership; external
 dependencies; legacy/downgrade impact. Any proposed schema or representation
-choice remains provisional until assessed in the plan.>
+choice is settled in the plan.>
 
 ## Acceptance criteria
 
@@ -70,30 +67,11 @@ choice remains provisional until assessed in the plan.>
 
 ## Options and product decisions
 
-| ID | Options and trade-offs | Recommendation | Agreed decision and evidence |
+| ID | Options and trade-offs | Recommendation | Decision and why |
 |---|---|---|---|
-| D1 | <User impact of alternatives> | <Proposal, not agreement> | PENDING |
+| D1 | <User impact of alternatives> | <Proposal> | <Decision, or open> |
 
 ## Feasibility notes
 
 <Relevant source/dependency evidence and constraints discovered during product
 discussion. Link technical detail to the plan; flag effects on product choices.>
-
-## Independent spec review
-
-Reviewer: PENDING
-Reviewed document revision/source identity: PENDING
-
-| Finding | Evidence | Tim's decision (if needed) | Resolution / re-review |
-|---|---|---|---|
-| <Finding or explicit no-findings result after review> | <Reference> | PENDING | PENDING |
-
-## Approvals and acceptance
-
-- Product discussion agreement: PENDING
-- Explicit spec approval: PENDING
-- Feature acceptance: PENDING
-- Actual acceptance evidence and disclosed limitations: PENDING
-
-Spec approval does not authorize coding. Record the clear GO to implement and
-the plan revision in the implementation plan.

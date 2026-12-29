@@ -1,175 +1,42 @@
-# Feature development process
+# How a feature gets made
 
-Use this process when selecting and specifying TODO work, planning a feature or
-behavior change, implementing it, reviewing the code, and obtaining acceptance.
-The same gates apply to fixes or refactors needing product/design decisions.
-An already-approved spec or plan can be reused only after checking that it
-covers the requested work and current implementation; do not repeat settled
-discussion without a reason. Small, fully specified fixes need proportionate
-documents and review, not unnecessary planning machinery.
+This page is for anyone reading the repo. It describes the documents you will find here and roughly how a feature
+comes about. It is a description, not a set of instructions.
 
-Follow the selected project's technical instructions and use the
-[review findings workflow](README.md#review-findings).
-Discuss decisions with Tim; do not treat silence, a draft, a review finding, or a passed test as approval. Keep product
-decisions in the spec and technical sequencing in the plan. Reading source and
-recording feasibility are allowed during planning; coding is a separate gate.
+## The documents
 
-## 1. Select and frame the work
-
-1. Agree the item from the [master TODO](../Tasks/TODO.md), its problem, intended
-   outcome, scope, and non-goals with Tim. Do not silently select adjacent work.
-2. Inspect current behavior and relevant authoritative specs and archived
-   decisions. Check the current branch before recommending a separate branch;
-   do not switch without approval.
-3. Create a linked spec and provisional implementation plan using the
-   [spec](../Templates/FeatureSpec.md) and
-   [plan](../Templates/ImplementationPlan.md) templates. Record the TODO identity,
-   document status, and open questions. Leave approvals and unperformed tests
-   pending; do not carry historical results forward as fresh evidence.
-
-### Feature documents
-
-Keep documents for each new feature or change together in the selected
-project's `Current Plans\<FeatureName>` folder, rather than separating specs
-and plans into different folders. Use sortable, three-digit prefixes:
+Each larger feature or change has a folder of its own, with numbered files:
 
 ```text
 001 <FeatureName> - Specification.md
 002 <FeatureName> - Implementation Plan.md
-003 <FeatureName> - Spec Review.md
-004 <FeatureName> - Plan Review.md
+003 <FeatureName> - Post-Implementation Wash-Up.md
 ```
 
-The first two names are for the spec and plan. If separate review, revision,
-investigation or other documents are needed, give each the next available
-number and a descriptive title; the review names above are examples, not a
-requirement to create extra files. Keep links between related documents current.
-Do not use a colon in filenames: Windows does not permit it.
+- **The specification** says what the feature does for the player, what was decided and why, what was ruled out, and
+  how to tell that it works. It is the best place to start when you want to know why an addon behaves as it does.
+- **The implementation plan** says how it was built: the parts it was split into, the files and methods involved, how
+  saved settings were carried over, and how it was tested.
+- **The wash-up** holds what came up afterwards: corrections, surprises and decisions made along the way. Not every
+  feature has one.
 
-When reorganizing existing plans, preserve their approvals and history and
-update inbound links. Follow the normal archive and acceptance rules below.
+Some folders hold more, such as an investigation or a review, with the next free number.
 
-For post-implementation corrections, use one
-[wash-up](../Templates/PostImplementationWashUp.md) per feature. Keep unfinished
-feature work first and unfinished process and acceptance steps in a separate
-grid immediately below. Remove entries as they are completed; retain process
-evidence at the bottom and each fix's report, plan and evidence in the issue
-list rather than updating the spec and plan for each wash-up correction. The
-full body of work is reviewed before release. If follow-up work is large enough
-to need the full plan/review/code/review process, make it a separate TODO with
-its own spec and plan. If unsure whether it is large enough, ask Tim before
-deciding.
+## Where to find them
 
-## 2. Specify and discuss the product
+- `AddOns/<Addon>/Current Plans` holds what is planned or being built.
+- `AddOns/<Addon>/Archived Plans` holds what is finished. Those documents describe the addon at the time.
+- The `Current Plans` folder at the top of this repo holds work that covers more than one addon.
+- The layouts they start from are in [Templates](../Templates).
 
-1. Describe the problem, users' observable behavior, UX, defaults, boundaries,
-   preservation/compatibility requirements, non-goals, and measurable acceptance
-   criteria. Include examples and wireframes where helpful.
-2. Present genuine alternatives and their user impact to Tim. Distinguish
-   recommendations from agreed decisions. Some implementation details will arise:
-   use them to explain feasibility and risk, not to choose behavior implicitly.
-3. Work through open questions. Update the spec's decision register and the
-   provisional plan together as choices settle. Do not expand scope silently.
-4. Once Tim agrees the proposed behavior and blocking product questions are
-   resolved, request an independent spec review.
+Older documents mention approvals, gates and a to-do list with IDs such as IC039. Those belong to an earlier way of
+working. What they say about the code, and why it is the way it is, still helps.
 
-### Independent spec review and approval
+## Roughly how it goes
 
-- Use a different agent from the authoring agent, not a self-review. Give it the
-  current spec, provisional plan, relevant source/context, and a bounded,
-  read-only objective. Identify the reviewer and the document revision/commit
-  reviewed. Fix confirmed issues that need no decision under the review findings
-  workflow; review does not authorize implementation.
-- Focus on requirement holes: missing user flows or UI states, poorly specified
-  behavior/defaults/boundaries, ambiguity or contradiction, compatibility or
-  scope gaps, and acceptance criteria that cannot verify the intended user
-  outcome. Do not turn spec review into a nitty-gritty implementation/API
-  review unless a technical constraint exposes a product requirement gap.
-- Apply the [review findings workflow](README.md#review-findings) to the spec
-  and provisional plan.
-- Obtain explicit spec approval with no unresolved blocking findings or product
-  questions. Plan drafting may continue; spec approval alone does not authorize
-  coding.
+An idea or a bug starts as an issue. A larger one gets a specification, then a plan that splits it into parts. The parts
+are built and tested one by one, and the finished work is reviewed as a whole. Small fixes go without the documents.
+Once a feature is finished its folder moves to `Archived Plans`, and it goes out with the addon's next
+[release](Release.md).
 
-## 3. Develop and discuss the implementation plan
-
-1. Inspect actual code and prior art. Identify affected files, methods, callers,
-   UI/XML, manifest load order, external integrations, and saved-data boundaries.
-   Before reviewing a plan, verify the spec's approval and reviewed revision. If
-   the spec status appears unapproved, compare it with the agreed revision. If
-   it is unchanged and prior approval is evidenced, correct the stale status and
-   continue without repeating spec review. If the spec changed or approval
-   cannot be verified, stop and ask Tim whether to proceed with plan review.
-2. Plan implementation in dependency order with expected results per step.
-   Specify representation, validation, migration/downgrade protection, error
-   handling, preservation, cleanup/rollback, and verification where applicable.
-   Describe the code's shape without writing implementation code: exact file
-   paths with extensions, methods to create/modify and their contracts, state
-   ownership/data flow, and named callers with execution order. General targets
-   such as "ensure initialization refreshes" are introductions, not substitutes
-   for concrete wiring. Follow the implementation-plan template's per-step fields.
-3. Map every spec acceptance criterion to implementation and tests. Record what
-   offline tests can prove and what requires Tim's in-game observations.
-4. Discuss technical options, risks, and open questions with Tim. Keep proposals
-   separate from decisions. If feasibility requires a product change, return to
-   spec discussion and review before finalizing the plan.
-
-### Independent plan review and approval to code
-
-- Use a different agent from the plan author, with the approved spec, current
-  plan, and relevant source. The reviewer may have reviewed the spec, but must
-  not have authored the plan it now reviews.
-- Focus on major technical choices likely to require rework: architecture and
-  data ownership, lifecycle/load order, external contracts, saved-data safety
-  and compatibility, caller wiring, sequencing, and whether tests can verify
-  the agreed behavior. Check source assumptions needed to assess those choices;
-  defer low-impact mechanics that can be tried directly during implementation.
-- Do not substitute product redesign for assessment of the agreed requirements.
-- Apply the [review findings workflow](README.md#review-findings).
-- Record Tim's clear GO to implement and the plan revision. The GO approves the
-  plan; a separate plan approval is not needed. It may be given before review
-  completes, subject to resolving findings and completing the review gates.
-  Do not infer a GO from spec approval or a favorable review.
-- Follow [after review](README.md#after-review) for the spec and plan.
-
-## 4. Implement and verify
-
-1. Implement the approved plan in coherent steps, preserving existing behavior
-   outside scope. Add directly related regression tests and documentation.
-2. Record actual changes, decisions, deviations, and test evidence in the plan.
-   Stop for discussion if discoveries change approved scope, behavior, data
-   contracts, or design. Revisit the affected spec/plan and review gates.
-3. Run focused existing validation commands. Follow the selected project's
-   data-migration and downgrade safeguards before testing normal user data.
-   Never use live user data as a synthetic test.
-4. Keep unperformed checks pending and failed checks explicit. Offline success
-   does not prove UI rendering, event delivery, or real transfer behavior.
-
-## 5. Independently review the code
-
-- Give a different agent from the implementer the approved spec/plan, exact diff
-  or source identity, relevant callers, and actual test evidence.
-- Focus on wrong core logic or implementation shape, data safety, compatibility,
-  lifecycle/contracts, and behavior that fails the approved requirements.
-  Defer style and minor polish unless they affect behavior, safety or acceptance.
-  Tests support review; they do not replace source inspection.
-- Apply the [review findings workflow](README.md#review-findings) and
-  [after-review steps](README.md#after-review). Product or design changes
-  return to their earlier approval gates.
-- An exploitable-vulnerability review follows the dedicated security-review
-  workflow; ordinary code review is not a substitute for it.
-
-## 6. Accept and close the feature
-
-1. Follow the [in-game acceptance handoff](README.md#in-game-acceptance-handoff)
-   and record the results against the spec's acceptance criteria.
-2. Obtain explicit feature acceptance. Update the current spec to reflect
-   delivered behavior, preserving the decision trail. Move the completed
-   feature folder to the selected project's `Archived Plans\<FeatureName>` and
-   update inbound links and TODO status.
-3. Retain actual diagnostic output with the feature's project-owned records.
-   Mark retained plans and dated results historical, not current instructions.
-   Commit/merge only within the user's authorization; do not switch branches,
-   push, publish, or change release versions merely because a feature is done.
-4. Feature acceptance does not authorize a release; release work follows its
-   separate approval process.
+The coding rules are in [AGENTS.md](../AGENTS.md).

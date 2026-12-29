@@ -1,9 +1,6 @@
 # Project Instructions
 
-## Processes
-
-- Before starting any task, check [Processes](Processes/README.md) for an applicable process and follow its discussion, independent-review, and approval gates. Use [FeatureDevelopment.md](Processes/FeatureDevelopment.md) for specification, planning, implementation, and acceptance; use [Release.md](Processes/Release.md) for releases. If no process applies, follow these project rules.
-- During reviews, verify findings and fix obvious confirmed issues; stop for decisions or disagreements. Follow the [review findings workflow](Processes/README.md#review-findings) and retain independent-review and approval gates.
+This file holds the coding rules and the release rules. For a release, follow [Release.md](Processes/Release.md). [FeatureDevelopment.md](Processes/FeatureDevelopment.md) describes the specifications and plans kept in this repo.
 
 ## Fail Hard, Fail Fast - All Work
 
@@ -24,7 +21,7 @@
 
 - Keep this file concise; move context-specific guidance into scoped instruction files when it grows enough to justify the extra files.
 - Decide when accumulated preferences warrant scoped instruction files; keep a concise pointer here stating when each specialized file applies.
-- Prefer conversational discussion, including release-test evidence and confirmations. The user does not want question panels or structured forms; keep requests in the conversation.
+- During a release, ask for test evidence and confirmations in the conversation, not in question panels or structured forms.
 - For addon load ordering and external integrations, start with the selected project's authoritative feature specification under its `Current Plans` or `Archived Plans` folder, which consolidates final behavior and links archived plans and spike/dependency contracts; consult those contracts before repeating research.
 
 ## Git Workflow
@@ -37,7 +34,5 @@
 - Freeze sets the review's top-level `Status` to `[Approved for Release]` only when every check passes, no finding remains unresolved, and Pending items is `- None.`. Before Freeze, keep `[Not Approved]` and only the package checks pending. These statuses do not replace the separate GO for UAT or Tim's single release approval.
 - Preserve prefilled review-template results, especially author certifications such as `Certified by @Tim-P`; do not replace, reinterpret, or clear them when populating a report. Update only fields intentionally left blank or explicitly authorized for revision.
 - Keep the review Summary concise. In the review's Pending items subsection adjacent to Findings, list only review-form criteria whose result is `PENDING`. Do not list tests, metrics, or process steps/approvals as standalone items; they may be mentioned only as the missing evidence explaining why a review criterion is pending. Remove a criterion when its form result is resolved.
-- Before recommending a separate branch for substantial or risky work, check the current branch. If already on a feature branch for that work, continue there; do not suggest another branch merely because the work is substantial. Otherwise, warn the user when a separate branch is advisable and explain why.
-- Do not switch branches without the user's approval.
-- Keep the initial unit-test work on `main`; reconsider using a branch if testing requires substantial changes to the existing system.
+- Do not switch branches without the user's approval: the game runs an addon's checkout.
 - Prioritize in-game tests for the selected addon's critical rules and overrides, plus safe synthetic performance checks that never mutate live inventory or saved variables.

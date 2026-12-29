@@ -36,7 +36,7 @@ steps and retain their IDs and evidence at the bottom of the document. Use
 
 | ID | Pending step |
 |---|---|
-| P1 | <Pending review, approval, test, acceptance or closeout step> |
+| P1 | <Pending test or closeout step> |
 
 ### Guided in-game checks
 
@@ -96,18 +96,15 @@ the end of Outstanding with the reason they need a different setup.
 
 **Report - what it is:** <Reported problem, context and impact.>
 
-**Solution (plan):** <Agreed correction and any necessary approval or review.>
+**Solution (plan):** <The correction, and why this one.>
 
-**Brief record of the fix:** <What changed, decisions, review and actual test
-evidence; identify anything pending.>
+**Brief record of the fix:** <What changed, decisions and actual test evidence;
+identify anything pending.>
 
-Repeat the issue section for each fix. Preserve important decisions, review
-findings and evidence even after removing completed items from Remaining Work.
-Record wash-up corrections here rather than updating the spec and plan for
-each correction. The full body of work is reviewed before release.
-If an issue is large enough to require the full plan/review/code/review process,
-make it a separate TODO with its own spec and plan rather than expanding this
-wash-up. If unsure whether it is large enough, ask Tim before deciding.
+Repeat the issue section for each fix. Preserve important decisions, findings
+and evidence even after removing completed items from Remaining Work.
+A correction that needs a spec and plan of its own is a separate issue, not
+part of this wash-up.
 
 ## Process record
 
