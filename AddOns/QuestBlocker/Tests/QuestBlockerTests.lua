@@ -38,6 +38,11 @@ end
 local function LoadAddon(savedVariables, diagnosticData, questNames, useReleasedCode)
     local calls = {
         events = {},
+        bookEvents = {},
+        hiddenScenes = {},
+        reopened = {},
+        now = 100000,
+        isInWorld = true,
         constructors = 0,
         registrations = 0,
         warnings = {},
@@ -63,9 +68,12 @@ local function LoadAddon(savedVariables, diagnosticData, questNames, useReleased
     EVENT_QUEST_COMPLETE_DIALOG = "quest-complete-dialog"
     EVENT_MANAGER = {
         RegisterForEvent = function(_, addonName, eventCode, callback)
-            calls.events[eventCode] = callback
+            local events = addonName == "QuestBlocker_Books" and calls.bookEvents or calls.events
+            events[eventCode] = callback
         end,
-        UnregisterForEvent = function() end,
+        UnregisterForEvent = function(_, addonName, eventCode)
+            if addonName == "QuestBlocker_Books" then calls.bookEvents[eventCode] = nil end
+        end,
     }
     for index, name in ipairs({
         "START_SHOP", "START_REPAIR_ALL", "START_BANK", "START_GUILDBANK", "START_TRADINGHOUSE",
@@ -89,7 +97,21 @@ local function LoadAddon(savedVariables, diagnosticData, questNames, useReleased
     GetChatterFarewell = function() return unpack(calls.farewell) end
     SelectChatterOption = function(index) calls.selected = index end
     ResetChatter = function() calls.selected = "start" end
+    EVENT_SHOW_BOOK, EVENT_HIDE_BOOK, EVENT_QUEST_ADVANCED = "show-book", "hide-book", "quest-advanced"
+    INTERACTION_BOOK = 7
+    GetGameTimeMilliseconds = function() return calls.now end
+    GetLoreBookOverrideImageFromBookId = function(bookId) return "image " .. bookId, 3 end
+    LORE_READER = { Show = function(_, ...) calls.reopened[#calls.reopened + 1] = { ... } end }
+    SCENE_MANAGER = {
+        IsShowingBaseScene = function() return calls.isInWorld end,
+        IsShowingBaseSceneNext = function() return calls.isClosingBook == true end,
+        Hide = function(_, scene) calls.hiddenScenes[#calls.hiddenScenes + 1] = scene end,
+    }
     EndInteraction = function(kind)
+        if kind == INTERACTION_BOOK then
+            calls.booksClosed = (calls.booksClosed or 0) + 1
+            return
+        end
         assert(kind == 14, "closed the wrong kind of interaction")
         calls.selected = "close"
     end
@@ -253,6 +275,7 @@ local function LoadAddon(savedVariables, diagnosticData, questNames, useReleased
     else
         assert(loadstring(MainSource, "main.lua"))()
         assert(loadstring(ConversationsSource, "QuestBlocker_Conversations.lua"))()
+        assert(loadstring(BooksSource, "QuestBlocker_Books.lua"))()
         assert(loadstring(SettingsSource, "QuestBlocker_Settings.lua"))()
         assert(loadstring(UnitTestsSource, "QuestBlocker_UnitTests.lua"))()
     end
@@ -728,7 +751,7 @@ Test("character lists start blank and confirmed copying replaces only that list"
     assert(calls.dialogData.sourceLabel == "Account-wide")
     local question = calls.dialogDefinition.mainText.text({ data = calls.dialogData })
     assert(question:find("Skip conversation", 1, true) and question:find("Skip all dialog", 1, true))
-    assert(not question:lower():find("book", 1, true))
+    assert(question:find("Skip books", 1, true))
     assert(#addon.state.character.autoRefuse == 0)
     dropdown.setFunc("$AccountWide")
     go.func()
@@ -767,7 +790,8 @@ Test("settings from the last release load unchanged with every quest ticked", fu
     assert(next(addon.state.accountWide.talkNormally) == nil and next(addon.state.character.talkNormally) == nil)
     assert(addon.state.accountWide.skipAllDialog == "none" and addon.state.character.skipAllDialog == "none")
     assert(next(addon.state.accountWide.questGivers) == nil and addon.state.accountWide.listSort == "name")
-    assert(addon.state.accountWide.talkNormallyKey == "shift")
+    assert(addon.state.accountWide.pauseKey == "shift")
+    assert(addon.state.accountWide.skipBooks == "none" and addon.state.character.skipBooks == "none")
 end)
 
 Test("the last release can still read and change the new settings", function()
@@ -776,7 +800,8 @@ Test("the last release can still read and change the new settings", function()
     addon.SetSkipConversation("Own Two", false)
     addon.SetSkipAllDialog("pvp")
     addon.SetListSort("giver")
-    addon.SetTalkNormallyKey("alt")
+    addon.SetPauseKey("alt")
+    addon.SetSkipBooks("notQuest")
     addon.state.accountWide.questGivers["Own One"] = { "Giver One", "Giver Two" }
     local before = DeepCopy(saved)
     local _, released = LoadAddon(saved, nil, {}, true)
@@ -785,7 +810,7 @@ Test("the last release can still read and change the new settings", function()
     local _, again = LoadAddon(saved, nil, {})
     assert(DeepEqual(again.GetSelectedAutoRefuseList(), { "Own One", "Own Three" }))
     assert(again.GetSelectedProfile().skipAllDialog == "pvp" and again.state.accountWide.listSort == "giver")
-    assert(again.state.accountWide.talkNormallyKey == "alt")
+    assert(again.state.accountWide.pauseKey == "alt" and again.GetSelectedProfile().skipBooks == "notQuest")
     assert(again.AddAlways("Own Two") and again.GetSelectedProfile().talkNormally["Own Two"] == nil)
 end)
 
@@ -798,13 +823,15 @@ Test("malformed skip settings are refused and left as they were", function()
         { "$AccountWide", "questGivers", { Quest = "Giver" } },
         { "$AccountWide", "questGivers", { Quest = { "Giver", "Giver" } } },
         { "$AccountWide", "listSort", "age" },
-        { "$AccountWide", "talkNormallyKey", "space" },
-        { "$AccountWide", "talkNormallyKey", true },
+        { "$AccountWide", "skipBooks", "quest" },
+        { 101, "skipBooks", true },
+        { "$AccountWide", "pauseKey", "space" },
+        { "$AccountWide", "pauseKey", true },
         { 101, "talkNormally", "Quest" },
         { 101, "skipAllDialog", "PvP" },
         { 101, "questGivers", {} },
         { 101, "listSort", "name" },
-        { 101, "talkNormallyKey", "shift" },
+        { 101, "pauseKey", "shift" },
     }
     for _, item in ipairs(invalid) do
         local saved = SavedByReleasedCode()
@@ -816,28 +843,32 @@ Test("malformed skip settings are refused and left as they were", function()
     end
 end)
 
-Test("the list, ticks and Skip all dialog switch together", function()
+Test("the list, ticks, Skip all dialog and Skip books switch together", function()
     local _, addon = LoadAddon(nil, nil, {})
+    addon.SetSkipBooks("all")
     addon.AddAlways("Shared")
     addon.SetSkipConversation("Shared", false)
     addon.SetSkipAllDialog("all")
     addon.SetUseAccountWideList(false)
     local own = addon.GetSelectedProfile()
-    assert(#own.autoRefuse == 0 and next(own.talkNormally) == nil and own.skipAllDialog == "none")
+    assert(#own.autoRefuse == 0 and next(own.talkNormally) == nil and own.skipAllDialog == "none"
+        and own.skipBooks == "none")
     addon.AddAlways("Shared")
+    addon.SetSkipBooks("notQuest")
     addon.SetSkipAllDialog("pvp")
     assert(own.talkNormally.Shared == nil and addon.state.accountWide.talkNormally.Shared == true)
     addon.SetUseAccountWideList(true)
     local shared = addon.GetSelectedProfile()
-    assert(shared.talkNormally.Shared == true and shared.skipAllDialog == "all")
+    assert(shared.talkNormally.Shared == true and shared.skipAllDialog == "all" and shared.skipBooks == "all")
 end)
 
-Test("copying replaces the list, ticks and Skip all dialog and nothing else", function()
+Test("copying replaces the list, ticks, Skip all dialog and Skip books and nothing else", function()
     local _, addon = LoadAddon(nil, nil, {})
     local account = addon.state.accountWide
     addon.AddAlways("Shared")
     addon.SetSkipConversation("Shared", false)
     addon.SetSkipAllDialog("all")
+    addon.SetSkipBooks("notQuest")
     addon.SetListSort("giver")
     account.questGivers.Shared = { "Giver" }
     addon.SetUseAccountWideList(false)
@@ -849,7 +880,7 @@ Test("copying replaces the list, ticks and Skip all dialog and nothing else", fu
     assert(own == addon.state.character and own.useAccountWideList == false)
     assert(DeepEqual(own.autoRefuse, { "Shared" }) and DeepEqual(own.talkNormally, { Shared = true }))
     assert(own.skipAllDialog == "all" and own.questGivers == nil and own.listSort == nil)
-    assert(own.talkNormallyKey == nil)
+    assert(own.pauseKey == nil and own.skipBooks == "notQuest")
     addon.SetSkipConversation("Shared", true)
     addon.SetSkipAllDialog("none")
     assert(DeepEqual(account, before), "the source must be left alone")
@@ -1300,7 +1331,7 @@ Test("only the chosen key counts, and None turns it off", function()
     for _, chosen in ipairs({ "shift", "ctrl", "alt", "none" }) do
         for _, held in ipairs({ "shift", "ctrl", "alt" }) do
             local calls, addon = LoadWithGiver("none", { "A" }, "Giver")
-            local dropdown = FindOption(calls.optionControls, "dropdown", "Hold to talk normally")
+            local dropdown = FindOption(calls.optionControls, "dropdown", "Hold to pause QuestBlocker")
             for index, label in ipairs(dropdown.choices) do
                 assert(dropdown.choicesValues[index] == label:lower())
             end
@@ -1312,7 +1343,7 @@ Test("only the chosen key counts, and None turns it off", function()
             assert(#calls.abandoned == (chosen == held and 0 or 1), chosen .. " " .. held)
         end
     end
-    assert(not pcall(QuestBlocker.SetTalkNormallyKey, "space"))
+    assert(not pcall(QuestBlocker.SetPauseKey, "space"))
 end)
 
 Test("the key keeps a quest at the moment it is picked up, and only that one", function()
@@ -1358,6 +1389,140 @@ Test("the Skip all dialog drop-down follows the selected settings", function()
     dropdown.setFunc("pvp")
     addon.SetUseAccountWideList(false)
     assert(dropdown.getFunc() == "none" and addon.state.accountWide.skipAllDialog == "pvp")
+end)
+
+-- Opens a book in the world and lets the game close it if the addon asked for that. Returns whether it was closed.
+local function OpenBook(calls, title)
+    local closedBefore = calls.booksClosed or 0
+    if calls.bookEvents[EVENT_SHOW_BOOK] == nil then return false end
+    calls.bookEvents[EVENT_SHOW_BOOK](0, title or "Title", "Body", 4, true, 12)
+    if (calls.booksClosed or 0) == closedBefore then return false end
+    assert(calls.booksClosed == closedBefore + 1)
+    calls.bookEvents[EVENT_HIDE_BOOK](0)
+    return true
+end
+
+local function LoadWithBooks(mode)
+    local calls, addon = LoadAddon(nil, nil, {})
+    addon.SetSkipBooks(mode)
+    return calls, addon
+end
+
+Test("Skip books closes books only when it is on, in either window", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    assert(not OpenBook(calls))
+    addon.SetSkipBooks("all")
+    assert(OpenBook(calls) and calls.hiddenScenes[1] == "gamepad_loreReaderDefault")
+    addon.SetSkipBooks("notQuest")
+    assert(OpenBook(calls) and #calls.reopened == 0)
+    addon.SetSkipBooks("none")
+    assert(not OpenBook(calls))
+    assert(not pcall(addon.SetSkipBooks, "quest"))
+end)
+
+Test("Skip books listens only while it is needed", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    local function Listening()
+        local e = calls.bookEvents
+        local reading = e[EVENT_SHOW_BOOK] ~= nil
+        assert(reading == (e[EVENT_HIDE_BOOK] ~= nil))
+        local quests = e[EVENT_QUEST_ADDED] ~= nil
+        assert(quests == (e[EVENT_QUEST_ADVANCED] ~= nil))
+        return (reading and "books" or "") .. (quests and " quests" or "")
+    end
+    assert(Listening() == "")
+    addon.SetSkipBooks("all")
+    assert(Listening() == "books")
+    addon.SetSkipBooks("notQuest")
+    assert(Listening() == "books quests")
+    addon.SetEnabled(false)
+    assert(Listening() == "" and not OpenBook(calls))
+    addon.SetEnabled(true)
+    assert(Listening() == "books quests")
+    addon.SetUseAccountWideList(false)
+    assert(Listening() == "")
+    assert(addon.CopyProfile("$AccountWide", addon.GetSelectedAutoRefuseList()))
+    assert(Listening() == "books quests")
+    calls = LoadAddon(QuestBlocker_SavedVariables, nil, {})
+    assert(calls.bookEvents[EVENT_SHOW_BOOK] ~= nil, "a saved setting must work after loading")
+end)
+
+Test("the pause key keeps a book open, and only that one", function()
+    for _, mode in ipairs({ "all", "notQuest" }) do
+        local calls = LoadWithBooks(mode)
+        calls.keyDown = "shift"
+        assert(not OpenBook(calls))
+        calls.keyDown = nil
+        assert(OpenBook(calls))
+    end
+end)
+
+Test("a book opened up to 2 seconds after a quest starts or moves on stays open", function()
+    for _, event in ipairs({ "quest-added", "quest-advanced" }) do
+        local calls = LoadWithBooks("notQuest")
+        calls.bookEvents[event](0, 1, "Quest")
+        calls.now = calls.now + 2000
+        assert(not OpenBook(calls))
+        calls.now = calls.now + 1
+        assert(OpenBook(calls))
+    end
+end)
+
+Test("a skipped book reopens once when a quest starts or moves on up to 2 seconds later", function()
+    for _, event in ipairs({ "quest-added", "quest-advanced" }) do
+        local calls = LoadWithBooks("notQuest")
+        assert(OpenBook(calls, "Quest Book"))
+        calls.now = calls.now + 2000
+        calls.isInWorld, calls.isClosingBook = false, true
+        calls.bookEvents[event](0, 1, "Quest")
+        calls.bookEvents[event](0, 1, "Quest")
+        assert(#calls.reopened == 1)
+        assert(DeepEqual(calls.reopened[1], { "Quest Book", "Body", 4, true, "image 12", 3 }))
+    end
+    local calls = LoadWithBooks("notQuest")
+    assert(OpenBook(calls))
+    calls.now = calls.now + 2001
+    calls.bookEvents[EVENT_QUEST_ADVANCED](0, 1, "Quest")
+    assert(#calls.reopened == 0)
+end)
+
+Test("a quest that moves on before the game has closed the book reopens it after that", function()
+    local calls = LoadWithBooks("notQuest")
+    calls.bookEvents[EVENT_SHOW_BOOK](0, "Title", "Body", 4, true, 12)
+    calls.now = calls.now + 100
+    calls.bookEvents[EVENT_QUEST_ADVANCED](0, 1, "Quest")
+    assert(#calls.reopened == 0)
+    calls.bookEvents[EVENT_HIDE_BOOK](0)
+    assert(#calls.reopened == 1)
+    calls.bookEvents[EVENT_HIDE_BOOK](0)
+    assert(#calls.reopened == 1)
+end)
+
+Test("a skipped book doesn't reopen over another window, or after a later book", function()
+    local calls = LoadWithBooks("notQuest")
+    assert(OpenBook(calls))
+    calls.isInWorld = false
+    calls.bookEvents[EVENT_QUEST_ADVANCED](0, 1, "Quest")
+    calls.isInWorld = true
+    calls.bookEvents[EVENT_QUEST_ADVANCED](0, 1, "Quest")
+    assert(#calls.reopened == 0)
+    calls = LoadWithBooks("notQuest")
+    assert(OpenBook(calls, "First"))
+    calls.keyDown = "shift"
+    assert(not OpenBook(calls, "Second"))
+    calls.bookEvents[EVENT_QUEST_ADVANCED](0, 1, "Quest")
+    assert(#calls.reopened == 0)
+end)
+
+Test("the Skip books drop-down follows the selected settings", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    local dropdown = FindOption(calls.optionControls, "dropdown", "Skip books")
+    assert(DeepEqual(dropdown.choices, { "All", "None", "All except quest books" }))
+    assert(DeepEqual(dropdown.choicesValues, { "all", "none", "notQuest" }))
+    assert(dropdown.getFunc() == "none")
+    dropdown.setFunc("notQuest")
+    addon.SetUseAccountWideList(false)
+    assert(dropdown.getFunc() == "none" and addon.state.accountWide.skipBooks == "notQuest")
 end)
 
 Test("copy validation rejects self-copy and unavailable sources", function()
@@ -1406,8 +1571,8 @@ end)
 Test("in-game Release Test Suite records its outcome", function()
     local calls, addon = LoadAddon(nil, nil, {})
     local passed, count, total = addon.RunReleaseTestSuite()
-    assert(passed and count == total and total == 7)
-    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 7/7 tests passed")
+    assert(passed and count == total and total == 8)
+    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 8/8 tests passed")
     local recordedTiming = false
     for _, message in ipairs(calls.debug) do
         if message:find("Exact-name lookup performance:", 1, true) then recordedTiming = true end
@@ -1423,7 +1588,7 @@ Test("malformed release report is reported and replaced without changing other d
     assert(diagnostic.releaseSuite.other == "keep" and diagnostic.unrelated == "keep")
     assert(#calls.debug > 0)
     assert(addon.RunReleaseTestSuite())
-    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 7/7 tests passed")
+    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 8/8 tests passed")
 end)
 
 Test("malformed diagnostics containers are reported and preserved", function()
@@ -1453,7 +1618,7 @@ Test("unit-only provider runs the existing suite and completes its review", func
     provider.TriggerUnitTests("review-1")
     assert(notifications == 1)
     assert(suite.unitSuite.reviewId == "review-1")
-    assert(suite.unitSuite.passed == 7 and suite.unitSuite.total == 7)
+    assert(suite.unitSuite.passed == 8 and suite.unitSuite.total == 8)
     assert(#suite.unitSuite.failures == 0)
     assert(suite.testReports == "123456 | 1.0.1 | 1/1 tests passed | COMPLETE")
     assert(suite.testReportsApiVersion == 101051)

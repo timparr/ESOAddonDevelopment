@@ -42,6 +42,7 @@ required_manifest_lines = (
     "Bindings.xml",
     "main.lua",
     "QuestBlocker_Conversations.lua",
+    "QuestBlocker_Books.lua",
     "QuestBlocker_Settings.lua",
     "QuestBlocker_UnitTests.lua",
 )
@@ -66,6 +67,7 @@ lua = runtime.globals()
 for name, path in (
     ("MainSource", addon_root / "main.lua"),
     ("ConversationsSource", addon_root / "QuestBlocker_Conversations.lua"),
+    ("BooksSource", addon_root / "QuestBlocker_Books.lua"),
     ("SettingsSource", addon_root / "QuestBlocker_Settings.lua"),
     ("UnitTestsSource", addon_root / "QuestBlocker_UnitTests.lua"),
     ("QuestBlockerTestsSource", tests_root / "QuestBlockerTests.lua"),
