@@ -1,6 +1,6 @@
 # SkipConversations: implementation plan
 
-Status: built and reviewed, 29 December 2026. Waiting for the try-out in the game.
+Status: released in 1.1.0, 29 December 2026. Not proved in the game: a quest book opening again after it closes.
 Issue: timparr/Issues#142 (private)
 Spec: [001 SkipConversations - Specification](<001 SkipConversations - Specification.md>)
 Owner: @Tim-P

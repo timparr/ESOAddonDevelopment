@@ -1,6 +1,6 @@
 # SkipConversations: feature spec
 
-Status: planned, 29 December 2026. Nothing is built.
+Status: released in 1.1.0, 29 December 2026.
 Issue: timparr/Issues#142 (private)
 Owner: @Tim-P
 Updated: 2026-12-29
@@ -203,7 +203,7 @@ Tim's decisions, 29 December 2026.
   the journal cancels every waiting drop, which the rule above changes.
 - The game has `IsInCyrodiil()` and `IsInImperialCity()`. Check that they hold in
   the delves and the sewers.
-- The [original specification](<../QuestingToolsCore/001 QuestingToolsCore - Specification.md>)
+- The [original specification](<../../Current Plans/QuestingToolsCore/001 QuestingToolsCore - Specification.md>)
   left quest-giver filtering as a possible future extension. This is that extension.
 
 ## Independent spec review
