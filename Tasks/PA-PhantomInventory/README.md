@@ -1,5 +1,9 @@
 # PersonalAssistant phantom inventory investigation
 
+> **Superseded on 29 December 2026.** The cause was AutoCategory 4.5.2, not PersonalAssistant: its sort hook could leave the
+> game's item list stuck part-way through an update. With AutoCategory 4.7.2 installed the phantom rows have not come back.
+> PersonalAssistant and Lazy Writ Crafter are both the unpatched originals again. The rest of this page is the earlier investigation.
+
 ## Status and evidence
 
 The [eight-case test table](TestResults.md) records Tim's ongoing comparison of
