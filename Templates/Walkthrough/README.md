@@ -16,6 +16,8 @@ Pass, Fail and a note. They live in a small temporary addon, so nothing extra go
 
 ## Writing the steps
 
+- Keep it to a handful of steps in one or two places. Leave out what Tim already tried, and what an autotest or a
+  recording shows.
 - Group them into lists by place or subject, so that Tim can do them in any order. A list's name is its button: keep it to
   about ten characters. A step has room for about 400 characters, and ends with the question that Pass or Fail answers.
 - Let `BeforeStep` set up what the step needs, such as the addon's settings, and `AfterList` put Tim's own back.
