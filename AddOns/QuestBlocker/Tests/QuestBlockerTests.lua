@@ -357,6 +357,7 @@ Test("quest lists use distinct named scroll containers and show rows", function(
         end
         function control:WasTruncated() return self.truncated end
         function control:SetHidden(value) self.hidden = value end
+        function control:SetTexture(value) self.texture = value end
         function control:SetEnabled(value) self.enabled = value end
         function control:GetNamedChild(name) return self[name] end
         return control
@@ -375,7 +376,7 @@ Test("quest lists use distinct named scroll containers and show rows", function(
         end,
         CreateControl = function(_, name) return NewControl(name) end,
     }
-    TOPLEFT, TOP, CT_CONTROL, CT_LABEL, TEXT_WRAP_MODE_ELLIPSIS = 1, 2, 3, 4, 5
+    TOPLEFT, TOP, CT_CONTROL, CT_LABEL, TEXT_WRAP_MODE_ELLIPSIS, CT_TEXTURE = 1, 2, 3, 4, 5, 6
     local tooltip
     ZO_Tooltips_ShowTextTooltip = function(_, _, text) tooltip = text end
     ZO_Tooltips_HideTextTooltip = function() tooltip = nil end
@@ -423,8 +424,11 @@ Test("quest lists use distinct named scroll containers and show rows", function(
                 local tick = row.skipConversation.hidden and "" or (row.skipConversation.isTicked and "+" or "-")
                 if tick ~= "" and not row.skipConversation.isEnabled then tick = "grey" .. tick end
                 assert(tick == "" or row.skipConversationLabel.color == (row.skipConversation.isEnabled and "white" or "grey"))
-                assert(row.remove.hidden == row.skipConversation.hidden and row.skipConversationLabel.hidden == row.remove.hidden)
-                parts[#parts + 1] = tick .. row.nameLabel.text
+                assert(row.skipConversationLabel.hidden == row.skipConversation.hidden)
+                -- A row is either a giver, with an arrow, or a quest, with Remove.
+                assert(row.remove.hidden == not row.arrow.hidden)
+                local arrow = row.arrow.hidden and "" or (row.arrow.texture:find("tree_open", 1, true) and "v " or "> ")
+                parts[#parts + 1] = arrow .. tick .. row.nameLabel.text
             end
         end
         return table.concat(parts, ", ")
@@ -436,25 +440,43 @@ Test("quest lists use distinct named scroll containers and show rows", function(
         assert(not tick.isEnabled or calls.firedCallbacks["LAM-RefreshPanel"] == refreshes + 1,
             "the other rows of the giver must follow")
     end
-    assert(sortBy.name == "Sort by" and sortBy.getFunc() == "name" and Shown() == "+Both, grey+Unknown")
-    sortBy.setFunc("giver")
-    assert(Shown() == "ONE, +Both, TWO, +Both, QUEST GIVER NOT KNOWN YET, grey+Unknown")
-    -- Under a heading, only that giver changes.
-    Click(4)
+    local function ClickHeading(index, part, button)
+        local row = autoControl.rows[index]
+        row[part or "nameLabel"].handlers.OnMouseUp(nil, button or MOUSE_BUTTON_INDEX_LEFT, true)
+    end
+    assert(sortBy.name == "Sort by" and sortBy.getFunc() == "giver")
+    assert(Shown() == "v +ONE (1), Both, v +TWO (1), Both, v grey+QUEST GIVER NOT KNOWN YET (1), Unknown")
+    -- The tick on a heading is for that giver only.
+    Click(3)
     assert(DeepEqual(account.talkNormally, { Two = true }))
-    assert(Shown() == "ONE, +Both, TWO  (not skipped), -Both, QUEST GIVER NOT KNOWN YET, grey+Unknown")
+    assert(Shown() == "v +ONE (1), Both, v -TWO (1), Both, v grey+QUEST GIVER NOT KNOWN YET (1), Unknown")
     addon.AddAlways("Other")
-    assert(Shown() == "ONE, +Both, TWO  (not skipped), -Both, -Other, QUEST GIVER NOT KNOWN YET, grey+Unknown")
-    autoControl.rows[4].skipConversation.handlers.OnMouseEnter()
+    assert(Shown() == "v +ONE (1), Both, v -TWO (2), Both, Other, v grey+QUEST GIVER NOT KNOWN YET (1), Unknown")
+    autoControl.rows[3].skipConversation.handlers.OnMouseEnter()
     assert(tooltip:find("all of their quests", 1, true) and not tooltip:find("isn't known yet", 1, true))
-    autoControl.rows[7].skipConversation.handlers.OnMouseEnter()
+    autoControl.rows[6].skipConversation.handlers.OnMouseEnter()
     assert(tooltip:find("Pick the quest up once more", 1, true))
     tooltip = nil
-    Click(7)
+    Click(6)
     assert(DeepEqual(account.talkNormally, { Two = true }), "a quest with no known giver can't be changed")
+    -- A click on a heading's name or arrow closes and opens it. The tick still works while it is closed.
+    ClickHeading(3)
+    ClickHeading(5)
+    assert(#autoControl.rows == 7)
+    assert(Shown() == "v +ONE (1), Both, > -TWO (2), v grey+QUEST GIVER NOT KNOWN YET (1), Unknown")
+    Click(3)
+    ClickHeading(4, "arrow")
+    assert(Shown() == "v +ONE (1), Both, > +TWO (2), > grey+QUEST GIVER NOT KNOWN YET (1)")
+    ClickHeading(4)
+    ClickHeading(3, "nameLabel", 2)
+    ClickHeading(2)
+    assert(DeepEqual(account.closedGivers, { Two = true }), "only a left click on a heading may open or close it")
+    Click(3)
     -- By name, a row stands for all givers of its quest.
     sortBy.setFunc("name")
     assert(Shown() == "-Both, -Other, grey+Unknown")
+    ClickHeading(3)
+    assert(DeepEqual(account.closedGivers, { Two = true }), "a row that was a heading before must not close anything")
     Click(1)
     assert(next(account.talkNormally) == nil and Shown() == "+Both, +Other, grey+Unknown")
     Click(1)
@@ -891,7 +913,8 @@ Test("settings from the last release load unchanged with every quest ticked", fu
     end
     assert(next(addon.state.accountWide.talkNormally) == nil and next(addon.state.character.talkNormally) == nil)
     assert(addon.state.accountWide.skipAllDialog == "none" and addon.state.character.skipAllDialog == "none")
-    assert(next(addon.state.accountWide.questGivers) == nil and addon.state.accountWide.listSort == "name")
+    assert(next(addon.state.accountWide.questGivers) == nil and addon.state.accountWide.listSort == "giver")
+    assert(next(addon.state.accountWide.closedGivers) == nil)
     assert(addon.state.accountWide.pauseKey == "shift")
     assert(addon.state.accountWide.skipBooks == "none" and addon.state.character.skipBooks == "none")
 end)
@@ -901,8 +924,9 @@ Test("the last release can still read and change the new settings", function()
     local _, addon = LoadAddon(saved, nil, {})
     addon.SetSkipConversation({ "Giver Two" }, false)
     addon.SetSectionOpen("messages", false)
+    addon.ToggleGiverOpen("Giver One")
     addon.SetSkipAllDialog("pvp")
-    addon.SetListSort("giver")
+    addon.SetListSort("name")
     addon.SetPauseKey("alt")
     addon.SetSkipBooks("notQuest")
     addon.state.accountWide.questGivers["Own One"] = { "Giver One", "Giver Two" }
@@ -912,10 +936,11 @@ Test("the last release can still read and change the new settings", function()
     assert(released.RemoveAlways("Own Two") and released.AddAlways("Own Three"))
     local _, again = LoadAddon(saved, nil, {})
     assert(DeepEqual(again.GetSelectedAutoRefuseList(), { "Own One", "Own Three" }))
-    assert(again.GetSelectedProfile().skipAllDialog == "pvp" and again.state.accountWide.listSort == "giver")
+    assert(again.GetSelectedProfile().skipAllDialog == "pvp" and again.state.accountWide.listSort == "name")
     assert(again.state.accountWide.pauseKey == "alt" and again.GetSelectedProfile().skipBooks == "notQuest")
     assert(DeepEqual(again.GetSelectedProfile().talkNormally, { ["Giver Two"] = true }))
     assert(DeepEqual(again.state.accountWide.closedSections, { messages = true }))
+    assert(DeepEqual(again.state.accountWide.closedGivers, { ["Giver One"] = true }))
 end)
 
 Test("an unticked quest from before the tick belonged to the giver is dropped on load", function()
@@ -941,6 +966,9 @@ Test("malformed skip settings are refused and left as they were", function()
         { "$AccountWide", "closedSections", { "messages" } },
         { "$AccountWide", "closedSections", { messages = false } },
         { 101, "closedSections", {} },
+        { "$AccountWide", "closedGivers", { "Giver" } },
+        { "$AccountWide", "closedGivers", { Giver = false } },
+        { 101, "closedGivers", {} },
         { "$AccountWide", "skipAllDialog", "sometimes" },
         { "$AccountWide", "skipAllDialog", true },
         { "$AccountWide", "questGivers", { Quest = "Giver" } },
@@ -1003,7 +1031,7 @@ Test("copying replaces the list, ticks, Skip all dialog and Skip books and nothi
     assert(own == addon.state.character and own.useAccountWideList == false)
     assert(DeepEqual(own.autoRefuse, { "Shared" }) and DeepEqual(own.talkNormally, { Giver = true }))
     assert(own.skipAllDialog == "all" and own.questGivers == nil and own.listSort == nil
-        and own.closedSections == nil)
+        and own.closedSections == nil and own.closedGivers == nil)
     assert(own.pauseKey == nil and own.skipBooks == "notQuest")
     addon.SetSkipConversation({ "Giver" }, true)
     addon.SetSkipAllDialog("none")

@@ -379,3 +379,12 @@ code of LibAddonMenu and the game, and tried 45 deliberate breakages.
 
 Left for the game: a look at the settings. The look, and the list's scroll bar in an expander that starts closed, can't be
 proven outside it.
+
+### An expander for each quest giver: built, 29 December 2026
+
+Tim's wish after looking at the settings (D14 in the spec), built quietly on the branch `feature/giver-expanders`.
+
+- The list is drawn by QuestBlocker, so a closed giver's quests are left out of its rows. LibAddonMenu isn't involved.
+- `closedGivers` is an account-wide set beside `closedSections`. Quests with no known giver are under `$Unknown` in it.
+- The sort order has never been released, so its new default needs no migration.
+- All 87 offline tests pass.

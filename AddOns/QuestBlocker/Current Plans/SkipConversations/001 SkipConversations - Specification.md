@@ -11,11 +11,12 @@ Updated: 2026-12-29
   each quest. When a quest on your Auto-Refuse list comes from that person,
   their conversation is skipped, so you can press interact over and over until
   you get a quest you want. Your existing quests need picking up once more
-  first. Untick **Skip conversation** beside a quest to talk normally to whoever
-  gives it.
+  first. Untick **Skip conversation** beside a quest giver to talk normally to
+  them.
 - **Skip all dialog.** Choose **PvP only** (Cyrodiil and Imperial City),
   **All** or **None**. It starts on None.
-- **See your list by quest giver.** Use **Sort by** above the Auto-Refuse list.
+- **Your list is grouped by quest giver.** Click a giver to hide or show their
+  quests, or use **Sort by** for one A to Z list.
 - **Shared or per-character settings.** The switch for sharing the list now
   covers the skip settings too, and **Copy from** copies them all.
 
@@ -45,12 +46,11 @@ Updated: 2026-12-29
 
 ### Skipping a listed quest's giver
 
-- Each entry on the Auto-Refuse list has a **Skip conversation** tick box, on by
-  default, also for existing entries. The tick belongs to the quest giver, so all
-  of their quests show the same one. The shared list and each character's own list
-  have their own ticks.
-- In the Quest giver order, a tick changes only the giver whose heading it is
-  under. In the Name order it changes all givers of that quest, and it shows
+- Each quest giver on the Auto-Refuse list has a **Skip conversation** tick box, on
+  by default, also for existing entries. The shared list and each character's own
+  list have their own ticks.
+- In the Quest giver order, the tick is on the giver's heading. In the Name order
+  each quest has one, which changes all givers of that quest, and it shows
   unticked when any of them is unticked.
 - A quest whose giver isn't known yet has its tick box greyed out. The tooltip
   says to pick the quest up once more.
@@ -98,8 +98,8 @@ Updated: 2026-12-29
   books** (#145) together.
 - **Copy from** replaces all of those in one go, and its confirmation says so.
 - These are the same for all characters: **Currently enabled**, the messages, the
-  hold key (#143), the learned givers, the sort order and which parts of the
-  settings are open.
+  hold key (#143), the learned givers, the sort order, and which parts of the
+  settings and which givers are open.
 - A character already using its own list starts with **Skip all dialog** on None
   and **Skip books** on None.
 
@@ -113,25 +113,26 @@ Updated: 2026-12-29
 
 ### The Auto-Refuse list
 
-- A **Sort by** drop-down above the list: Name (default) or Quest giver.
+- A **Sort by** drop-down above the list: Name or Quest giver (default).
 - Name: one A to Z list, as now, plus the tick boxes.
-- Quest giver: a heading for each giver, A to Z, with their quests A to Z
-  beneath. "(not skipped)" shows on an unticked giver. "Quest giver not known yet"
-  comes last. A quest with several givers is shown under each, with the tick of the
-  giver it is under. It is one entry, so **Remove** takes it away everywhere.
+- Quest giver: a heading for each giver, A to Z, with an arrow, the number of
+  quests, and their **Skip conversation** tick. Their quests are beneath, A to Z.
+  "Quest giver not known yet" comes last. A quest with several givers is shown under
+  each. It is one entry, so **Remove** takes it away everywhere.
+- Clicking a heading's arrow or name hides or shows its quests. They all start open,
+  and each stays as the player left it, also after a reload, for all characters.
 
 ```text
 v Auto-Refuse list
   Sort by  [Quest giver  v]
 
-  GIVER ONE
-    Quest A                    [x] Skip conversation   [Remove]
-    Quest C                    [x] Skip conversation   [Remove]
-  GIVER TWO  (not skipped)
-    Quest B                    [ ] Skip conversation   [Remove]
-    Quest D                    [ ] Skip conversation   [Remove]
-  QUEST GIVER NOT KNOWN YET
-    Quest E                    (x) Skip conversation   [Remove]    greyed out
+  v GIVER ONE (2)              [x] Skip conversation
+      Quest A                                          [Remove]
+      Quest C                                          [Remove]
+  > GIVER TWO (2)              [ ] Skip conversation
+  v QUEST GIVER NOT KNOWN YET (1)
+                               (x) Skip conversation               greyed out
+      Quest E                                          [Remove]
 ```
 
 ## Preservation and compatibility
@@ -151,11 +152,11 @@ as possible.
 | ID | Required observable result | Verification and environment |
 |---|---|---|
 | AC1 | Pressing interact repeatedly on a known giver accepts and drops listed quests; an unlisted quest stays in the journal. A giver with several quests gives them all in one conversation. A listed quest is dropped even if the same conversation hands one in. | Autotest, and once in the game with a person and with a notice board |
-| AC2 | Unticking **Skip conversation** on one of a giver's quests unticks all of them and brings the normal conversation back, also where **Skip all dialog** applies; ticking one ticks them all and skips it again. The giver stays unticked when their quests are added, learned or removed. | Autotest |
+| AC2 | Unticking **Skip conversation** for a giver brings the normal conversation back, also where **Skip all dialog** applies; ticking it skips it again. In the Name order all of the giver's quests follow. The giver stays unticked when their quests are added, learned or removed. | Autotest |
 | AC3 | With None, a giver with no listed quest is never skipped. PvP only skips everyone in Cyrodiil and Imperial City and nowhere else. All skips everyone everywhere. The exceptions are unticked givers, and while QuestBlocker is disabled. | Autotest, and in the game for the zones, including a Cyrodiil delve and the Imperial City sewers |
 | AC4 | Red choices, a red goodbye included, are never picked, shops and other services stay usable, and a hand-in the game would warn about is left to the player. | Autotest, and a shop in the game |
 | AC5 | Existing lists load unchanged with every tick on. | Autotest |
-| AC6 | Both sort orders show as described, including a quest with several givers and one with none, whose tick box is greyed out. | Autotest, and a look in the game |
+| AC6 | Both sort orders show as described, including a quest with several givers and one with none, whose tick box is greyed out. Quest giver is the default. A giver closes and opens, and stays so after a reload and on another character. | Autotest, and a look in the game |
 | AC7 | Switching between shared and own settings changes the list, ticks and **Skip all dialog** together, and **Skip books** with them. Copying replaces them all and leaves the account-wide settings alone. | Autotest |
 | AC8 | Nothing is skipped while QuestBlocker is disabled. | Autotest |
 | AC9 | Picking up a quest from a person records them, also for a quest not on the list and while disabled. A second giver is added, and another character sees both. A quest shared by another player records nobody. | Autotest |
@@ -181,6 +182,7 @@ Tim's decisions, 29 December 2026.
 | D11 | The hold key's setting is called **Hold to pause QuestBlocker**. It was built as "Hold to talk normally". | It now covers conversations, books and quests. |
 | D12 | **Skip conversation** belongs to the quest giver. Unticking it on one quest unticks every listed quest of that giver, and ticking it brings them all back. This replaces D3. | "unticking should untick all of them - its a bit strange otherwise (for that giver only)" |
 | D13 | **Account-wide options** and **Per-character options** are expanders as well, and each expander stays as the player left it. | "need to make more expanders. Account wide, per character, etc. ui looks good otherwise" |
+| D14 | The list starts in the Quest giver order, and each giver is an expander with one **Skip conversation** tick on its heading. The tick on the heading was proposed by Claude and accepted. | "can we make quest giver the default sort, and offer an expander for each one?" |
 
 ## Feasibility notes
 
