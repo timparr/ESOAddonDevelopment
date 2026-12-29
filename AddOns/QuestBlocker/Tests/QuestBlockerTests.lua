@@ -139,6 +139,8 @@ local function LoadAddon(savedVariables, diagnosticData, questNames, useReleased
     end
     GetTimeStamp = function() return 123456 end
     ZO_DeepTableCopy = DeepCopy
+    zo_strupper = string.upper
+    zo_strformat = function(_, text) return text end
     GetInteractionType = function() return 0 end -- used by the released code only
     ZO_CreateStringId = function(id, label) calls.stringIds[id] = label end
     d = function(message) calls.debug[#calls.debug + 1] = message end
@@ -338,8 +340,16 @@ Test("quest lists use distinct named scroll containers and show rows", function(
     ZO_Tooltips_ShowTextTooltip = function(_, _, text) tooltip = text end
     ZO_Tooltips_HideTextTooltip = function() tooltip = nil end
     ZO_Scroll_UpdateScrollBar = function() end
+    MOUSE_BUTTON_INDEX_LEFT = 1
+    ZO_CheckButton_SetToggleFunction = function(button, callback) button.toggle = callback end
+    ZO_CheckButton_SetCheckState = function(button, isTicked) button.isTicked = isTicked end
+    ZO_CheckButton_OnClicked = function(button)
+        button.isTicked = not button.isTicked
+        button.toggle(button, button.isTicked)
+    end
     local current = FindOption(calls.optionControls, "submenu", "Current quests").controls[1]
-    local auto = FindOption(calls.optionControls, "submenu", "Auto-Refuse list").controls[1]
+    local autoSection = FindOption(calls.optionControls, "submenu", "Auto-Refuse list").controls
+    local sortBy, auto = autoSection[1], autoSection[2]
     local currentControl = NewControl(current.reference)
     local autoControl = NewControl(auto.reference)
     current.createFunc(currentControl)
@@ -354,6 +364,39 @@ Test("quest lists use distinct named scroll containers and show rows", function(
     label.handlers.OnMouseExit()
     assert(tooltip == nil)
     assert(#autoControl.rows == 0)
+
+    local addon = QuestBlocker
+    addon.state.accountWide.questGivers = { Ticked = { "One", "Two" } }
+    addon.AddAlways("Ticked")
+    addon.AddAlways("Unknown")
+    local function Shown()
+        auto.refreshFunc(autoControl)
+        local parts = {}
+        for _, row in ipairs(autoControl.rows) do
+            if not row.hidden then
+                local tick = row.skipTalking.hidden and "" or (row.skipTalking.isTicked and "+" or "-")
+                assert(row.remove.hidden == row.skipTalking.hidden and row.skipTalkingLabel.hidden == row.remove.hidden)
+                parts[#parts + 1] = tick .. row.nameLabel.text
+            end
+        end
+        return table.concat(parts, ", ")
+    end
+    assert(sortBy.name == "Sort by" and sortBy.getFunc() == "name" and Shown() == "+Ticked, +Unknown")
+    sortBy.setFunc("giver")
+    assert(Shown() == "ONE, +Ticked, TWO, +Ticked, QUEST GIVER NOT KNOWN YET, +Unknown")
+    -- A change under one giver shows under the other.
+    autoControl.rows[2].skipTalkingLabel.handlers.OnMouseUp(nil, MOUSE_BUTTON_INDEX_LEFT, true)
+    assert(addon.state.accountWide.talkNormally.Ticked == true)
+    assert(Shown() == "ONE  (not skipped), -Ticked, TWO  (not skipped), -Ticked, QUEST GIVER NOT KNOWN YET, +Unknown")
+    autoControl.rows[2].skipTalking.handlers.OnMouseEnter()
+    assert(not tooltip:find("isn't known yet", 1, true))
+    autoControl.rows[6].skipTalking.handlers.OnMouseEnter()
+    assert(tooltip:find("Skip all dialog still skips them", 1, true))
+    tooltip = nil
+    sortBy.setFunc("name")
+    assert(Shown() == "-Ticked, +Unknown")
+    autoControl.rows[1].remove.handlers.OnClicked()
+    assert(Shown() == "+Unknown")
     QuestBlocker_MessageSection = { open = true }
     QuestBlocker_CurrentSection = { open = true }
     QuestBlocker_AutoSection = { open = true }
@@ -676,6 +719,9 @@ Test("character lists start blank and confirmed copying replaces only that list"
     dropdown.setFunc("$AccountWide")
     go.func()
     assert(calls.dialogData.sourceLabel == "Account-wide")
+    local question = calls.dialogDefinition.mainText.text({ data = calls.dialogData })
+    assert(question:find("Skip talking", 1, true) and question:find("Skip all dialog", 1, true))
+    assert(not question:lower():find("book", 1, true))
     assert(#addon.state.character.autoRefuse == 0)
     dropdown.setFunc("$AccountWide")
     go.func()
@@ -1207,8 +1253,8 @@ end)
 Test("in-game Release Test Suite records its outcome", function()
     local calls, addon = LoadAddon(nil, nil, {})
     local passed, count, total = addon.RunReleaseTestSuite()
-    assert(passed and count == total and total == 5)
-    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 5/5 tests passed")
+    assert(passed and count == total and total == 6)
+    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 6/6 tests passed")
     local recordedTiming = false
     for _, message in ipairs(calls.debug) do
         if message:find("Exact-name lookup performance:", 1, true) then recordedTiming = true end
@@ -1224,7 +1270,7 @@ Test("malformed release report is reported and replaced without changing other d
     assert(diagnostic.releaseSuite.other == "keep" and diagnostic.unrelated == "keep")
     assert(#calls.debug > 0)
     assert(addon.RunReleaseTestSuite())
-    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 5/5 tests passed")
+    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 6/6 tests passed")
 end)
 
 Test("malformed diagnostics containers are reported and preserved", function()
@@ -1254,7 +1300,7 @@ Test("unit-only provider runs the existing suite and completes its review", func
     provider.TriggerUnitTests("review-1")
     assert(notifications == 1)
     assert(suite.unitSuite.reviewId == "review-1")
-    assert(suite.unitSuite.passed == 5 and suite.unitSuite.total == 5)
+    assert(suite.unitSuite.passed == 6 and suite.unitSuite.total == 6)
     assert(#suite.unitSuite.failures == 0)
     assert(suite.testReports == "123456 | 1.0.1 | 1/1 tests passed | COMPLETE")
     assert(suite.testReportsApiVersion == 101051)
