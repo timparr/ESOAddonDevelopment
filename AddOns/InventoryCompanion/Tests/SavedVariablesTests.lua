@@ -2278,6 +2278,7 @@ function GetSavedVariablesTests()
                     PanelSettings = { Currency = { summaryOrder = { "group:custom", "currency:1", "group:builtin" } } } }
                 local addon, calls = LoadAddon({ Default = { account = { ["$AccountWide"] = account } } })
                 calls.initialize()
+                assert(loadstring(SavedVariablesFCOSource))()
                 addon.AutoCategoryIntegration.OnRuleMutation = function() end
                 for _, method in ipairs({ "RefreshTrackedItemsEditor", "RefreshGroupsEditor",
                     "RefreshAutoCategoryEditor", "RefreshItemTrackerPanel" }) do addon[method] = function() end end
@@ -2286,6 +2287,12 @@ function GetSavedVariablesTests()
                 assert(next(account.trackedRules) == nil)
                 assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder, { "currency:1", "group:builtin" }))
                 assert(addon.SavedValuesEqual(account.autoCategoryOrder.contexts.backpack.display, { "ic:builtin" }))
+                for _, damaged in ipairs({ false, {}, { contexts = { backpack = { display = { "ic:one" } } } } }) do
+                    account.trackedRules = { one = { patterns = { "*" } }, two = { patterns = { "*" } } }
+                    account.autoCategoryOrder = damaged
+                    SLASH_COMMANDS["/icclearoverrides"]()
+                    assert(next(account.trackedRules) == nil, "A damaged AutoCategory order must not stop the command")
+                end
             end,
         },
         {

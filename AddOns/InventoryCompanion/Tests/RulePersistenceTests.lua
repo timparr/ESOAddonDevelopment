@@ -142,6 +142,7 @@ function this.GetRulePersistenceTests()
                 this.RefreshGroupsEditor = function() refreshes = refreshes + 1 end
                 this.RefreshAutoCategoryEditor = function() refreshes = refreshes + 1 end
                 this.RefreshItemTrackerPanel = function() refreshes = refreshes + 1 end
+                this.FCOItemSaver.RemoveProfileGroupData = function() end
                 this.SetUseCharacterItemList(false)
                 local accountCache = this.GetRuntimeRules()
                 SLASH_COMMANDS["/icclearoverrides"]()

@@ -431,6 +431,18 @@ function this.GetAutoCategoryIntegrationTests()
                 local own = assert(FindAssignment("backpack", "Trash" .. icCategoryNameMarkupSuffix))
                 local view = assert(FindAssignment("backpack", "Trash (TTC)" .. icCategoryNameMarkupSuffix))
                 assert(not own.icTTCViewOwned and view.icTTCViewOwned)
+                -- The user renames the group to a collapsed heading's name while the view is on.
+                local oldName = "No Data" .. icCategoryNameMarkupSuffix
+                AutoCategory.saved.collapses = { [1] = { [oldName] = true } }
+                this.accountWide.trackedRules.alpha.displayName = "No Data"
+                this.InvalidateRuleCache()
+                assert(integration.ProjectAutoCategory())
+                assert(FindAssignment("backpack", oldName).icRuleKey == "alpha"
+                    and FindAssignment("backpack", "No Data (TTC)" .. icCategoryNameMarkupSuffix)
+                    and AutoCategory.saved.collapses[1][oldName] == nil)
+                this.accountWide.trackedRules.alpha.displayName = "Trash"
+                this.InvalidateRuleCache()
+                assert(integration.ProjectAutoCategory())
                 integration.SetTTCViewEnabled(false)
                 assert(FindAssignment("backpack", "Trash" .. icCategoryNameMarkupSuffix)
                     and not FindAssignment("backpack", "Trash (TTC)" .. icCategoryNameMarkupSuffix))
