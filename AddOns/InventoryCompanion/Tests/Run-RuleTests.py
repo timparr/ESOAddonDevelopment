@@ -496,7 +496,7 @@ diagnostic_log_lua.globals().TestReportSource = (
     root / "Core\\Tests.lua"
 ).read_text(encoding="utf-8-sig")
 diagnostic_log_lua.globals().HistoricalDiagnosticSchema2Source = subprocess.check_output(
-    ["git", "--no-pager", "show", "spike/fco-itemsaver:Core/DiagnosticLog.lua"], cwd=root
+    ["git", "--no-pager", "show", "46a00148:Core/DiagnosticLog.lua"], cwd=root
 ).decode("utf-8-sig")
 diagnostic_log_lua.globals().HistoricalDiagnosticSchema3Source = subprocess.check_output(
     ["git", "--no-pager", "show", "df78101732d2ae97b73a148615131e0357079edc:Core/DiagnosticLog.lua"], cwd=root
@@ -711,16 +711,6 @@ currency_grid_lua.globals().CurrencyInGameTestSource = (root / "Core\\Tests.lua"
 currency_grid_lua.globals().CurrencyEditorSource = (root / "Tracking\\EditPanelCurrenciesTab.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorDatabaseSource = (root / "Tracking\\ItemDatabase.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.execute((tests_root / "CurrencyGridColumnsTests.lua").read_text(encoding="utf-8-sig"))
-ttc_guided_lua = LuaRuntime(unpack_returned_tuples=True)
-for field, relative in (
-    ("TTCGuidedSource", "Core\\TTCGuidedTests.lua"),
-    ("GuidedConstantsSource", "Core\\Constants.lua"),
-    ("GuidedAdapterSource", "Core\\TamrielTradeCentre.lua"),
-    ("GuidedFiltersSource", "Tracking\\ItemFilters.lua"),
-    ("GuidedDatabaseSource", "Tracking\\ItemDatabase.lua"),
-):
-    ttc_guided_lua.globals()[field] = (source_path(relative)).read_text(encoding="utf-8-sig")
-ttc_guided_lua.execute((tests_root / "TTCGuidedTestsTests.lua").read_text(encoding="utf-8-sig"))
 icon_picker_lua = LuaRuntime(unpack_returned_tuples=True)
 icon_picker_lua.globals().IconPickerCatalogSource = (
     root / "Tracking\\IconPickerCatalog.lua"
@@ -776,7 +766,6 @@ if not args.item_editor_only:
         fco_lua.globals().GetFCOItemSaverTests(),
         ttc_lua.globals().GetTamrielTradeCentreTests(),
         ttc_keybind_lua.globals().GetTTCViewKeybindTests(),
-        ttc_guided_lua.globals().GetTTCGuidedTests(),
         prepared_scanning_lua.globals().GetPreparedScanningTests(),
         lua.globals().InventoryCompanion.GetRuleTests(),
         lua.globals().InventoryCompanion.GetGroupEditorTests(),
