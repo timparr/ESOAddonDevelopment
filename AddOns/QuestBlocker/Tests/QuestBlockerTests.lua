@@ -996,7 +996,7 @@ local function Talk(calls, addon, giver)
             if choice.quest then
                 for page = 1, choice.pages or 1 do
                     local accepted = calls.accepted or 0
-                    calls.offer = choice.isRefused and "Offer" or choice.quest .. page
+                    calls.offer = choice.isRefused and "Page " .. page % 2 or choice.offer or choice.quest .. page
                     calls.events[EVENT_QUEST_OFFERED](0)
                     if calls.accepted ~= accepted + 1 then return Finish("player") end
                 end
@@ -1194,8 +1194,13 @@ Test("a quest that can't be given is left to the player instead of being picked 
     local calls, addon = LoadWithGiver("all", {})
     assert(Talk(calls, addon, Fixed("Giver", Offer("Quest", { isImpossible = true }))) == "Offer, player")
     calls, addon = LoadWithGiver("all", {})
-    assert(Talk(calls, addon, Fixed("Giver", Offer("Quest", { isRefused = true, pages = 3 }))) == "Offer, player")
-    assert(calls.accepted == 1)
+    assert(Talk(calls, addon, Fixed("Giver", Offer("Quest", { isRefused = true, pages = 6 }))) == "Offer, player")
+    assert(calls.accepted == 2)
+    calls, addon = LoadWithGiver("all", {})
+    local first, second = Offer("One", { offer = "Same words" }), Offer("Two", { offer = "Same words" })
+    assert(Talk(calls, addon, { name = "Giver", start = function()
+        return not InJournal("One") and { first } or not InJournal("Two") and { second } or {}
+    end }) == "Offer, Offer, close")
 end)
 
 Test("an offer without a conversation is left to the player", function()

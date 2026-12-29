@@ -1,6 +1,6 @@
 # SkipConversations: implementation plan
 
-Status: accepted by Tim, 29 December 2026. Being built: see the ticks below.
+Status: built and reviewed, 29 December 2026. Waiting for the try-out in the game.
 Issue: timparr/Issues#142 (private)
 Spec: [001 SkipConversations - Specification](<001 SkipConversations - Specification.md>)
 Owner: @Tim-P
@@ -307,3 +307,24 @@ A fresh reviewer found no harm to saved data, no red or paid choice picked, and 
 | An offer that comes back after failing would be accepted again and again | Fixed: the same page twice is left to the player |
 | A giver missed or misplaced after a pickup that failed | Left: rare, and the next pickup puts it right or it has no effect unless the quest is listed |
 | An empty giver list hides a quest in the Quest giver view | Fixed |
+
+### Final review, round 2: 29 December 2026
+
+A new reviewer found nothing serious, so the review is done.
+
+| Finding | Outcome |
+|---|---|
+| A two-page offer that comes back was not recognised | Fixed, with tests: any page that comes back is left to the player |
+| The value that marks a travel choice isn't documented | Partly settled: the recording of task 1 shows 0 for ordinary talk. A boat or cart still has to be tried in the game. |
+| After a conversation is left open, the player's own pick can be followed by the conversation closing | No change: skipping carries on after the player's pick, as the accepted plan says |
+| A conversation cut off without an end could hold a drop until the next one ends | Left: unlikely, and it puts itself right |
+| The tooltip for an empty giver list | Fixed |
+
+### Left for the try-out
+
+1. A person and a notice board, pressing interact repeatedly, and a giver of several quests.
+2. A hand-in with another quest in the same conversation, and an offer with two pages, such as an Undaunted pledge.
+3. **Skip all dialog** in Cyrodiil, a delve there, the Imperial City and its sewers.
+4. A shop with **All**, and a boat or cart with **All**: both must be left open.
+5. A look at the list in both orders, and at the ticks' tooltips.
+6. The in-game autotests: 6 of 6.
