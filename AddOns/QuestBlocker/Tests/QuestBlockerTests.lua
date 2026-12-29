@@ -67,6 +67,44 @@ local function LoadAddon(savedVariables, diagnosticData, questNames, useReleased
         end,
         UnregisterForEvent = function() end,
     }
+    for index, name in ipairs({
+        "START_SHOP", "START_REPAIR_ALL", "START_BANK", "START_GUILDBANK", "START_TRADINGHOUSE",
+        "START_GUILDKIOSK_BID", "START_GUILDKIOSK_PURCHASE", "START_STABLE", "START_BUY_BAG_SPACE", "START_MAIL",
+        "START_CRAFT", "START_DYE_STATION", "START_RETRAIT", "START_ARMORY", "START_COMPANION_MENU",
+        "START_SKILL_RESPEC", "START_ATTRIBUTE_RESPEC", "START_KEEP", "START_KEEP_TRAVEL", "START_KEEP_GUILD_CLAIM",
+        "START_KEEP_GUILD_RELEASE", "START_GRAVEYARD_TRAVEL", "START_TRIBUTE", "START_TRIAL_PROGRESSION",
+        "START_ANTIQUITY_SCRYING",
+    }) do
+        _G["CHATTER_" .. name] = 1000 + index
+    end
+    CHATTER_START_TALK, CHATTER_TALK_CHOICE = 100, 101
+    CHATTER_START_NEW_QUEST_BESTOWAL, CHATTER_START_COMPLETE_QUEST = 200, 300
+    CHATTER_TALK_CHOICE_PAY_BOUNTY, CHATTER_TALK_CHOICE_MONEY = 105, 106
+    CHATTER_START_ADVANCE_COMPLETABLE_QUEST_CONDITIONS = 4000
+    calls.choices, calls.farewell = {}, { "", "", false }
+    GetChatterOption = function(index)
+        local choice = calls.choices[index]
+        return choice.text, choice.kind, 0, choice.red == true, choice.chosenBefore == true, 0, 0
+    end
+    GetChatterFarewell = function() return unpack(calls.farewell) end
+    SelectChatterOption = function(index) calls.selected = index end
+    ResetChatter = function() calls.selected = "start" end
+    EndInteraction = function() calls.selected = "close" end
+    CompleteQuest = function() calls.completed = (calls.completed or 0) + 1 end
+    IsInCyrodiil = function() return calls.isInCyrodiil == true end
+    IsInImperialCity = function() return calls.isInImperialCity == true end
+    IsUnderArrest = function() return calls.isUnderArrest == true end
+    IsInGamepadPreferredMode = function() return false end
+    ZO_INTERACTION_SYSTEM_NAME = "interact"
+    SYSTEMS = {
+        GetObject = function()
+            return {
+                GetRewardData = function() return calls.rewards or {} end,
+                IsCurrencyReward = function(_, rewardType) return rewardType == "currency" end,
+                WouldCurrencyExceedMax = function(_, _, amount) return amount > 100 end,
+            }
+        end,
+    }
     GetDisplayName = function() return "account" end
     GetCurrentCharacterId = function() return 101 end
     GetUnitName = function(unitTag)
@@ -860,6 +898,269 @@ Test("an offer that gave nothing is forgotten when the next conversation starts"
     assert(DeepEqual(Givers(addon, "Quest"), { "Giver Two" }))
 end)
 
+-- A small stand-in for the game. giver.start(state) returns the choices at the start. A choice is { text, kind } with
+-- quest = the quest it gives, pages = the pages of its offer, handIn = the slot it hands in, or to = its next page.
+-- It returns what was picked, and ends with "close", "player" (left open) or "game" (the game ended it).
+local function Talk(calls, addon, giver)
+    local state = giver.state or { nextSlot = 1 }
+    giver.state = state
+    local path, steps = {}, 0
+    calls.speaker = giver.name
+    calls.farewell = { "", "", giver.isFarewellRed == true }
+    local function Added(quest)
+        state.nextSlot = state.nextSlot + 1
+        syntheticQuests[state.nextSlot] = { name = quest, canAbandon = true }
+        addon.HandleQuestAdded(1, state.nextSlot, quest)
+    end
+    local function Show(choices, body)
+        calls.selected, calls.choices = nil, choices
+        if body then
+            calls.farewell[1] = giver.canGoBack and "Back" or ""
+            calls.events[EVENT_CONVERSATION_UPDATED](0, body, #choices)
+        else
+            calls.farewell[1] = ""
+            calls.events[EVENT_CHATTER_BEGIN](0, #choices)
+        end
+    end
+    local function Finish(how)
+        path[#path + 1] = how
+        calls.speaker = nil
+        if how ~= "player" then calls.events[EVENT_CHATTER_END]() end
+        return table.concat(path, ", ")
+    end
+    Show(giver.start(state))
+    while true do
+        steps = steps + 1
+        assert(steps < 40, "endless conversation: " .. table.concat(path, ", "))
+        if calls.selected == nil then return Finish("player") end
+        if calls.selected == "close" then return Finish("close") end
+        if calls.selected == "start" then
+            path[#path + 1] = "back"
+            Show(giver.start(state))
+        else
+            local choice = calls.choices[calls.selected]
+            path[#path + 1] = choice.text
+            if choice.quest then
+                for _ = 1, choice.pages or 1 do
+                    local accepted = calls.accepted or 0
+                    calls.events[EVENT_QUEST_OFFERED](0)
+                    if calls.accepted ~= accepted + 1 then return Finish("player") end
+                end
+                if not choice.isImpossible then Added(choice.quest) end
+                if choice.isLast then return Finish("game") end
+                Show(giver.start(state))
+            elseif choice.handIn then
+                local completed = calls.completed or 0
+                calls.events[EVENT_QUEST_COMPLETE_DIALOG](0, choice.handIn)
+                if calls.completed ~= completed + 1 then return Finish("player") end
+                local name = syntheticQuests[choice.handIn].name
+                syntheticQuests[choice.handIn] = nil
+                calls.events[EVENT_QUEST_REMOVED](0, true, choice.handIn, name, 0, 0, 1)
+                Show(giver.start(state))
+            else
+                Show(choice.to or {}, choice.text .. " answer")
+            end
+        end
+    end
+end
+
+local function Choice(text, kind, extra)
+    local choice = extra or {}
+    choice.text, choice.kind = text, kind
+    return choice
+end
+local function Chat(text, extra) return Choice(text, CHATTER_START_TALK, extra) end
+local function Offer(quest, extra)
+    extra = extra or {}
+    extra.quest = quest
+    return Choice("Offer", CHATTER_START_NEW_QUEST_BESTOWAL, extra)
+end
+local function InJournal(quest)
+    for _, entry in pairs(syntheticQuests) do
+        if entry.name == quest then return true end
+    end
+    return false
+end
+local function Fixed(name, ...)
+    local choices = { ... }
+    return { name = name, start = function() return choices end }
+end
+-- Gives each quest that isn't in the journal, all behind the same words, and then has something to say.
+local function GiverOf(name, ...)
+    local quests = { ... }
+    return {
+        name = name,
+        start = function()
+            for _, quest in ipairs(quests) do
+                if not InJournal(quest) then return { Offer(quest, { pages = 2 }) } end
+            end
+            return { Chat("What else?") }
+        end,
+    }
+end
+local function LoadWithGiver(mode, listed, giver)
+    local calls, addon = LoadAddon(nil, nil, {})
+    for _, quest in ipairs(listed) do
+        addon.AddAlways(quest)
+        if giver then addon.state.accountWide.questGivers[quest] = { giver } end
+    end
+    addon.SetSkipAllDialog(mode)
+    return calls, addon
+end
+
+Test("a known giver of several quests gives them all, and the listed ones are dropped at the end", function()
+    local calls, addon = LoadWithGiver("none", { "Listed" }, "Giver")
+    local giver = GiverOf("Giver", "Wanted", "Listed", "Also wanted")
+    assert(Talk(calls, addon, giver) == "Offer, Offer, Offer, What else?, close")
+    assert(#calls.abandoned == 1 and not InJournal("Listed") and InJournal("Wanted") and InJournal("Also wanted"))
+    assert(calls.accepted == 6)
+    assert(DeepEqual(addon.state.accountWide.questGivers["Also wanted"], { "Giver" }))
+    assert(Talk(calls, addon, giver) == "Offer, What else?, close" and #calls.abandoned == 2)
+end)
+
+Test("a board that ends the conversation itself can be used over and over", function()
+    local calls, addon = LoadWithGiver("none", { "Listed" }, "Mission Board")
+    local board = Fixed("Mission Board", Offer("Listed", { isLast = true }))
+    for count = 1, 3 do
+        assert(Talk(calls, addon, board) == "Offer, game")
+        assert(#calls.abandoned == count and addon.state.conversation == nil)
+    end
+end)
+
+Test("a hand-in goes first, and a listed quest from the same conversation is still dropped", function()
+    local calls, addon = LoadWithGiver("none", { "Listed" }, "Giver")
+    syntheticQuests[1] = { name = "Finished", canAbandon = true }
+    local giver = {
+        name = "Giver",
+        start = function()
+            local choices = {}
+            if not InJournal("Listed") then choices[1] = Offer("Listed") end
+            if InJournal("Finished") then
+                choices[#choices + 1] = Choice("Hand in", CHATTER_START_COMPLETE_QUEST, { handIn = 1 })
+            end
+            return choices
+        end,
+    }
+    assert(Talk(calls, addon, giver) == "Hand in, Offer, close")
+    assert(calls.completed == 1 and #calls.abandoned == 1 and next(syntheticQuests) == nil)
+end)
+
+Test("a hand-in that the game would warn about is left to the player", function()
+    local calls, addon = LoadWithGiver("all", {})
+    syntheticQuests[1] = { name = "Finished", canAbandon = true }
+    calls.rewards = { { rewardType = "item", amount = 500 }, { rewardType = "currency", amount = 101 } }
+    local giver = Fixed("Giver", Choice("Hand in", CHATTER_START_COMPLETE_QUEST, { handIn = 1 }))
+    assert(Talk(calls, addon, giver) == "Hand in, player" and calls.completed == nil)
+end)
+
+Test("who is skipped follows the list, its ticks, Skip all dialog and the zone", function()
+    local function Run(mode, listed, untick, zone, disabled)
+        local calls, addon = LoadWithGiver(mode, listed, "Giver")
+        if untick then addon.SetSkipTalking(untick, false) end
+        if zone then calls[zone] = true end
+        if disabled then addon.SetEnabled(false) end
+        return Talk(calls, addon, Fixed("Giver", Chat("Hello"))) ~= "player"
+    end
+    assert(not Run("none", {}) and Run("none", { "A" }) and Run("none", { "A", "B" }))
+    assert(not Run("none", { "A", "B" }, "B") and not Run("all", { "A", "B" }, "B"))
+    assert(Run("all", {}) and not Run("pvp", {}))
+    assert(Run("pvp", {}, nil, "isInCyrodiil") and Run("pvp", {}, nil, "isInImperialCity"))
+    assert(not Run("none", {}, nil, "isInCyrodiil") and not Run("pvp", { "A" }, "A", "isInCyrodiil"))
+    assert(not Run("all", { "A" }, nil, "isInCyrodiil", true))
+end)
+
+Test("unticking brings the conversation back and ticking skips it again", function()
+    local calls, addon = LoadWithGiver("all", { "A" }, "Giver")
+    local giver = Fixed("Giver", Chat("Hello"))
+    addon.SetSkipTalking("A", false)
+    assert(Talk(calls, addon, giver) == "player")
+    calls.events[EVENT_CHATTER_END]()
+    addon.SetSkipTalking("A", true)
+    assert(Talk(calls, addon, giver) == "Hello, close")
+end)
+
+Test("red choices, services and unknown choices are left to the player", function()
+    local function Run(...)
+        local calls, addon = LoadWithGiver("all", {})
+        return Talk(calls, addon, Fixed("Giver", ...))
+    end
+    assert(Run(Chat("Hello"), Chat("Betray", { red = true })) == "player")
+    assert(Run(Offer("Quest"), Chat("Betray", { red = true })) == "player")
+    assert(Run(Chat("Hello"), Choice("Store", CHATTER_START_SHOP)) == "player")
+    assert(Run(Chat("Hello"), Choice("Pay", CHATTER_TALK_CHOICE_PAY_BOUNTY)) == "Hello, close")
+    assert(Run(Choice("Pay", CHATTER_TALK_CHOICE_PAY_BOUNTY)) == "player")
+    assert(Run(Choice("Give gold", CHATTER_TALK_CHOICE_MONEY)) == "player")
+    assert(Run(Choice("Place the goods", CHATTER_START_ADVANCE_COMPLETABLE_QUEST_CONDITIONS)) == "player")
+    assert(Run() == "close")
+    local calls, addon = LoadWithGiver("all", {})
+    local giver = Fixed("Giver", Chat("Hello"))
+    giver.isFarewellRed = true
+    assert(Talk(calls, addon, giver) == "player")
+end)
+
+Test("branches are followed to the end, and back to the start when the game offers it", function()
+    local quest = Offer("Hidden", { isLast = true })
+    local function Branching(canGoBack)
+        local giver = Fixed("Giver", Chat("First", { to = { Choice("Go on", CHATTER_TALK_CHOICE,
+            { to = { Choice("Go on", CHATTER_TALK_CHOICE) } }) } }), Chat("Second", { to = { quest } }))
+        giver.canGoBack = canGoBack
+        return giver
+    end
+    local calls, addon = LoadWithGiver("all", {})
+    assert(Talk(calls, addon, Branching(true)) == "First, Go on, Go on, back, Second, Offer, game")
+    assert(Talk(calls, addon, Branching(false)) == "First, Go on, Go on, close")
+end)
+
+Test("a conversation with an arresting guard is left alone", function()
+    local calls, addon = LoadWithGiver("all", {})
+    calls.isUnderArrest = true
+    assert(Talk(calls, addon, Fixed("Guard", Chat("What did I do?"))) == "player")
+end)
+
+Test("talk that was never picked goes first", function()
+    local calls, addon = LoadWithGiver("all", {})
+    assert(Talk(calls, addon, Fixed("Giver", Chat("Old", { chosenBefore = true }), Chat("New"))) == "New, close")
+end)
+
+Test("talk that leads back to itself ends", function()
+    local again = Choice("Again", CHATTER_TALK_CHOICE)
+    again.to = { again }
+    local calls, addon = LoadWithGiver("all", {})
+    assert(Talk(calls, addon, Fixed("Giver", again)) == "Again, Again, close")
+end)
+
+Test("a quest that can't be given is left to the player instead of being picked for ever", function()
+    local calls, addon = LoadWithGiver("all", {})
+    assert(Talk(calls, addon, Fixed("Giver", Offer("Quest", { isImpossible = true }))) == "Offer, player")
+end)
+
+Test("an offer without a conversation is left to the player", function()
+    local calls, addon = LoadWithGiver("all", {})
+    calls.events[EVENT_QUEST_OFFERED](0)
+    assert(calls.accepted == nil)
+    calls.events[EVENT_CHATTER_END]()
+end)
+
+Test("disabling in mid-conversation stops the skipping", function()
+    local calls, addon = LoadWithGiver("all", {})
+    calls.speaker, calls.choices = "Giver", { Chat("Hello") }
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    assert(calls.selected == 1)
+    addon.SetEnabled(false)
+    calls.selected = nil
+    calls.events[EVENT_CONVERSATION_UPDATED](0, "Answer", 1)
+    assert(calls.selected == nil)
+end)
+
+Test("the Skip all dialog drop-down follows the selected settings", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    local dropdown = FindOption(calls.optionControls, "dropdown", "Skip all dialog")
+    assert(dropdown.getFunc() == "none")
+    dropdown.setFunc("pvp")
+    addon.SetUseAccountWideList(false)
+    assert(dropdown.getFunc() == "none" and addon.state.accountWide.skipAllDialog == "pvp")
+end)
+
 Test("copy validation rejects self-copy and unavailable sources", function()
     local calls, addon = LoadAddon(nil, nil, {})
     local shared = addon.GetSelectedAutoRefuseList()
@@ -906,8 +1207,8 @@ end)
 Test("in-game Release Test Suite records its outcome", function()
     local calls, addon = LoadAddon(nil, nil, {})
     local passed, count, total = addon.RunReleaseTestSuite()
-    assert(passed and count == total and total == 3)
-    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 3/3 tests passed")
+    assert(passed and count == total and total == 5)
+    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 5/5 tests passed")
     local recordedTiming = false
     for _, message in ipairs(calls.debug) do
         if message:find("Exact-name lookup performance:", 1, true) then recordedTiming = true end
@@ -923,7 +1224,7 @@ Test("malformed release report is reported and replaced without changing other d
     assert(diagnostic.releaseSuite.other == "keep" and diagnostic.unrelated == "keep")
     assert(#calls.debug > 0)
     assert(addon.RunReleaseTestSuite())
-    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 3/3 tests passed")
+    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 5/5 tests passed")
 end)
 
 Test("malformed diagnostics containers are reported and preserved", function()
@@ -953,7 +1254,7 @@ Test("unit-only provider runs the existing suite and completes its review", func
     provider.TriggerUnitTests("review-1")
     assert(notifications == 1)
     assert(suite.unitSuite.reviewId == "review-1")
-    assert(suite.unitSuite.passed == 3 and suite.unitSuite.total == 3)
+    assert(suite.unitSuite.passed == 5 and suite.unitSuite.total == 5)
     assert(#suite.unitSuite.failures == 0)
     assert(suite.testReports == "123456 | 1.0.1 | 1/1 tests passed | COMPLETE")
     assert(suite.testReportsApiVersion == 101051)
