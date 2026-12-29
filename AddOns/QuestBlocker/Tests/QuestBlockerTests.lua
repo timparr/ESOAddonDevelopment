@@ -57,7 +57,10 @@ local function LoadAddon(savedVariables, diagnosticData, questNames)
     EVENT_QUEST_ADDED = "quest-added"
     EVENT_QUEST_REMOVED = "quest-removed"
     EVENT_CHATTER_END = "chatter-end"
-    INTERACTION_CONVERSATION = 1
+    EVENT_CHATTER_BEGIN = "chatter-begin"
+    EVENT_CONVERSATION_UPDATED = "conversation-updated"
+    EVENT_QUEST_OFFERED = "quest-offered"
+    EVENT_QUEST_COMPLETE_DIALOG = "quest-complete-dialog"
     EVENT_MANAGER = {
         RegisterForEvent = function(_, addonName, eventCode, callback)
             calls.events[eventCode] = callback
@@ -75,14 +78,14 @@ local function LoadAddon(savedVariables, diagnosticData, questNames)
     GetJournalQuestName = function(index)
         return syntheticQuests[index] and syntheticQuests[index].name
     end
-    GetInteractionType = function() return calls.interaction end
     CanAbandonJournalQuest = function(index)
         return syntheticQuests[index] and syntheticQuests[index].canAbandon == true
     end
     AbandonQuest = function(index)
         calls.abandoned[#calls.abandoned + 1] = index
-        table.remove(syntheticQuests, index)
-        if calls.events[EVENT_QUEST_REMOVED] then calls.events[EVENT_QUEST_REMOVED]() end
+        local name = syntheticQuests[index].name
+        syntheticQuests[index] = nil
+        if calls.events[EVENT_QUEST_REMOVED] then calls.events[EVENT_QUEST_REMOVED](0, false, index, name) end
     end
     GetTimeStamp = function() return 123456 end
     ZO_CreateStringId = function(id, label) calls.stringIds[id] = label end
@@ -183,6 +186,7 @@ local function LoadAddon(savedVariables, diagnosticData, questNames)
         end,
     }
     assert(loadstring(MainSource, "main.lua"))()
+    assert(loadstring(ConversationsSource, "QuestBlocker_Conversations.lua"))()
     assert(loadstring(SettingsSource, "QuestBlocker_Settings.lua"))()
     assert(loadstring(UnitTestsSource, "QuestBlocker_UnitTests.lua"))()
     calls.events[EVENT_ADD_ON_LOADED](1, "QuestBlocker")
@@ -404,21 +408,20 @@ Test("non-abandonable pickup reports an error instead of success", function()
     assert(calls.warnings[#calls.warnings].chat:find("cannot be abandoned", 1, true))
 end)
 
-Test("conversation pickups wait until chatter ends and resolve shifted slots", function()
+Test("conversation pickups wait until chatter ends", function()
     local calls, addon = LoadAddon(nil, nil, { "Existing", "First", "Keep", "Second" })
     addon.AddAlways("Existing")
     addon.AddAlways("First")
     addon.AddAlways("Second")
-    calls.interaction = INTERACTION_CONVERSATION
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
     addon.HandleQuestAdded(1, 2, "First")
     addon.HandleQuestAdded(1, 3, "Keep")
     addon.HandleQuestAdded(1, 4, "Second")
     assert(#calls.abandoned == 0)
-    calls.interaction = nil
     calls.events[EVENT_CHATTER_END]()
     assert(#calls.abandoned == 2)
-    assert(#syntheticQuests == 2)
-    assert(syntheticQuests[1].name == "Existing" and syntheticQuests[2].name == "Keep")
+    assert(syntheticQuests[1].name == "Existing" and syntheticQuests[3].name == "Keep")
+    assert(syntheticQuests[2] == nil and syntheticQuests[4] == nil)
     calls.events[EVENT_CHATTER_END]()
     assert(#calls.abandoned == 2)
 end)
@@ -434,7 +437,7 @@ Test("pending drops respect disabling and list changes", function()
     local calls, addon = LoadAddon(nil, nil, { "Disabled", "Removed" })
     addon.AddAlways("Disabled")
     addon.AddAlways("Removed")
-    calls.interaction = INTERACTION_CONVERSATION
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
     addon.HandleQuestAdded(1, 1, "Disabled")
     addon.SetEnabled(false)
     addon.SetEnabled(true)
@@ -444,22 +447,91 @@ Test("pending drops respect disabling and list changes", function()
     assert(#calls.abandoned == 0)
 end)
 
-Test("a removed quest cancels queued drops and reports the cancellation", function()
+Test("removing a held quest cancels its own drop without an error", function()
     local calls, addon = LoadAddon(nil, nil, { "Listed" })
     addon.AddAlways("Listed")
-    calls.interaction = INTERACTION_CONVERSATION
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
     addon.HandleQuestAdded(1, 1, "Listed")
     local warnings = #calls.warnings
     calls.events[EVENT_QUEST_REMOVED](0, false, 1, "Listed", 0, 0, 1)
     syntheticQuests[1] = { name = "Listed", canAbandon = true }
     calls.events[EVENT_CHATTER_END]()
-    assert(#calls.abandoned == 0 and #calls.warnings == warnings + 1)
+    assert(#calls.abandoned == 0 and #calls.warnings == warnings)
+end)
+
+Test("a held drop survives another quest being handed in or dropped", function()
+    for _, isCompleted in ipairs({ true, false }) do
+        local calls, addon = LoadAddon(nil, nil, { "Other", "Listed" })
+        addon.AddAlways("Listed")
+        calls.events[EVENT_CHATTER_BEGIN](0, 1)
+        addon.HandleQuestAdded(1, 2, "Listed")
+        local warnings = #calls.warnings
+        syntheticQuests[1] = nil
+        calls.events[EVENT_QUEST_REMOVED](0, isCompleted, 1, "Other", 0, 0, 1)
+        assert(#calls.abandoned == 0 and #calls.warnings == warnings)
+        calls.events[EVENT_CHATTER_END]()
+        assert(#calls.abandoned == 1 and calls.abandoned[1] == 2)
+    end
+end)
+
+Test("a quest handed in and a listed one given in the same slot is dropped at the end", function()
+    local calls, addon = LoadAddon(nil, nil, { "Finished" })
+    addon.AddAlways("Listed")
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    calls.events[EVENT_QUEST_COMPLETE_DIALOG](0, 1)
+    syntheticQuests[1] = nil
+    calls.events[EVENT_QUEST_REMOVED](0, true, 1, "Finished", 0, 0, 1)
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    syntheticQuests[1] = { name = "Listed", canAbandon = true }
+    addon.HandleQuestAdded(1, 1, "Listed")
+    assert(#calls.abandoned == 0)
+    calls.events[EVENT_CHATTER_END]()
+    assert(#calls.abandoned == 1)
+end)
+
+Test("a giver of several quests gives a listed one once per conversation", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    addon.AddAlways("Listed")
+    -- The giver offers whatever isn't in the journal, so a drop in mid-conversation would never end.
+    local offers, given = { "Listed", "Wanted" }, 0
+    local function NextOffer()
+        for slot, name in ipairs(offers) do
+            if syntheticQuests[slot] == nil then return slot, name end
+        end
+    end
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    local slot, name = NextOffer()
+    while slot do
+        given = given + 1
+        assert(given <= 2, "a listed quest was given again in the same conversation")
+        calls.events[EVENT_QUEST_OFFERED](0)
+        syntheticQuests[slot] = { name = name, canAbandon = true }
+        addon.HandleQuestAdded(1, slot, name)
+        calls.events[EVENT_CHATTER_BEGIN](0, 1)
+        slot, name = NextOffer()
+    end
+    assert(given == 2 and #calls.abandoned == 0)
+    calls.events[EVENT_CHATTER_END]()
+    assert(#calls.abandoned == 1 and calls.abandoned[1] == 1 and syntheticQuests[2].name == "Wanted")
+end)
+
+Test("a quest offered without a conversation is held, and one added after the end is dropped at once", function()
+    local calls, addon = LoadAddon(nil, nil, { "Listed", "Late" })
+    addon.AddAlways("Listed")
+    addon.AddAlways("Late")
+    calls.events[EVENT_QUEST_OFFERED](0)
+    addon.HandleQuestAdded(1, 1, "Listed")
+    assert(#calls.abandoned == 0)
+    calls.events[EVENT_CHATTER_END]()
+    assert(#calls.abandoned == 1)
+    addon.HandleQuestAdded(1, 2, "Late")
+    assert(#calls.abandoned == 2 and calls.abandoned[2] == 2)
 end)
 
 Test("unverifiable queued quests cannot drop replacements", function()
     local calls, addon = LoadAddon(nil, nil, { "Listed" })
     addon.AddAlways("Listed")
-    calls.interaction = INTERACTION_CONVERSATION
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
     addon.HandleQuestAdded(1, 1, "Listed")
     syntheticQuests[1] = { name = "Replacement", canAbandon = true }
     local warnings = #calls.warnings
@@ -469,7 +541,7 @@ end)
 
 Test("manual drop remains immediate during conversation", function()
     local calls, addon = LoadAddon(nil, nil, { "Manual" })
-    calls.interaction = INTERACTION_CONVERSATION
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
     assert(addon.DropNow(1, "Manual"))
     assert(#calls.abandoned == 1)
 end)

@@ -1,6 +1,6 @@
 # SkipConversations: implementation plan
 
-Status: accepted by Tim, 29 December 2026. Nothing is built.
+Status: accepted by Tim, 29 December 2026. Being built: see the ticks below.
 Issue: timparr/Issues#142 (private)
 Spec: [001 SkipConversations - Specification](<001 SkipConversations - Specification.md>)
 Owner: @Tim-P
@@ -10,7 +10,7 @@ Updated: 2026-12-29
 
 - [x] 1. A notice board is checked in the game, with no change to any code. Tested by: a listener typed into
   chat. Author tries it: yes, pick up a quest from a board, and all the quests from the New Life quest giver.
-- [ ] 2. A waiting drop survives another quest being handed in or dropped. Tested by: autotests. Author tries
+- [x] 2. A waiting drop survives another quest being handed in or dropped. Tested by: autotests. Author tries
   it: no.
 - [ ] 3. The saved settings hold the ticks, **Skip all dialog**, the givers and the sort order, and **Copy
   from** copies the list, the ticks and **Skip all dialog** together. Tested by: autotests, with data from
@@ -82,17 +82,32 @@ Read in the code of QuestBlocker 5dc3961 and the game's interface source for API
 | Skipping | QuestSkipper, which has no licence | Same approach, own code |
 | Learning givers | LibQuestData reads the name when a quest is offered | Own code: it would be a large dependency for one name |
 
-## Files
+## Scope Creep Check
 
-| File | Planned changes | Changed scope |
+QuestBlocker's own files are in its repo, on the branch `feature/skip-conversations`. The game's folder stays on 1.0.1
+until the try-out.
+
+### Changed scope
+
+| File | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
+|---|---|---|---|---|
+| `main.lua` | Loads and checks the saved settings, keeps the Auto-Refuse list, copies between profiles, drops quests, sends messages and runs the hotkeys | Stores the new settings and copies them with the list, holds drops until the conversation is over, passes each new quest on so that its giver is learned | Removed: working out whether a conversation is open | Yes: that moves to the new file |
+
+### No change in scope
+
+| File | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
+|---|---|---|---|---|
+| `QuestBlocker_Settings.lua` | Builds the settings window and its two quest lists | The two drop-downs, the ticks, the headings, the wording | None | No |
+| `QuestBlocker_UnitTests.lua` | Holds the in-game autotests | Tests of the new rules, on made-up data | None | No |
+| `QuestBlocker.txt` | Lists the files the game loads | Lists the new file after `main.lua` | None | No |
+| `ReadMe-Body.bbcode`, `ReadMe.bbcode`, `Changelog.bbcode` | Describe the addon to players | Describe this feature | None | No |
+| `AddOns/QuestBlocker/Tests/QuestBlockerTests.lua`, `Run-QuestBlockerTests.py` (this repo) | Test the addon outside the game | Tests for the feature, and the new file | None | No |
+
+### New source files
+
+| File | Origin | Intended responsibilities |
 |---|---|---|
-| `QuestBlocker_Conversations.lua` (new) | Tracks the conversation, learns givers and skips | New |
-| `main.lua` | Drops, saved settings, copying, starting the new file | No |
-| `QuestBlocker_Settings.lua` | The drop-downs, the list's rows, the wording | No |
-| `QuestBlocker_UnitTests.lua` | In-game autotests on made-up data | No |
-| `QuestBlocker.txt` | Loads the new file after `main.lua` | No |
-| `Project/Publishing/Source Documents/ReadMe-Body.bbcode`, `ReadMe.bbcode` | Describes the feature | No |
-| `AddOns/QuestBlocker/Tests/QuestBlockerTests.lua`, `Run-QuestBlockerTests.py` (this repo) | Offline tests, and the new file | No |
+| `QuestBlocker_Conversations.lua` | New | Knows when a conversation starts and ends, learns who gives each quest, decides who is skipped and picks the choices. It never drops quests or saves settings itself. |
 
 ## Saved settings
 
@@ -249,3 +264,8 @@ three New Life quest givers, with QuestSkipper off and QuestBlocker 1.0.1 on.
 - **Slots don't move:** removing quests left the others in their slots, and a freed slot was used again. One
   conversation handed in a quest and gave another in the same slot.
 - `IsInCyrodiil()` was true in Cyrodiil. Delves, the Imperial City and its sewers are still to be checked.
+
+### Task 2: built
+
+As planned. Until the game's folder switches to the branch, run the offline tests with
+`--addon-root C:\git\QuestBlocker-skipping`.

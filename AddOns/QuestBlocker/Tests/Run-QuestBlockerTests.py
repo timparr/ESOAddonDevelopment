@@ -41,6 +41,7 @@ required_manifest_lines = (
     "## DependsOn: LibAddonMenu-2.0>=43 LibTimsUtilities>=10100",
     "Bindings.xml",
     "main.lua",
+    "QuestBlocker_Conversations.lua",
     "QuestBlocker_Settings.lua",
     "QuestBlocker_UnitTests.lua",
 )
@@ -64,6 +65,7 @@ runtime = LuaRuntime(unpack_returned_tuples=True)
 lua = runtime.globals()
 for name, path in (
     ("MainSource", addon_root / "main.lua"),
+    ("ConversationsSource", addon_root / "QuestBlocker_Conversations.lua"),
     ("SettingsSource", addon_root / "QuestBlocker_Settings.lua"),
     ("UnitTestsSource", addon_root / "QuestBlocker_UnitTests.lua"),
     ("QuestBlockerTestsSource", tests_root / "QuestBlockerTests.lua"),
