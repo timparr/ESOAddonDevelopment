@@ -2365,6 +2365,32 @@ function this.GetAutoCategoryIntegrationTests()
             end,
         },
         {
+            name = "Turn Off cleans up when a character's AutoCategory data has no Furniture Vault list",
+            run = function()
+                PrepareActive({})
+                for _, profileName in ipairs({ "acctSaved", "charSaved" }) do
+                    for _, context in ipairs(contexts) do
+                        AutoCategory[profileName].bags[context.bag] = { rules = {
+                            Assignment("Delete", 100, 100, { icOwned = true, icRuleKey = "removed" }),
+                            Assignment("Native", 80, 80),
+                        } }
+                    end
+                end
+                local vault = AC_BAG_TYPE_FURNVAULT
+                AutoCategory.charSaved.bags[vault] = nil
+                integration.ApplyDeletedFCOGroups(integration.PreflightDeletedFCOGroups({ removed = true }))
+                assert(AutoCategory.charSaved.bags[vault] == nil, "Cleanup must not create the missing list")
+                for _, profileName in ipairs({ "acctSaved", "charSaved" }) do
+                    for _, bag in pairs(AutoCategory[profileName].bags) do
+                        assert(#bag.rules == 1 and bag.rules[1].name == "Native")
+                    end
+                end
+                AutoCategory.charSaved.bags[vault] = { rules = "damaged" }
+                assert(not pcall(integration.PreflightDeletedFCOGroups, { removed = true }),
+                    "Malformed lists must still stop the cleanup")
+            end,
+        },
+        {
             name = "Saved-data cleanup removes only explicitly IC-owned assignments in both AC profiles",
             run = function()
                 PrepareActive({})
