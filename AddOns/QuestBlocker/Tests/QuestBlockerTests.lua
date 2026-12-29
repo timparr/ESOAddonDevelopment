@@ -97,6 +97,9 @@ local function LoadAddon(savedVariables, diagnosticData, questNames, useReleased
     CompleteQuest = function() calls.completed = (calls.completed or 0) + 1 end
     IsInCyrodiil = function() return calls.isInCyrodiil == true end
     IsInImperialCity = function() return calls.isInImperialCity == true end
+    IsShiftKeyDown = function() return calls.keyDown == "shift" end
+    IsControlKeyDown = function() return calls.keyDown == "ctrl" end
+    IsAltKeyDown = function() return calls.keyDown == "alt" end
     IsUnderArrest = function() return calls.isUnderArrest == true end
     IsInGamepadPreferredMode = function() return false end
     ZO_INTERACTION_SYSTEM_NAME = "interact"
@@ -764,6 +767,7 @@ Test("settings from the last release load unchanged with every quest ticked", fu
     assert(next(addon.state.accountWide.talkNormally) == nil and next(addon.state.character.talkNormally) == nil)
     assert(addon.state.accountWide.skipAllDialog == "none" and addon.state.character.skipAllDialog == "none")
     assert(next(addon.state.accountWide.questGivers) == nil and addon.state.accountWide.listSort == "name")
+    assert(addon.state.accountWide.talkNormallyKey == "shift")
 end)
 
 Test("the last release can still read and change the new settings", function()
@@ -772,6 +776,7 @@ Test("the last release can still read and change the new settings", function()
     addon.SetSkipConversation("Own Two", false)
     addon.SetSkipAllDialog("pvp")
     addon.SetListSort("giver")
+    addon.SetTalkNormallyKey("alt")
     addon.state.accountWide.questGivers["Own One"] = { "Giver One", "Giver Two" }
     local before = DeepCopy(saved)
     local _, released = LoadAddon(saved, nil, {}, true)
@@ -780,6 +785,7 @@ Test("the last release can still read and change the new settings", function()
     local _, again = LoadAddon(saved, nil, {})
     assert(DeepEqual(again.GetSelectedAutoRefuseList(), { "Own One", "Own Three" }))
     assert(again.GetSelectedProfile().skipAllDialog == "pvp" and again.state.accountWide.listSort == "giver")
+    assert(again.state.accountWide.talkNormallyKey == "alt")
     assert(again.AddAlways("Own Two") and again.GetSelectedProfile().talkNormally["Own Two"] == nil)
 end)
 
@@ -792,10 +798,13 @@ Test("malformed skip settings are refused and left as they were", function()
         { "$AccountWide", "questGivers", { Quest = "Giver" } },
         { "$AccountWide", "questGivers", { Quest = { "Giver", "Giver" } } },
         { "$AccountWide", "listSort", "age" },
+        { "$AccountWide", "talkNormallyKey", "space" },
+        { "$AccountWide", "talkNormallyKey", true },
         { 101, "talkNormally", "Quest" },
         { 101, "skipAllDialog", "PvP" },
         { 101, "questGivers", {} },
         { 101, "listSort", "name" },
+        { 101, "talkNormallyKey", "shift" },
     }
     for _, item in ipairs(invalid) do
         local saved = SavedByReleasedCode()
@@ -840,6 +849,7 @@ Test("copying replaces the list, ticks and Skip all dialog and nothing else", fu
     assert(own == addon.state.character and own.useAccountWideList == false)
     assert(DeepEqual(own.autoRefuse, { "Shared" }) and DeepEqual(own.talkNormally, { Shared = true }))
     assert(own.skipAllDialog == "all" and own.questGivers == nil and own.listSort == nil)
+    assert(own.talkNormallyKey == nil)
     addon.SetSkipConversation("Shared", true)
     addon.SetSkipAllDialog("none")
     assert(DeepEqual(account, before), "the source must be left alone")
@@ -1249,6 +1259,83 @@ Test("a conversation cut off without an end doesn't carry over to someone else",
     assert(DeepEqual(addon.state.accountWide.questGivers.New, { "Stranger" }))
 end)
 
+-- Starts a conversation with the giver with this key down, and returns whether a choice was picked.
+local function StartHolding(calls, key, giver)
+    calls.keyDown, calls.speaker, calls.selected, calls.choices = key, giver, nil, { Chat("Hello") }
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    return calls.selected ~= nil
+end
+local function Arrive(addon, slot, quest)
+    syntheticQuests[slot] = { name = quest, canAbandon = true }
+    addon.HandleQuestAdded(1, slot, quest)
+end
+
+Test("a conversation started with the key held is left alone to its end, and the next one isn't", function()
+    for _, mode in ipairs({ "none", "all" }) do
+        local calls, addon = LoadWithGiver(mode, { "A", "B" }, "Giver")
+        assert(not StartHolding(calls, "shift", "Giver"))
+        calls.keyDown = nil
+        calls.events[EVENT_QUEST_OFFERED](0)
+        AcceptOfferedQuest()
+        Arrive(addon, 1, "A")
+        -- The game starts the conversation again after each quest.
+        calls.events[EVENT_CHATTER_BEGIN](0, 1)
+        calls.events[EVENT_CONVERSATION_UPDATED](0, "Answer", 1)
+        calls.events[EVENT_QUEST_COMPLETE_DIALOG](0, 1)
+        assert(calls.selected == nil and calls.accepted == 1 and calls.completed == nil)
+        Arrive(addon, 2, "B")
+        calls.speaker = nil
+        calls.events[EVENT_CHATTER_END]()
+        assert(#calls.abandoned == 0 and addon.ContainsName("A", addon.GetSelectedAutoRefuseList()))
+        assert(DeepEqual(Givers(addon, "A"), { "Giver" }))
+        assert(StartHolding(calls, nil, "Giver"))
+        Arrive(addon, 3, "A")
+        calls.events[EVENT_CHATTER_END]()
+        assert(DeepEqual(calls.abandoned, { 3 }))
+    end
+end)
+
+Test("only the chosen key counts, and None turns it off", function()
+    for _, chosen in ipairs({ "shift", "ctrl", "alt", "none" }) do
+        for _, held in ipairs({ "shift", "ctrl", "alt" }) do
+            local calls, addon = LoadWithGiver("none", { "A" }, "Giver")
+            local dropdown = FindOption(calls.optionControls, "dropdown", "Hold to talk normally")
+            dropdown.setFunc(chosen)
+            assert(dropdown.getFunc() == chosen)
+            assert(StartHolding(calls, held, "Giver") == (chosen ~= held), chosen .. " " .. held)
+            Arrive(addon, 1, "A")
+            calls.events[EVENT_CHATTER_END]()
+            assert(#calls.abandoned == (chosen == held and 0 or 1), chosen .. " " .. held)
+        end
+    end
+    assert(not pcall(QuestBlocker.SetTalkNormallyKey, "space"))
+end)
+
+Test("the key keeps a quest at the moment it is picked up, and only that one", function()
+    local calls, addon = LoadWithGiver("none", { "Found", "Late", "Dropped" })
+    calls.keyDown = "shift"
+    Arrive(addon, 1, "Found")
+    calls.keyDown = nil
+    Arrive(addon, 2, "Dropped")
+    assert(DeepEqual(calls.abandoned, { 2 }))
+    -- Pressed late, in a conversation that isn't being skipped.
+    assert(not StartHolding(calls, nil, "Stranger"))
+    calls.keyDown = "shift"
+    Arrive(addon, 3, "Late")
+    calls.keyDown = nil
+    Arrive(addon, 4, "Dropped")
+    calls.events[EVENT_CHATTER_END]()
+    assert(DeepEqual(calls.abandoned, { 2, 4 }))
+end)
+
+Test("the key pressed after a skipped conversation started doesn't stop the skipping", function()
+    local calls = LoadWithGiver("none", { "A" }, "Giver")
+    assert(StartHolding(calls, nil, "Giver"))
+    calls.keyDown, calls.selected = "shift", nil
+    calls.events[EVENT_CONVERSATION_UPDATED](0, "Answer", 1)
+    assert(calls.selected == 1)
+end)
+
 Test("disabling in mid-conversation stops the skipping", function()
     local calls, addon = LoadWithGiver("all", {})
     calls.speaker, calls.choices = "Giver", { Chat("Hello") }
@@ -1315,8 +1402,8 @@ end)
 Test("in-game Release Test Suite records its outcome", function()
     local calls, addon = LoadAddon(nil, nil, {})
     local passed, count, total = addon.RunReleaseTestSuite()
-    assert(passed and count == total and total == 6)
-    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 6/6 tests passed")
+    assert(passed and count == total and total == 7)
+    assert(addon.state.diagnostics.releaseSuite.testReports == "123456 | 1.0.1 | 7/7 tests passed")
     local recordedTiming = false
     for _, message in ipairs(calls.debug) do
         if message:find("Exact-name lookup performance:", 1, true) then recordedTiming = true end
@@ -1332,7 +1419,7 @@ Test("malformed release report is reported and replaced without changing other d
     assert(diagnostic.releaseSuite.other == "keep" and diagnostic.unrelated == "keep")
     assert(#calls.debug > 0)
     assert(addon.RunReleaseTestSuite())
-    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 6/6 tests passed")
+    assert(diagnostic.releaseSuite.testReports == "123456 | 1.0.1 | 7/7 tests passed")
 end)
 
 Test("malformed diagnostics containers are reported and preserved", function()
@@ -1362,7 +1449,7 @@ Test("unit-only provider runs the existing suite and completes its review", func
     provider.TriggerUnitTests("review-1")
     assert(notifications == 1)
     assert(suite.unitSuite.reviewId == "review-1")
-    assert(suite.unitSuite.passed == 6 and suite.unitSuite.total == 6)
+    assert(suite.unitSuite.passed == 7 and suite.unitSuite.total == 7)
     assert(#suite.unitSuite.failures == 0)
     assert(suite.testReports == "123456 | 1.0.1 | 1/1 tests passed | COMPLETE")
     assert(suite.testReportsApiVersion == 101051)
