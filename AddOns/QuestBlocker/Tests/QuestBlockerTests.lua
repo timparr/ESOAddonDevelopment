@@ -378,8 +378,8 @@ Test("quest lists use distinct named scroll containers and show rows", function(
         local parts = {}
         for _, row in ipairs(autoControl.rows) do
             if not row.hidden then
-                local tick = row.skipTalking.hidden and "" or (row.skipTalking.isTicked and "+" or "-")
-                assert(row.remove.hidden == row.skipTalking.hidden and row.skipTalkingLabel.hidden == row.remove.hidden)
+                local tick = row.skipConversation.hidden and "" or (row.skipConversation.isTicked and "+" or "-")
+                assert(row.remove.hidden == row.skipConversation.hidden and row.skipConversationLabel.hidden == row.remove.hidden)
                 parts[#parts + 1] = tick .. row.nameLabel.text
             end
         end
@@ -389,12 +389,12 @@ Test("quest lists use distinct named scroll containers and show rows", function(
     sortBy.setFunc("giver")
     assert(Shown() == "ONE, +Ticked, TWO, +Ticked, QUEST GIVER NOT KNOWN YET, +Unknown")
     -- A change under one giver shows under the other.
-    autoControl.rows[2].skipTalkingLabel.handlers.OnMouseUp(nil, MOUSE_BUTTON_INDEX_LEFT, true)
+    autoControl.rows[2].skipConversationLabel.handlers.OnMouseUp(nil, MOUSE_BUTTON_INDEX_LEFT, true)
     assert(addon.state.accountWide.talkNormally.Ticked == true)
     assert(Shown() == "ONE  (not skipped), -Ticked, TWO  (not skipped), -Ticked, QUEST GIVER NOT KNOWN YET, +Unknown")
-    autoControl.rows[2].skipTalking.handlers.OnMouseEnter()
+    autoControl.rows[2].skipConversation.handlers.OnMouseEnter()
     assert(not tooltip:find("isn't known yet", 1, true))
-    autoControl.rows[6].skipTalking.handlers.OnMouseEnter()
+    autoControl.rows[6].skipConversation.handlers.OnMouseEnter()
     assert(tooltip:find("Skip all dialog still skips them", 1, true))
     tooltip = nil
     sortBy.setFunc("name")
@@ -724,7 +724,7 @@ Test("character lists start blank and confirmed copying replaces only that list"
     go.func()
     assert(calls.dialogData.sourceLabel == "Account-wide")
     local question = calls.dialogDefinition.mainText.text({ data = calls.dialogData })
-    assert(question:find("Skip talking", 1, true) and question:find("Skip all dialog", 1, true))
+    assert(question:find("Skip conversation", 1, true) and question:find("Skip all dialog", 1, true))
     assert(not question:lower():find("book", 1, true))
     assert(#addon.state.character.autoRefuse == 0)
     dropdown.setFunc("$AccountWide")
@@ -769,7 +769,7 @@ end)
 Test("the last release can still read and change the new settings", function()
     local saved = SavedByReleasedCode()
     local _, addon = LoadAddon(saved, nil, {})
-    addon.SetSkipTalking("Own Two", false)
+    addon.SetSkipConversation("Own Two", false)
     addon.SetSkipAllDialog("pvp")
     addon.SetListSort("giver")
     addon.state.accountWide.questGivers["Own One"] = { "Giver One", "Giver Two" }
@@ -810,7 +810,7 @@ end)
 Test("the list, ticks and Skip all dialog switch together", function()
     local _, addon = LoadAddon(nil, nil, {})
     addon.AddAlways("Shared")
-    addon.SetSkipTalking("Shared", false)
+    addon.SetSkipConversation("Shared", false)
     addon.SetSkipAllDialog("all")
     addon.SetUseAccountWideList(false)
     local own = addon.GetSelectedProfile()
@@ -827,20 +827,20 @@ Test("copying replaces the list, ticks and Skip all dialog and nothing else", fu
     local _, addon = LoadAddon(nil, nil, {})
     local account = addon.state.accountWide
     addon.AddAlways("Shared")
-    addon.SetSkipTalking("Shared", false)
+    addon.SetSkipConversation("Shared", false)
     addon.SetSkipAllDialog("all")
     addon.SetListSort("giver")
     account.questGivers.Shared = { "Giver" }
     addon.SetUseAccountWideList(false)
     addon.AddAlways("Own")
-    addon.SetSkipTalking("Own", false)
+    addon.SetSkipConversation("Own", false)
     local before = DeepCopy(account)
     assert(addon.CopyProfile("$AccountWide", addon.GetSelectedAutoRefuseList()))
     local own = addon.GetSelectedProfile()
     assert(own == addon.state.character and own.useAccountWideList == false)
     assert(DeepEqual(own.autoRefuse, { "Shared" }) and DeepEqual(own.talkNormally, { Shared = true }))
     assert(own.skipAllDialog == "all" and own.questGivers == nil and own.listSort == nil)
-    addon.SetSkipTalking("Shared", true)
+    addon.SetSkipConversation("Shared", true)
     addon.SetSkipAllDialog("none")
     assert(DeepEqual(account, before), "the source must be left alone")
 end)
@@ -848,14 +848,14 @@ end)
 Test("removing a quest from the list removes its tick", function()
     local _, addon = LoadAddon(nil, nil, {})
     addon.AddAlways("Quest")
-    addon.SetSkipTalking("Quest", false)
+    addon.SetSkipConversation("Quest", false)
     assert(addon.GetSelectedProfile().talkNormally.Quest == true)
     addon.RemoveAlways("Quest")
     assert(addon.GetSelectedProfile().talkNormally.Quest == nil)
     addon.GetSelectedProfile().talkNormally.Quest = true -- as 1.0.0 could leave it
     addon.AddAlways("Quest")
     assert(addon.GetSelectedProfile().talkNormally.Quest == nil)
-    assert(not pcall(addon.SetSkipTalking, "Not listed", false))
+    assert(not pcall(addon.SetSkipConversation, "Not listed", false))
 end)
 
 -- Plays one pickup as recorded in the game. The name is gone when the last quest of a conversation arrives.
@@ -1110,7 +1110,7 @@ end)
 Test("who is skipped follows the list, its ticks, Skip all dialog and the zone", function()
     local function Run(mode, listed, untick, zone, disabled)
         local calls, addon = LoadWithGiver(mode, listed, "Giver")
-        if untick then addon.SetSkipTalking(untick, false) end
+        if untick then addon.SetSkipConversation(untick, false) end
         if zone then calls[zone] = true end
         if disabled then addon.SetEnabled(false) end
         return Talk(calls, addon, Fixed("Giver", Chat("Hello"))) ~= "player"
@@ -1126,10 +1126,10 @@ end)
 Test("unticking brings the conversation back and ticking skips it again", function()
     local calls, addon = LoadWithGiver("all", { "A" }, "Giver")
     local giver = Fixed("Giver", Chat("Hello"))
-    addon.SetSkipTalking("A", false)
+    addon.SetSkipConversation("A", false)
     assert(Talk(calls, addon, giver) == "player")
     calls.events[EVENT_CHATTER_END]()
-    addon.SetSkipTalking("A", true)
+    addon.SetSkipConversation("A", true)
     assert(Talk(calls, addon, giver) == "Hello, close")
 end)
 
@@ -1213,7 +1213,7 @@ end)
 Test("a normal conversation is left to the player, also at an offer or a hand-in", function()
     for _, setting in ipairs({ "none", "unticked", "disabled" }) do
         local calls, addon = LoadWithGiver(setting == "none" and "none" or "all", { "A" }, "Giver")
-        if setting == "unticked" then addon.SetSkipTalking("A", false) end
+        if setting == "unticked" then addon.SetSkipConversation("A", false) end
         if setting == "disabled" then addon.SetEnabled(false) end
         syntheticQuests[1] = { name = "Finished", canAbandon = true }
         calls.speaker = setting == "none" and "Stranger" or "Giver"

@@ -11,7 +11,7 @@ Updated: 2026-12-29
   each quest. When a quest on your Auto-Refuse list comes from that person,
   their conversation is skipped, so you can press interact over and over until
   you get a quest you want. Your existing quests need picking up once more
-  first. Untick **Skip talking** beside a quest to talk normally.
+  first. Untick **Skip conversation** beside a quest to talk normally.
 - **Skip all dialog.** Choose **PvP only** (Cyrodiil and Imperial City),
   **All** or **None**. It starts on None.
 - **See your list by quest giver.** Use **Sort by** above the Auto-Refuse list.
@@ -44,7 +44,7 @@ Updated: 2026-12-29
 
 ### Skipping a listed quest's giver
 
-- Each entry on the Auto-Refuse list has a **Skip talking** tick box, on by
+- Each entry on the Auto-Refuse list has a **Skip conversation** tick box, on by
   default, also for existing entries. The tick belongs to the entry, so the
   shared list and each character's own list have their own.
 - A giver is skipped when they give at least one quest on the selected list and
@@ -78,7 +78,7 @@ Updated: 2026-12-29
 - Where it applies, every conversation is skipped by the rules above, whether or
   not the giver is on the list.
 - With None, only the givers of listed quests are skipped.
-- An unticked **Skip talking** still wins: that giver talks normally everywhere.
+- An unticked **Skip conversation** still wins: that giver talks normally everywhere.
   This applies once the giver is known. Until then **Skip all dialog** still skips
   them, and the tick box's tooltip says so.
 
@@ -107,13 +107,13 @@ v Auto-Refuse list
   Sort by  [Quest giver  v]
 
   GIVER ONE
-    Quest A                    [x] Skip talking   [Remove]
-    Quest C                    [x] Skip talking   [Remove]
+    Quest A                    [x] Skip conversation   [Remove]
+    Quest C                    [x] Skip conversation   [Remove]
   GIVER TWO  (not skipped)
-    Quest B                    [x] Skip talking   [Remove]
-    Quest D                    [ ] Skip talking   [Remove]
+    Quest B                    [x] Skip conversation   [Remove]
+    Quest D                    [ ] Skip conversation   [Remove]
   QUEST GIVER NOT KNOWN YET
-    Quest E                    [x] Skip talking   [Remove]
+    Quest E                    [x] Skip conversation   [Remove]
 ```
 
 ## Preservation and compatibility
@@ -158,6 +158,7 @@ Tim's decisions, 29 December 2026.
 | D7 | Proposed by Claude and accepted: the defaults, an unticked quest winning over **Skip all dialog**, leaving services open, and stopping at hand-in warnings. | Other people's games shouldn't change on updating, and nothing should be lost unseen. |
 | D8 | A quest being accepted doesn't close the conversation. It runs to its natural end. | A New Life quest giver has a branching conversation that gives several quests: "that needs to complete 'naturally' not close when the first hits the journal". |
 | D9 | Added by Claude during the build: travel choices count as a service, and an arresting guard is left alone. | Skipping would otherwise send the player somewhere they didn't choose, or make them flee. |
+| D10 | The tick box is called **Skip conversation**. It was built as "Skip talking". | "maybe skip conversation is better" |
 
 ## Feasibility notes
 

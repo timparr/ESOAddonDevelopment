@@ -169,7 +169,7 @@ QuestBlocker_SavedVariables.Default[account]
 - `ValidateProfile`, `NormalizeProfile` and both sets of defaults cover the new fields.
 - One table lists the fields that switch and copy together. `CopyProfile` replaces `CopyAutoRefuseList` and goes
   through it, so #145 adds **Skip books** in one place.
-- New: `SetSkipTalking(name, skip)`, `SetSkipAllDialog(mode)`, `SetListSort(sort)`.
+- New: `SetSkipConversation(name, skip)`, `SetSkipAllDialog(mode)`, `SetListSort(sort)`.
 - Tests: 1.0.1 data loads unchanged with every tick on; new data loads in 1.0.1; malformed fields are refused;
   copying replaces the set and leaves the account-wide settings alone.
 
@@ -209,7 +209,7 @@ QuestBlocker_SavedVariables.Default[account]
 
 - Depends on: 5. Spec coverage: AC2, AC6, AC7.
 - `BuildListRows(profile, questGivers, sort)` returns headings and quests in order. The list draws them. A row is
-  either a heading, or a name with **Skip talking** and **Remove**.
+  either a heading, or a name with **Skip conversation** and **Remove**.
 - The switch reads "Use shared settings rather than [name]'s own". The copy confirmation names the list, the ticks
   and **Skip all dialog**. Nothing mentions books yet.
 - The tick's tooltip says that a giver who isn't known yet is still skipped by **Skip all dialog**.
