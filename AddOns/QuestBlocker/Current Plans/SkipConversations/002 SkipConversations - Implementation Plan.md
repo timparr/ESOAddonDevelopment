@@ -8,7 +8,7 @@ Updated: 2026-12-29
 
 ## Subtasks
 
-- [ ] 1. A notice board is checked in the game, with no change to any code. Tested by: a listener typed into
+- [x] 1. A notice board is checked in the game, with no change to any code. Tested by: a listener typed into
   chat. Author tries it: yes, pick up a quest from a board, and all the quests from the New Life quest giver.
 - [ ] 2. A waiting drop survives another quest being handed in or dropped. Tested by: autotests. Author tries
   it: no.
@@ -232,4 +232,20 @@ game, tests can't prove how the game answers when an addon picks a choice, or th
 
 ## Implementation record and deviations
 
-None yet.
+### Task 1: passed, 29 December 2026
+
+A temporary recording addon was used instead of a line typed into chat. It recorded two Cyrodiil mission boards and
+three New Life quest givers, with QuestSkipper off and QuestBlocker 1.0.1 on.
+
+- **Boards work.** They have a name, and the conversation starts as `INTERACTION_CONVERSATION` with one new-quest
+  choice. While a quest is being offered, or handed in, the kind is `INTERACTION_QUEST`, for boards and people alike.
+- **The end comes once,** when the conversation is really over, and never between two quests. The game shows the
+  choices again at once after each quest, with `EVENT_CHATTER_BEGIN`.
+- **The name can be gone when the quest arrives.** Where the last quest ends the conversation, `EVENT_QUEST_ADDED`
+  comes about 1 ms before the end, with no name and no interaction kind. So the giver must be read when the offer is
+  accepted, and a drop must be held by our own record of the conversation, as tasks 2 and 4 say.
+- **Several quests:** one giver gave eight in one conversation, each behind the same choice text and a two-page
+  offer. New-quest choices must therefore never be limited to once per conversation.
+- **Slots don't move:** removing quests left the others in their slots, and a freed slot was used again. One
+  conversation handed in a quest and gave another in the same slot.
+- `IsInCyrodiil()` was true in Cyrodiil. Delves, the Imperial City and its sewers are still to be checked.
