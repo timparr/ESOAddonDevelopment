@@ -159,6 +159,7 @@ Tim's decisions, 29 December 2026.
 | D8 | A quest being accepted doesn't close the conversation. It runs to its natural end. | A New Life quest giver has a branching conversation that gives several quests: "that needs to complete 'naturally' not close when the first hits the journal". |
 | D9 | Added by Claude during the build: travel choices count as a service, and an arresting guard is left alone. | Skipping would otherwise send the player somewhere they didn't choose, or make them flee. |
 | D10 | The tick box is called **Skip conversation**. It was built as "Skip talking". | "maybe skip conversation is better" |
+| D11 | The hold key's setting is called **Hold to pause QuestBlocker**. It was built as "Hold to talk normally". | It now covers conversations, books and quests. |
 
 ## Feasibility notes
 
