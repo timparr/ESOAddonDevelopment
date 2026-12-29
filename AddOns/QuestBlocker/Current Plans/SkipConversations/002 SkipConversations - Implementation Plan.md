@@ -33,9 +33,10 @@ The changelog entry follows the final review. The coordinator runs the try-out o
 - A quest already in the journal is never dropped by adding it to the list.
 - Red choices, and choices that cost gold, are never picked.
 - Nothing is skipped while QuestBlocker is disabled, but givers are still learned.
-- An unticked quest wins over **Skip all dialog**.
+- An unticked giver wins over **Skip all dialog**.
 - The list, its ticks and **Skip all dialog** always switch and copy together. **Skip books** (#145) joins them.
-- **Currently enabled**, the messages, the givers and the sort order are never copied or switched.
+- **Currently enabled**, the messages, the givers, the sort order and which expanders are closed are never copied or
+  switched.
 
 ## Not in the spec
 
@@ -119,10 +120,11 @@ QuestBlocker_SavedVariables.Default[account]
   ["$AccountWide"]
     version = 1, enabled, messages      kept
     autoRefuse = { "Quest A" }          kept, still plain names
-    talkNormally = { ["Quest A"] = true }   new: only the unticked quests; default {}
+    talkNormally = { ["Giver One"] = true }   new: only the unticked givers; default {}
     skipAllDialog = "none"              new: "none", "pvp" or "all"
     questGivers = { ["Quest A"] = { "Giver One", "Giver Two" } }   new; default {}
     listSort = "name"                   new: "name" or "giver"
+    closedSections = { messages = true }   new: only the closed expanders; default {}
   [characterId]
     version = 1, useAccountWideList     kept
     autoRefuse                          kept
@@ -130,8 +132,9 @@ QuestBlocker_SavedVariables.Default[account]
 ```
 
 - No migration is needed: missing fields get their defaults, so every existing entry is ticked.
-- Removing a quest from the list removes its tick, and adding one starts it ticked. A tick for a quest that isn't
-  on the list, which 1.0.1 could leave behind, has no effect.
+- `talkNormally` held the names of quests until the try-out. Nothing of that was released, so a name that isn't a known
+  giver is dropped on load.
+- Adding a quest to the list or removing one leaves its giver's tick alone.
 - Malformed values stop the load with a message and leave the data as it was, as now.
 - The current conversation and the waiting drops are never saved.
 
@@ -350,3 +353,17 @@ Left for the try-out:
 2. Start one conversation with Ctrl held and one with Alt held, each chosen in the settings first.
 3. A look at the Auto-Refuse list: "Skip conversation" must fit beside **Remove**.
 4. The in-game autotests are now 7 of 7.
+
+### Skip conversation per giver, and more expanders: built, 29 December 2026
+
+Two changes from Tim's try-out (D12 and D13 in the spec), built quietly on the branch `feature/skip-per-giver`. They
+replace what tasks 3, 5 and 6 above say about a tick per quest.
+
+- `talkNormally` keeps its place among the settings that switch and copy together, and holds givers now.
+- Each row of the list knows which givers its tick is for: the one in its heading, or all of the quest's givers in the
+  Name order.
+- LibAddonMenu creates every expander closed and doesn't say when one is opened or closed. So QuestBlocker opens those
+  that weren't left closed, and listens to clicks on the title and on the strip along the bottom.
+- An unticked giver whose last quest is removed from the list is still not skipped, as Tim accepted. To tick them again,
+  one of their quests has to go back on the list.
+- All 87 offline tests pass.

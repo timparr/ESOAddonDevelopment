@@ -11,7 +11,8 @@ Updated: 2026-12-29
   each quest. When a quest on your Auto-Refuse list comes from that person,
   their conversation is skipped, so you can press interact over and over until
   you get a quest you want. Your existing quests need picking up once more
-  first. Untick **Skip conversation** beside a quest to talk normally.
+  first. Untick **Skip conversation** beside a quest to talk normally to whoever
+  gives it.
 - **Skip all dialog.** Choose **PvP only** (Cyrodiil and Imperial City),
   **All** or **None**. It starts on None.
 - **See your list by quest giver.** Use **Sort by** above the Auto-Refuse list.
@@ -45,10 +46,18 @@ Updated: 2026-12-29
 ### Skipping a listed quest's giver
 
 - Each entry on the Auto-Refuse list has a **Skip conversation** tick box, on by
-  default, also for existing entries. The tick belongs to the entry, so the
-  shared list and each character's own list have their own.
+  default, also for existing entries. The tick belongs to the quest giver, so all
+  of their quests show the same one. The shared list and each character's own list
+  have their own ticks.
+- In the Quest giver order, a tick changes only the giver whose heading it is
+  under. In the Name order it changes all givers of that quest, and it shows
+  unticked when any of them is unticked.
+- A quest whose giver isn't known yet has its tick box greyed out. The tooltip
+  says to pick the quest up once more.
+- An unticked giver stays unticked when another of their quests is added to the
+  list or learned, and when a quest is removed from it, even the last one.
 - A giver is skipped when they give at least one quest on the selected list and
-  none of their quests on it is unticked.
+  are not unticked.
 - The whole conversation is skipped. Each time choices are shown:
   1. If any choice is red (important), it stops and leaves the conversation open.
      A red goodbye counts as a red choice.
@@ -78,9 +87,9 @@ Updated: 2026-12-29
 - Where it applies, every conversation is skipped by the rules above, whether or
   not the giver is on the list.
 - With None, only the givers of listed quests are skipped.
-- An unticked **Skip conversation** still wins: that giver talks normally everywhere.
-  This applies once the giver is known. Until then **Skip all dialog** still skips
-  them, and the tick box's tooltip says so.
+- An unticked **Skip conversation** still wins: that giver talks normally everywhere,
+  and the tooltip of **Skip all dialog** says so. A giver who isn't known yet can't
+  be unticked, so **Skip all dialog** skips them, and the tick box's tooltip says so.
 
 ### Shared or per character
 
@@ -89,18 +98,27 @@ Updated: 2026-12-29
   books** (#145) together.
 - **Copy from** replaces all of those in one go, and its confirmation says so.
 - These are the same for all characters: **Currently enabled**, the messages, the
-  hold key (#143), the learned givers and the sort order.
+  hold key (#143), the learned givers, the sort order and which parts of the
+  settings are open.
 - A character already using its own list starts with **Skip all dialog** on None
   and **Skip books** on None.
+
+### Expanders in the settings
+
+- **Account-wide options**, **Messages**, **Per-character options**, **Current
+  quests** and **Auto-Refuse list** are expanders. LibAddonMenu can't put one inside
+  another, so **Messages** is one of its own.
+- They all start open. Each stays as the player left it, also after a reload, for
+  all characters.
 
 ### The Auto-Refuse list
 
 - A **Sort by** drop-down above the list: Name (default) or Quest giver.
 - Name: one A to Z list, as now, plus the tick boxes.
 - Quest giver: a heading for each giver, A to Z, with their quests A to Z
-  beneath. "(not skipped)" shows on a giver with any unticked quest. "Quest giver
-  not known yet" comes last. A quest with several givers is shown under each and
-  is one entry: a change in one place shows in the other.
+  beneath. "(not skipped)" shows on an unticked giver. "Quest giver not known yet"
+  comes last. A quest with several givers is shown under each, with the tick of the
+  giver it is under. It is one entry, so **Remove** takes it away everywhere.
 
 ```text
 v Auto-Refuse list
@@ -110,10 +128,10 @@ v Auto-Refuse list
     Quest A                    [x] Skip conversation   [Remove]
     Quest C                    [x] Skip conversation   [Remove]
   GIVER TWO  (not skipped)
-    Quest B                    [x] Skip conversation   [Remove]
+    Quest B                    [ ] Skip conversation   [Remove]
     Quest D                    [ ] Skip conversation   [Remove]
   QUEST GIVER NOT KNOWN YET
-    Quest E                    [x] Skip conversation   [Remove]
+    Quest E                    (x) Skip conversation   [Remove]    greyed out
 ```
 
 ## Preservation and compatibility
@@ -133,15 +151,16 @@ as possible.
 | ID | Required observable result | Verification and environment |
 |---|---|---|
 | AC1 | Pressing interact repeatedly on a known giver accepts and drops listed quests; an unlisted quest stays in the journal. A giver with several quests gives them all in one conversation. A listed quest is dropped even if the same conversation hands one in. | Autotest, and once in the game with a person and with a notice board |
-| AC2 | Unticking one of a giver's quests brings the normal conversation back, also where **Skip all dialog** applies; ticking it again skips it. | Autotest |
-| AC3 | With None, a giver with no listed quest is never skipped. PvP only skips everyone in Cyrodiil and Imperial City and nowhere else. All skips everyone everywhere. The exceptions are givers with an unticked quest, and while QuestBlocker is disabled. | Autotest, and in the game for the zones, including a Cyrodiil delve and the Imperial City sewers |
+| AC2 | Unticking **Skip conversation** on one of a giver's quests unticks all of them and brings the normal conversation back, also where **Skip all dialog** applies; ticking one ticks them all and skips it again. The giver stays unticked when their quests are added, learned or removed. | Autotest |
+| AC3 | With None, a giver with no listed quest is never skipped. PvP only skips everyone in Cyrodiil and Imperial City and nowhere else. All skips everyone everywhere. The exceptions are unticked givers, and while QuestBlocker is disabled. | Autotest, and in the game for the zones, including a Cyrodiil delve and the Imperial City sewers |
 | AC4 | Red choices, a red goodbye included, are never picked, shops and other services stay usable, and a hand-in the game would warn about is left to the player. | Autotest, and a shop in the game |
 | AC5 | Existing lists load unchanged with every tick on. | Autotest |
-| AC6 | Both sort orders show as described, including a quest with several givers and one with none. | Autotest, and a look in the game |
+| AC6 | Both sort orders show as described, including a quest with several givers and one with none, whose tick box is greyed out. | Autotest, and a look in the game |
 | AC7 | Switching between shared and own settings changes the list, ticks and **Skip all dialog** together, and **Skip books** with them. Copying replaces them all and leaves the account-wide settings alone. | Autotest |
 | AC8 | Nothing is skipped while QuestBlocker is disabled. | Autotest |
 | AC9 | Picking up a quest from a person records them, also for a quest not on the list and while disabled. A second giver is added, and another character sees both. A quest shared by another player records nobody. | Autotest |
 | AC10 | The ReadMe and changelog describe it. | Review |
+| AC11 | The five parts of the settings are expanders. They start open, and each stays as the player left it after a reload and on another character. | Autotest, and a look in the game |
 
 ## Options and product decisions
 
@@ -151,15 +170,17 @@ Tim's decisions, 29 December 2026.
 |---|---|---|
 | D1 | Skipping belongs in QuestBlocker, using QuestSkipper's approach. | "I use it in conjunction with questblocker but it should be part of questblocker really." |
 | D2 | A listed quest's giver is always skipped, with a setting per quest, on by default. | "so that the user can just press the interact key over and over again" |
-| D3 | One unticked quest stops the skipping for its giver. | Otherwise unticking one would seem to do nothing. |
+| D3 | One unticked quest stops the skipping for its giver. Replaced by D12. | Otherwise unticking one would seem to do nothing. |
 | D4 | **Skip all dialog** with PvP only, All and None. | Tim wants to stop using QuestSkipper altogether, and skips all dialog in Cyrodiil. |
 | D5 | The list can be grouped by quest giver, as drawn. | Tim asked for "sort by name OR by giver\|name". |
 | D6 | The skip settings follow the shared or own profile. The hold key doesn't. | "I think it unlikely that anyonne would want shift for one alt and ctrl for another" |
-| D7 | Proposed by Claude and accepted: the defaults, an unticked quest winning over **Skip all dialog**, leaving services open, and stopping at hand-in warnings. | Other people's games shouldn't change on updating, and nothing should be lost unseen. |
+| D7 | Proposed by Claude and accepted: the defaults, an unticked giver winning over **Skip all dialog**, leaving services open, and stopping at hand-in warnings. | Other people's games shouldn't change on updating, and nothing should be lost unseen. |
 | D8 | A quest being accepted doesn't close the conversation. It runs to its natural end. | A New Life quest giver has a branching conversation that gives several quests: "that needs to complete 'naturally' not close when the first hits the journal". |
 | D9 | Added by Claude during the build: travel choices count as a service, and an arresting guard is left alone. | Skipping would otherwise send the player somewhere they didn't choose, or make them flee. |
 | D10 | The tick box is called **Skip conversation**. It was built as "Skip talking". | "maybe skip conversation is better" |
 | D11 | The hold key's setting is called **Hold to pause QuestBlocker**. It was built as "Hold to talk normally". | It now covers conversations, books and quests. |
+| D12 | **Skip conversation** belongs to the quest giver. Unticking it on one quest unticks every listed quest of that giver, and ticking it brings them all back. This replaces D3. | "unticking should untick all of them - its a bit strange otherwise (for that giver only)" |
+| D13 | **Account-wide options** and **Per-character options** are expanders as well, and each expander stays as the player left it. | "need to make more expanders. Account wide, per character, etc. ui looks good otherwise" |
 
 ## Feasibility notes
 
