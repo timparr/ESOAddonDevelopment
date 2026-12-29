@@ -54,8 +54,8 @@ Updated: 2026-12-29
      A red goodbye counts as a red choice.
   2. Otherwise it picks a hand-in first, then a new quest, even if that choice was
      picked before.
-  3. Otherwise, if the conversation offers a service, such as a shop, bank or
-     stable, it leaves the conversation open so that the player can use it.
+  3. Otherwise, if the conversation offers a service, such as a shop, bank,
+     stable or somewhere to travel, it leaves the conversation open so that the player can use it.
   4. Otherwise it picks ordinary talk, each choice once per conversation.
   5. When none of those remain, it goes back to the start of the conversation if
      choices there haven't been picked yet.
@@ -68,7 +68,8 @@ Updated: 2026-12-29
   would warn before a hand-in (a currency at its maximum).
 - Listed quests are then dropped as now. A listed quest is still dropped when
   another quest is handed in or dropped at about the same time.
-- Nothing is skipped while QuestBlocker is disabled.
+- Nothing is skipped while QuestBlocker is disabled, or while a guard is
+  arresting the player.
 
 ### Skipping everyone
 
@@ -156,6 +157,7 @@ Tim's decisions, 29 December 2026.
 | D6 | The skip settings follow the shared or own profile. The hold key doesn't. | "I think it unlikely that anyonne would want shift for one alt and ctrl for another" |
 | D7 | Proposed by Claude and accepted: the defaults, an unticked quest winning over **Skip all dialog**, leaving services open, and stopping at hand-in warnings. | Other people's games shouldn't change on updating, and nothing should be lost unseen. |
 | D8 | A quest being accepted doesn't close the conversation. It runs to its natural end. | A New Life quest giver has a branching conversation that gives several quests: "that needs to complete 'naturally' not close when the first hits the journal". |
+| D9 | Added by Claude during the build: travel choices count as a service, and an arresting guard is left alone. | Skipping would otherwise send the player somewhere they didn't choose, or make them flee. |
 
 ## Feasibility notes
 

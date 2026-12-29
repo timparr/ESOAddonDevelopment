@@ -291,3 +291,19 @@ From task 3 on, this is a quiet build, as Tim asked on 29 December 2026.
 - The autotests in the game cover who is skipped, the order of the choices and the list's rows.
 - Not proven outside the game: the look of the list, the hand-in warning, picking choices from an addon, and the
   zones.
+
+### Final review, round 1: 29 December 2026
+
+A fresh reviewer found no harm to saved data, no red or paid choice picked, and no endless loop. It ran the tests and
+25 deliberate breakages.
+
+| Finding | Outcome |
+|---|---|
+| Travel choices count as ordinary talk | Fixed: talk with a destination is left open, like a service. Added to the spec as D9. Try a boat or cart in the game. |
+| If the choices came before the quest, a giver of several quests would stop after the first | No change: the recording of task 1 shows the quest first, every time, for eight quests in a row and for a hand-in. |
+| The ReadMe is wrong about choices that cost gold | Fixed |
+| Several breakages passed the tests | Fixed: tests added for all but the least important |
+| A conversation cut off without an end would carry over to the next person | Fixed: a different speaker starts a new one |
+| An offer that comes back after failing would be accepted again and again | Fixed: the same page twice is left to the player |
+| A giver missed or misplaced after a pickup that failed | Left: rare, and the next pickup puts it right or it has no effect unless the quest is listed |
+| An empty giver list hides a quest in the Quest giver view | Fixed |
