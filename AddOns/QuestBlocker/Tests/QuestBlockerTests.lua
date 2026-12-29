@@ -382,7 +382,8 @@ Test("quest lists use distinct named scroll containers and show rows", function(
     ZO_Scroll_UpdateScrollBar = function() end
     MOUSE_BUTTON_INDEX_LEFT = 1
     ZO_CheckButton_SetToggleFunction = function(button, callback) button.toggle = callback end
-    ZO_CheckButton_SetCheckState = function(button, isTicked) button.isTicked = isTicked end
+    -- As in the game, setting the tick also makes a greyed-out box usable again.
+    ZO_CheckButton_SetCheckState = function(button, isTicked) button.isTicked, button.isEnabled = isTicked, true end
     ZO_CheckButton_SetEnableState = function(button, isEnabled) button.isEnabled = isEnabled end
     ZO_SELECTED_TEXT = { UnpackRGBA = function() return "white" end }
     ZO_DISABLED_TEXT = { UnpackRGBA = function() return "grey" end }
@@ -429,7 +430,11 @@ Test("quest lists use distinct named scroll containers and show rows", function(
         return table.concat(parts, ", ")
     end
     local function Click(index)
+        local refreshes = calls.firedCallbacks["LAM-RefreshPanel"]
+        local tick = autoControl.rows[index].skipConversation
         autoControl.rows[index].skipConversationLabel.handlers.OnMouseUp(nil, MOUSE_BUTTON_INDEX_LEFT, true)
+        assert(not tick.isEnabled or calls.firedCallbacks["LAM-RefreshPanel"] == refreshes + 1,
+            "the other rows of the giver must follow")
     end
     assert(sortBy.name == "Sort by" and sortBy.getFunc() == "name" and Shown() == "+Both, grey+Unknown")
     sortBy.setFunc("giver")
@@ -458,10 +463,21 @@ Test("quest lists use distinct named scroll containers and show rows", function(
     assert(DeepEqual(account.talkNormally, { One = true }) and Shown() == "-Both, +Other, grey+Unknown")
     autoControl.rows[1].remove.handlers.OnClicked()
     assert(Shown() == "+Other, grey+Unknown" and account.talkNormally.One == true)
+    -- A character's own settings have their own ticks.
+    addon.SetUseAccountWideList(false)
+    addon.AddAlways("Both")
+    assert(Shown() == "+Both")
+    addon.SetUseAccountWideList(true)
 
     -- As LibAddonMenu makes an expander: closed, and opened and closed by its title and the strip along its bottom.
+    local titles = {
+        ["Account-wide options"] = "Account", Messages = "Message", ["Per-character options"] = "Character",
+        ["Current quests"] = "Current", ["Auto-Refuse list"] = "Auto",
+    }
     local function CreateSections()
-        for _, name in ipairs({ "Account", "Message", "Character", "Current", "Auto" }) do
+        for _, option in ipairs(calls.optionControls) do
+            local name = titles[option.name]
+            assert(option.reference == "QuestBlocker_" .. name .. "Section")
             local section = NewControl(name)
             section.open, section.played = false, 0
             section.animation = { PlayFromStart = function() section.played = section.played + 1 end }
@@ -469,7 +485,7 @@ Test("quest lists use distinct named scroll containers and show rows", function(
                 section[toggle] = NewControl(toggle)
                 section[toggle]:SetHandler("OnMouseUp", function() section.open = not section.open end)
             end
-            _G["QuestBlocker_" .. name .. "Section"] = section
+            _G[option.reference] = section
         end
     end
     local function OpenSections()
@@ -488,6 +504,8 @@ Test("quest lists use distinct named scroll containers and show rows", function(
     QuestBlocker_ProfileCopyButton = { button = NewControl("CopyButton") }
     LEFT, RIGHT = 6, 7
     calls.callbacks["LAM-PanelControlsCreated"](QuestBlocker.Settings.panel)
+    assert(DeepEqual({ unpack(QuestBlocker_ProfileCopyButton.button.anchor, 3) }, { RIGHT, 8, 0 }))
+    assert(QuestBlocker_ProfileCopyButton.button.anchor[1] == LEFT)
     assert(QuestBlocker_ProfileCopyButton.button.anchor[2] == QuestBlocker_ProfileCopySource.combobox)
     assert(OpenSections() == "Account Message Character Current Auto" and next(account.closedSections) == nil)
     QuestBlocker_AccountSection.label.handlers.OnMouseUp()
@@ -828,7 +846,9 @@ Test("character lists start blank and confirmed copying replaces only that list"
     assert(#addon.state.character.autoRefuse == 0)
     local dropdown = FindOption(calls.optionControls, "dropdown", "Copy from")
     local go = FindOption(calls.optionControls, "button", "Go")
+    assert(go.disabled() == true)
     dropdown.setFunc("$AccountWide")
+    assert(go.disabled() == false)
     go.func()
     assert(calls.dialogData.sourceLabel == "Account-wide")
     local question = calls.dialogDefinition.mainText.text({ data = calls.dialogData })

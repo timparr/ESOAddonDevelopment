@@ -367,3 +367,15 @@ replace what tasks 3, 5 and 6 above say about a tick per quest.
 - An unticked giver whose last quest is removed from the list is still not skipped, as Tim accepted. To tick them again,
   one of their quests has to go back on the list.
 - All 87 offline tests pass.
+
+A fresh reviewer found nothing serious, so the review is done. It ran the code against the real expander and tick box
+code of LibAddonMenu and the game, and tried 45 deliberate breakages.
+
+| Finding | Outcome |
+|---|---|
+| Seven breakages passed the tests, such as the giver's other rows not following a click | Fixed: tests added for all of them |
+| The greyed-out tick's tooltip said that only **Skip all dialog** skips the giver, which another listed quest can do too | Fixed |
+| A click on a title in the split second while the settings are first being built isn't remembered | Left: hardly possible, and harmless |
+
+Left for the game: a look at the settings. The look, and the list's scroll bar in an expander that starts closed, can't be
+proven outside it.
