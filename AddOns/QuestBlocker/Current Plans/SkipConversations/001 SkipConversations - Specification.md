@@ -38,6 +38,9 @@ Updated: 2026-12-29
   characters on the account.
 - An existing entry has no giver until its next normal pickup. A quest picked up
   outside a conversation has none.
+- Record the giver only for a quest that person offered or gave, not one shared
+  by another player.
+- Givers are still learned while QuestBlocker is disabled.
 
 ### Skipping a listed quest's giver
 
@@ -46,15 +49,22 @@ Updated: 2026-12-29
   shared list and each character's own list have their own.
 - A giver is skipped when they give at least one quest on the selected list and
   none of their quests on it is unticked.
-- The whole conversation is skipped: it picks the ordinary talk, new-quest and
-  hand-in choices, accepts whatever quest is offered (listed or not), hands in
-  finished quests, and closes the conversation when nothing is left to say.
-  Listed quests are then dropped as now.
-- It stops and leaves the conversation open at a choice in red (important) text,
-  at any kind of choice it doesn't know, and where the game would warn before a
-  hand-in (such as a currency at its maximum).
-- A conversation that offers a service, such as a shop, bank or stable, is left
-  open so that the player can use it.
+- The whole conversation is skipped. Each time choices are shown:
+  1. If any choice is red (important), it stops and leaves the conversation open.
+     A red goodbye counts as a red choice.
+  2. Otherwise it picks a hand-in first, then a new quest, even if that choice was
+     picked before.
+  3. Otherwise, if the conversation offers a service, such as a shop, bank or
+     stable, it leaves the conversation open so that the player can use it.
+  4. Otherwise it picks ordinary talk, each choice once per conversation.
+  5. When none of those remain, it leaves the conversation open if a choice of a
+     kind it doesn't know is showing, and otherwise closes it.
+- It accepts whatever quest is offered, listed or not, and the conversation closes
+  as soon as a quest is accepted.
+- It hands in finished quests, but leaves the conversation open where the game
+  would warn before a hand-in (a currency at its maximum).
+- Listed quests are then dropped as now. A listed quest is still dropped when
+  another quest is handed in or dropped at about the same time.
 - Nothing is skipped while QuestBlocker is disabled.
 
 ### Skipping everyone
@@ -65,6 +75,8 @@ Updated: 2026-12-29
   not the giver is on the list.
 - With None, only the givers of listed quests are skipped.
 - An unticked **Skip talking** still wins: that giver talks normally everywhere.
+  This applies once the giver is known. Until then **Skip all dialog** still skips
+  them, and the tick box's tooltip says so.
 
 ### Shared or per character
 
@@ -116,15 +128,16 @@ as possible.
 
 | ID | Required observable result | Verification and environment |
 |---|---|---|
-| AC1 | Pressing interact repeatedly on a known giver accepts and drops listed quests; an unlisted quest stays in the journal. | Autotest, and once in the game |
+| AC1 | Pressing interact repeatedly on a known giver accepts and drops listed quests; an unlisted quest stays in the journal. A listed quest is dropped even if the same conversation hands one in. | Autotest, and once in the game with a person and with a notice board |
 | AC2 | Unticking one of a giver's quests brings the normal conversation back, also where **Skip all dialog** applies; ticking it again skips it. | Autotest |
-| AC3 | With None, a giver with no listed quest is never skipped. PvP only skips everyone in Cyrodiil and Imperial City and nowhere else. All skips everyone everywhere. | Autotest, and in the game for the zones |
-| AC4 | Red choices are never picked, shops and other services stay usable, and a hand-in the game would warn about is left to the player. | Autotest, and a shop in the game |
+| AC3 | With None, a giver with no listed quest is never skipped. PvP only skips everyone in Cyrodiil and Imperial City and nowhere else. All skips everyone everywhere. The exceptions are givers with an unticked quest, and while QuestBlocker is disabled. | Autotest, and in the game for the zones, including a Cyrodiil delve and the Imperial City sewers |
+| AC4 | Red choices, a red goodbye included, are never picked, shops and other services stay usable, and a hand-in the game would warn about is left to the player. | Autotest, and a shop in the game |
 | AC5 | Existing lists load unchanged with every tick on. | Autotest |
 | AC6 | Both sort orders show as described, including a quest with several givers and one with none. | Autotest, and a look in the game |
-| AC7 | Switching between shared and own settings changes the list, ticks and both skip settings together. Copying replaces them all and leaves the account-wide settings alone. | Autotest |
+| AC7 | Switching between shared and own settings changes the list, ticks and **Skip all dialog** together, and **Skip books** once #145 is built; until then nothing on screen mentions books. Copying replaces them all and leaves the account-wide settings alone. | Autotest |
 | AC8 | Nothing is skipped while QuestBlocker is disabled. | Autotest |
-| AC9 | The ReadMe and changelog describe it. | Review |
+| AC9 | Picking up a quest from a person records them, also for a quest not on the list and while disabled. A second giver is added, and another character sees both. A quest shared by another player records nobody. | Autotest |
+| AC10 | The ReadMe and changelog describe it. | Review |
 
 ## Options and product decisions
 
@@ -146,14 +159,23 @@ Tim's decisions, 29 December 2026.
   QuestBlocker at 5dc3961 (version 1.0.1).
 - The game's conversation window takes the speaker's name from
   `GetUnitName("interact")`. Whether notice boards and other objects give a name
-  is not known; without one they are not learned.
+  is not known. The game also has a separate `INTERACTION_QUEST` kind, which
+  QuestBlocker's wait for the end of a conversation doesn't cover. Check a board in
+  the game as the first step of the build. If boards don't work, it goes back to
+  Tim before any more is built.
 - QuestSkipper 1.4.0 (author helixanon) has no licence in its files, so write our
   own code. It listens for a conversation starting and updating, a quest being
   offered and the hand-in window, and picks choices by their type.
 - QuestBlocker holds a drop until the conversation ends. Skipping closes the
   conversation itself, so the quest may be added before or after the end. Either
-  way it must be dropped once, and its giver still known.
+  way it must be dropped once, and its giver still known. Today any quest leaving
+  the journal cancels every waiting drop, which the rule above changes.
 - The game has `IsInCyrodiil()` and `IsInImperialCity()`. Check that they hold in
   the delves and the sewers.
 - The [original specification](<../QuestingToolsCore/001 QuestingToolsCore - Specification.md>)
   left quest-giver filtering as a possible future extension. This is that extension.
+
+## Independent spec review
+
+A fresh reviewer read it on 29 December 2026 and found nothing that rules the
+design out. Its nine findings are settled in the text above.
