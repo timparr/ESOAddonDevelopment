@@ -417,6 +417,27 @@ function this.GetAutoCategoryIntegrationTests()
             end,
         },
         {
+            name = "TTC view gives way to user groups with the same names",
+            run = function()
+                PrepareActive({ alpha = { displayName = "Trash", autoCategoryEnabled = true } })
+                AutoCategory.Enabled = true
+                this.accountWide.ttcIntegration = {
+                    state = "enabled", priceChoice = "suggested", trashMaximum = 0, treasureMinimum = 1000, jackpotMinimum = 100000,
+                }
+                this.TamrielTradeCentre.BuildTTCBands()
+                TamrielTradeCentrePrice = { PriceTable = { Data = {} }, GetPriceInfo = function() end }
+                assert(integration.ProjectAutoCategory())
+                integration.SetTTCViewEnabled(true)
+                local own = assert(FindAssignment("backpack", "Trash" .. icCategoryNameMarkupSuffix))
+                local view = assert(FindAssignment("backpack", "Trash (TTC)" .. icCategoryNameMarkupSuffix))
+                assert(not own.icTTCViewOwned and view.icTTCViewOwned)
+                integration.SetTTCViewEnabled(false)
+                assert(FindAssignment("backpack", "Trash" .. icCategoryNameMarkupSuffix)
+                    and not FindAssignment("backpack", "Trash (TTC)" .. icCategoryNameMarkupSuffix))
+                TamrielTradeCentrePrice = nil
+            end,
+        },
+        {
             name = "TTC view responds to threshold changes and dependency loss",
             run = function()
                 PrepareActive({ alpha = { autoCategoryEnabled = true } })

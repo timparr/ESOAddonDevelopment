@@ -2020,13 +2020,16 @@ function GetSavedVariablesTests()
                     and invalid.version == 16 and invalid.accountWideListBackup == "obsolete")
 
                 first = { version = 16, trackedRules = {}, accountWideListBackup = { keep = true } }
-                invalid = { version = 16, trackedRules = {}, autoCategoryOrder = false }
+                invalid = { version = 16, itemListInitialized = true, trackedRules = {}, autoCategoryOrder = false }
                 failing = { Default = { account = { ["$AccountWide"] = first, character = invalid } } }
                 addon, calls = LoadAddon(failing)
-                local before = addon.CopySavedValue(failing)
-                AssertStopped(addon, calls, ".autoCategoryOrder must be a table")
-                assert(addon.SavedValuesEqual(failing, before),
-                    "Malformed AutoCategory data must stop migration without changing any profile")
+                local failure
+                addon.AutoCategoryIntegration.Fail = function(message) failure = message end
+                calls.initialize()
+                assert(tostring(failure):find(".autoCategoryOrder must be a table", 1, true)
+                    and addon.state.isLoaded and first.version == 17 and invalid.version == 17
+                    and invalid.autoCategoryOrder == false,
+                    "Malformed AutoCategory data must stop only its integration, as in the 1.10.0 release")
             end,
         },
         {
@@ -2240,7 +2243,7 @@ function GetSavedVariablesTests()
                 for _, badOrder in ipairs({
                     { "currency:1", "currency:1" },
                     { [1] = "capacity:bag", [3] = "capacity:bank" },
-                    { "currency:01" }, { "capacity:other" }, { "group:" }, { "group:missing" }, { 1 },
+                    { "currency:01" }, { "capacity:other" }, { "group:" }, { 1 },
                 }) do
                     local first = { version = 16, trackedRules = {}, accountWideListBackup = { keep = true } }
                     local invalid = { version = 17, trackedRules = {},
@@ -2251,6 +2254,38 @@ function GetSavedVariablesTests()
                     AssertStopped(addon, calls)
                     assert(addon.SavedValuesEqual(failing, before), "Invalid Summary order must not change profiles")
                 end
+            end,
+        },
+        {
+            name = "Schema 17 drops deleted groups from the Summary order and still loads",
+            run = function()
+                local account = { version = 17, trackedRules = { custom = { patterns = { "*" } } },
+                    PanelSettings = { Currency = { summaryOrder = { "group:missing", "currency:1", "group:custom" } } } }
+                local character = { version = 17, itemListInitialized = true, trackedRules = {},
+                    PanelSettings = { Currency = { summaryOrder = { "capacity:bag", "group:custom", "group:builtin" } } } }
+                local addon, calls = LoadAddon({ Default = { account = { ["$AccountWide"] = account, character = character } } })
+                calls.initialize()
+                assert(addon.state.isLoaded)
+                assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder, { "currency:1", "group:custom" }))
+                assert(addon.SavedValuesEqual(character.PanelSettings.Currency.summaryOrder, { "capacity:bag", "group:builtin" }))
+            end,
+        },
+        {
+            name = "Clear-overrides command removes custom groups from the Summary and AutoCategory orders",
+            run = function()
+                local account = { version = 17, itemListInitialized = true,
+                    trackedRules = { custom = { patterns = { "*" } }, builtin = { displayName = "Renamed" } },
+                    PanelSettings = { Currency = { summaryOrder = { "group:custom", "currency:1", "group:builtin" } } } }
+                local addon, calls = LoadAddon({ Default = { account = { ["$AccountWide"] = account } } })
+                calls.initialize()
+                addon.AutoCategoryIntegration.OnRuleMutation = function() end
+                for _, method in ipairs({ "RefreshTrackedItemsEditor", "RefreshGroupsEditor",
+                    "RefreshAutoCategoryEditor", "RefreshItemTrackerPanel" }) do addon[method] = function() end end
+                account.autoCategoryOrder.contexts.backpack.display = { "ic:custom", "ic:builtin" }
+                SLASH_COMMANDS["/icclearoverrides"]()
+                assert(next(account.trackedRules) == nil)
+                assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder, { "currency:1", "group:builtin" }))
+                assert(addon.SavedValuesEqual(account.autoCategoryOrder.contexts.backpack.display, { "ic:builtin" }))
             end,
         },
         {

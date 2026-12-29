@@ -128,8 +128,13 @@ function this.GetRulePersistenceTests()
         {
             name = "Actual clear-overrides command invalidates only the selected profile",
             run = function()
-                this.accountWide = { trackedRules = { custom = { addedPatterns = { "Custom*" } } } }
-                this.character = { trackedRules = {}, useCharacterItemList = false, itemListInitialized = true }
+                local function PreparedProfile(rules)
+                    return { trackedRules = rules, itemListInitialized = true, autoCategoryOrder = { contexts = {} },
+                        PanelSettings = { Currency = { summaryOrder = {} } } }
+                end
+                this.accountWide = PreparedProfile({ custom = { addedPatterns = { "Custom*" } } })
+                this.character = PreparedProfile({})
+                this.character.useCharacterItemList = false
                 this.preLoadedRulesets = {}
                 this.character.trackedRules = { character_group = { addedPatterns = { "Character*" } } }
                 local refreshes = 0

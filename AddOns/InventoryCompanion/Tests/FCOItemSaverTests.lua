@@ -210,12 +210,15 @@ function GetFCOItemSaverTests()
         profile.trackedRules.custom = { itemFilters = { include = { { id = "ttcTrash" } }, exclude = {} } }
         profile.trackedRules.builtin = { itemFilters = { include = { { id = "ttcTreasure" } }, exclude = {} } }
         profile.trackedRules.marker = { markerConditions = { include = { 1 }, exclude = {} } }
+        profile.PanelSettings = profile.PanelSettings or {}
+        profile.PanelSettings.Currency = { summaryOrder = { "group:custom", "currency:1", "group:builtin", "group:marker" } }
         local order = profile.autoCategoryOrder.contexts.backpack
         order.display = { "ic:custom", "ic:builtin", "ic:marker" }
         order.matching = { "ic:custom", "ic:builtin", "ic:marker" }
         this.FCOItemSaver.CleanMatchingGroups(function(rule) return rule.itemFilters ~= nil end, false)
         assert(profile.trackedRules.custom == nil and profile.trackedRules.builtin == nil)
         assert(profile.trackedRules.marker and profile.fcoTestGroupsCreated)
+        assert(table.concat(profile.PanelSettings.Currency.summaryOrder, ",") == "currency:1,group:builtin,group:marker")
         assert(table.concat(order.display, ",") == "ic:builtin,ic:marker")
         assert(table.concat(order.matching, ",") == "ic:builtin,ic:marker")
     end)

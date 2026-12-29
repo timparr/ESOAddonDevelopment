@@ -102,6 +102,18 @@ function GetTTCViewKeybindTests()
             end,
         },
         {
+            name = "TTC keybind does not poll while TTC integration is off",
+            run = function()
+                local f = Fixture()
+                InventoryCompanion.accountWide.ttcIntegration.state = "off"
+                f.scenes.inventory.callback(nil, SCENE_SHOWN)
+                assert(f.added == 0 and next(f.updates) == nil)
+                InventoryCompanion.accountWide.ttcIntegration.state = "enabled"
+                f.fragmentCallback()
+                assert(f.added == 1 and next(f.updates))
+            end,
+        },
+        {
             name = "TTC keybind follows the shared inventory fragment in other scenes",
             run = function()
                 local f, keybind = Fixture()
