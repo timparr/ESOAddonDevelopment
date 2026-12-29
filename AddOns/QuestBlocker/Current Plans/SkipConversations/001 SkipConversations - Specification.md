@@ -57,10 +57,13 @@ Updated: 2026-12-29
   3. Otherwise, if the conversation offers a service, such as a shop, bank or
      stable, it leaves the conversation open so that the player can use it.
   4. Otherwise it picks ordinary talk, each choice once per conversation.
-  5. When none of those remain, it leaves the conversation open if a choice of a
-     kind it doesn't know is showing, and otherwise closes it.
-- It accepts whatever quest is offered, listed or not, and the conversation closes
-  as soon as a quest is accepted.
+  5. When none of those remain, it goes back to the start of the conversation if
+     choices there haven't been picked yet.
+  6. Otherwise it leaves the conversation open if a choice of a kind it doesn't
+     know is showing, and closes it if not.
+- It accepts whatever quest is offered, listed or not. The conversation then
+  carries on by the same rules, so that a giver with several quests gives them all
+  before it closes.
 - It hands in finished quests, but leaves the conversation open where the game
   would warn before a hand-in (a currency at its maximum).
 - Listed quests are then dropped as now. A listed quest is still dropped when
@@ -128,7 +131,7 @@ as possible.
 
 | ID | Required observable result | Verification and environment |
 |---|---|---|
-| AC1 | Pressing interact repeatedly on a known giver accepts and drops listed quests; an unlisted quest stays in the journal. A listed quest is dropped even if the same conversation hands one in. | Autotest, and once in the game with a person and with a notice board |
+| AC1 | Pressing interact repeatedly on a known giver accepts and drops listed quests; an unlisted quest stays in the journal. A giver with several quests gives them all in one conversation. A listed quest is dropped even if the same conversation hands one in. | Autotest, and once in the game with a person and with a notice board |
 | AC2 | Unticking one of a giver's quests brings the normal conversation back, also where **Skip all dialog** applies; ticking it again skips it. | Autotest |
 | AC3 | With None, a giver with no listed quest is never skipped. PvP only skips everyone in Cyrodiil and Imperial City and nowhere else. All skips everyone everywhere. The exceptions are givers with an unticked quest, and while QuestBlocker is disabled. | Autotest, and in the game for the zones, including a Cyrodiil delve and the Imperial City sewers |
 | AC4 | Red choices, a red goodbye included, are never picked, shops and other services stay usable, and a hand-in the game would warn about is left to the player. | Autotest, and a shop in the game |
@@ -152,6 +155,7 @@ Tim's decisions, 29 December 2026.
 | D5 | The list can be grouped by quest giver, as drawn. | Tim asked for "sort by name OR by giver\|name". |
 | D6 | The skip settings follow the shared or own profile. The hold key doesn't. | "I think it unlikely that anyonne would want shift for one alt and ctrl for another" |
 | D7 | Proposed by Claude and accepted: the defaults, an unticked quest winning over **Skip all dialog**, leaving services open, and stopping at hand-in warnings. | Other people's games shouldn't change on updating, and nothing should be lost unseen. |
+| D8 | A quest being accepted doesn't close the conversation. It runs to its natural end. | A New Life quest giver has a branching conversation that gives several quests: "that needs to complete 'naturally' not close when the first hits the journal". |
 
 ## Feasibility notes
 

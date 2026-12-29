@@ -1,0 +1,235 @@
+# SkipConversations: implementation plan
+
+Status: accepted by Tim, 29 December 2026. Nothing is built.
+Issue: timparr/Issues#142 (private)
+Spec: [001 SkipConversations - Specification](<001 SkipConversations - Specification.md>)
+Owner: @Tim-P
+Updated: 2026-12-29
+
+## Subtasks
+
+- [ ] 1. A notice board is checked in the game, with no change to any code. Tested by: a listener typed into
+  chat. Author tries it: yes, pick up a quest from a board, and all the quests from the New Life quest giver.
+- [ ] 2. A waiting drop survives another quest being handed in or dropped. Tested by: autotests. Author tries
+  it: no.
+- [ ] 3. The saved settings hold the ticks, **Skip all dialog**, the givers and the sort order, and **Copy
+  from** copies the list, the ticks and **Skip all dialog** together. Tested by: autotests, with data from
+  1.0.1. Author tries it: no.
+- [ ] 4. QuestBlocker learns who gives each quest. Tested by: autotests. Author tries it: no.
+- [ ] 5. Conversations are skipped, and the **Skip all dialog** drop-down is in the settings. Tested by:
+  autotests. Author tries it: no.
+- [ ] 6. The Auto-Refuse list has the tick boxes, **Sort by** and the headings, and the switch and **Copy from**
+  have their new wording. Tested by: autotests. Author tries it: no.
+- [ ] 7. The ReadMe describes it. Tested by: reading. Author tries it: no.
+
+The changelog entry follows the final review. The coordinator runs the try-out of the finished feature.
+
+## What must stay true
+
+- Existing lists load unchanged, and version 1.0.1 can still read the saved settings.
+- A quest is dropped only if it is on the selected list, was just picked up, and its name still matches.
+- A quest is never dropped while a conversation is open. Dropping one as it reached the journal once caused an
+  endless loop: the giver could offer it again at once.
+- A quest already in the journal is never dropped by adding it to the list.
+- Red choices, and choices that cost gold, are never picked.
+- Nothing is skipped while QuestBlocker is disabled, but givers are still learned.
+- An unticked quest wins over **Skip all dialog**.
+- The list, its ticks and **Skip all dialog** always switch and copy together. **Skip books** (#145) joins them.
+- **Currently enabled**, the messages, the givers and the sort order are never copied or switched.
+
+## Not in the spec
+
+| ID | Proposal | Why |
+|---|---|---|
+| N1 | Ordinary talk that has never been picked before goes first. | Each press starts a new conversation. Otherwise it would pick the same first choice every time, and never reach a quest behind the second. |
+| N2 | When a branch ends, it goes back to the start of the conversation if choices there haven't been picked yet. The game offers the player the same choice. It is rule 5 in the spec's list. | A giver whose first branch has nothing left to give would otherwise close before the branch with a quest. |
+
+## How the spec is read
+
+- Accepting a quest never closes the conversation (D8). The game shows the remaining choices again by itself, and
+  the rules carry on from there. A local log shows this for the crafting writ boards, which give several quests.
+  It also means that an offer with a second page works: 75 of 480 logged offers had one, the Undaunted pledges
+  among them.
+- After a conversation is left open, skipping carries on if the player picks something and new choices appear,
+  because the spec applies its rules each time choices are shown.
+- Whether to skip is decided once, when the conversation starts. #143 relies on this.
+- A quest offered without a conversation, such as a sealed writ used from the inventory, is left to the player.
+- "Place the goods", as at a writ crate, is neither a hand-in nor ordinary talk. It is a kind the skipping
+  doesn't know, so the conversation stays open.
+- If the journal is full, no quest arrives, so the conversation stays open.
+
+## Current implementation and prior art
+
+Read in the code of QuestBlocker 5dc3961 and the game's interface source for API 101051.
+
+- `HandleQuestAdded` holds a drop while `GetInteractionType()` is `INTERACTION_CONVERSATION`. `OnChatterEnd`
+  makes the held drops. `OnQuestRemoved` cancels all of them, which the spec changes.
+- The game takes the speaker's name from `GetUnitName("interact")`. Its conversation window covers both
+  `INTERACTION_CONVERSATION` and `INTERACTION_QUEST`.
+- Notice boards give a name. Another addon's records hold several Cyrodiil mission boards as quest givers, read
+  with the same function when the quest was offered. A log also shows the Heist Board starting a conversation
+  with one ordinary "new quest" choice. The interaction kind of a board is not recorded, so subtask 1 is still
+  needed.
+- The game warns before a hand-in when `WouldCurrencyExceedMax` is true for a reward. The method is on its shared
+  interaction object, together with `GetRewardData` and `IsCurrencyReward`.
+- `GetChatterFarewell()` says whether the goodbye is red.
+
+| Process | Prior art | Disposition |
+|---|---|---|
+| Hand-in warning | The game's shared interaction object | Reuse it, so that the rule is the game's own |
+| Messages | `LibTimsUtilities.UserWarning`, through `SendMessage` | Reuse |
+| Tick boxes | `ZO_CheckButton`, as in InventoryCompanion's item list | Reuse the game's control |
+| Skipping | QuestSkipper, which has no licence | Same approach, own code |
+| Learning givers | LibQuestData reads the name when a quest is offered | Own code: it would be a large dependency for one name |
+
+## Files
+
+| File | Planned changes | Changed scope |
+|---|---|---|
+| `QuestBlocker_Conversations.lua` (new) | Tracks the conversation, learns givers and skips | New |
+| `main.lua` | Drops, saved settings, copying, starting the new file | No |
+| `QuestBlocker_Settings.lua` | The drop-downs, the list's rows, the wording | No |
+| `QuestBlocker_UnitTests.lua` | In-game autotests on made-up data | No |
+| `QuestBlocker.txt` | Loads the new file after `main.lua` | No |
+| `Project/Publishing/Source Documents/ReadMe-Body.bbcode`, `ReadMe.bbcode` | Describes the feature | No |
+| `AddOns/QuestBlocker/Tests/QuestBlockerTests.lua`, `Run-QuestBlockerTests.py` (this repo) | Offline tests, and the new file | No |
+
+## Saved settings
+
+The schema version stays 1. Version 1.0.1 checks only the fields it knows, so it ignores the new ones. A test
+loads the new data with the 1.0.1 code to prove it.
+
+```text
+QuestBlocker_SavedVariables.Default[account]
+  ["$AccountWide"]
+    version = 1, enabled, messages      kept
+    autoRefuse = { "Quest A" }          kept, still plain names
+    talkNormally = { ["Quest A"] = true }   new: only the unticked quests; default {}
+    skipAllDialog = "none"              new: "none", "pvp" or "all"
+    questGivers = { ["Quest A"] = { "Giver One", "Giver Two" } }   new; default {}
+    listSort = "name"                   new: "name" or "giver"
+  [characterId]
+    version = 1, useAccountWideList     kept
+    autoRefuse                          kept
+    talkNormally, skipAllDialog         new, as above
+```
+
+- No migration is needed: missing fields get their defaults, so every existing entry is ticked.
+- Removing a quest from the list removes its tick, and adding one starts it ticked. A tick for a quest that isn't
+  on the list, which 1.0.1 could leave behind, has no effect.
+- Malformed values stop the load with a message and leave the data as it was, as now.
+- The current conversation and the waiting drops are never saved.
+
+## Implementation tasks
+
+### Task 1: the notice board check
+
+- Depends on: none. Spec coverage: feasibility notes.
+- The listener prints the event, the interaction kind and the name at the start, the offer, the pickup and the
+  end. It lasts until the interface is reloaded, and changes nothing.
+- The New Life quest giver is included because the event is on now, and this records how a branching conversation
+  with several quests runs.
+- It also shows whether `EVENT_CHATTER_END` comes only once, after the last quest. Version 1.0.1 already waits
+  for it and doesn't loop, so it almost certainly does. If it also comes between two quests, held drops wait until the interaction kind shows that the conversation is really over.
+- Pass: a board prints a name, and all four events. If its kind is not the one for conversations, task 5 closes it
+  by its own kind. If there is no name or no start, stop and go back to Tim.
+
+### Task 2: drops that survive
+
+- Depends on: 1. Spec coverage: AC1.
+- Create `QuestBlocker_Conversations.lua` with `state.conversation`, set by `EVENT_CHATTER_BEGIN`,
+  `EVENT_CONVERSATION_UPDATED`, `EVENT_QUEST_OFFERED` and `EVENT_QUEST_COMPLETE_DIALOG`, and cleared by
+  `EVENT_CHATTER_END`.
+- `HandleQuestAdded` holds the drop while a conversation is set, instead of asking for the interaction kind. This
+  covers boards of either kind, and a drop is never held after the end has passed.
+- `OnQuestRemoved(_, isCompleted, journalIndex)` cancels only the held drop in that slot, without an error
+  message. The game's quest tracker relies on the other quests keeping their slots.
+- Tests: a giver who would offer a dropped quest again gives it once per conversation, another quest handed in, another dropped, the held quest itself removed, and a quest arriving before and
+  after the end.
+
+### Task 3: saved settings and copying
+
+- Depends on: 2. Spec coverage: AC5, AC7.
+- `SelectProfile(account, character)` replaces `SelectAutoRefuseList`, and `GetSelectedAutoRefuseList` uses it.
+- `ValidateProfile`, `NormalizeProfile` and both sets of defaults cover the new fields.
+- One table lists the fields that switch and copy together. `CopyProfile` replaces `CopyAutoRefuseList` and goes
+  through it, so #145 adds **Skip books** in one place.
+- New: `SetSkipTalking(name, skip)`, `SetSkipAllDialog(mode)`, `SetListSort(sort)`.
+- Tests: 1.0.1 data loads unchanged with every tick on; new data loads in 1.0.1; malformed fields are refused;
+  copying replaces the set and leaves the account-wide settings alone.
+
+### Task 4: learning givers
+
+- Depends on: 3. Spec coverage: AC9.
+- `ZO_PreHook` on `AcceptOfferedQuest` remembers the speaker, and on `AcceptSharedQuest` remembers that the quest
+  is shared. The game's own window and other addons both go through these functions.
+- `HandleQuestAdded` calls `LearnGiver(questName)` before it looks at the list, also while disabled. A shared quest
+  records nobody. Otherwise it records whoever's offer was accepted, or the current speaker if the quest was given
+  without an offer.
+- Names are stored as the game gives them and compared exactly.
+- Tests: a person, a board, a second giver, a quest given without an offer, a quest picked up outside a
+  conversation, a shared quest, a quest arriving after the end, another character, and while disabled.
+
+### Task 5: skipping
+
+- Depends on: 4. Spec coverage: AC1 to AC4, AC8.
+- `IsGiverSkipped(giver, profile, questGivers)` and `ShouldSkip(giver, account, character, isPvp)` hold the rules
+  for who is skipped. `isPvp` is `IsInCyrodiil() or IsInImperialCity()`.
+- `ChooseAction(options, farewellIsRed, picked)` holds the order of the choices, and returns a choice, "back to
+  the start", "leave open" or "close". All three take plain values, so the in-game autotests can run them.
+- Choice kinds: hand-in, new quest and the two kinds of ordinary talk are known. Shops, banks, stables and the
+  like are listed as services. Everything else, paying a bounty included, is unknown.
+- A choice at the start of the conversation counts as picked by its text, because the greeting above it can vary.
+  Further in, it counts by its text and the text above it, so "Go on." on two pages is two choices.
+- What was picked is remembered until `EVENT_CHATTER_END`. The game shows the choices again with
+  `EVENT_CHATTER_BEGIN` after each quest, and that must not clear it.
+- On an offer: `AcceptOfferedQuest()`, and nothing more. The next choices, or the end, come from the game.
+- To go back to the start: `ResetChatter()`. To close: `EndInteraction(GetInteractionType())`.
+- On a hand-in: `CompleteQuest()`, unless a currency would go over its maximum.
+- The **Skip all dialog** drop-down goes under the per-character options.
+- Tests: each rule and its order, red choices and a red goodbye, services, unknown kinds, two-page offers, a
+  giver with several quests in different branches, a branch with nothing to give, the hand-in warning, each **Skip all dialog** setting, an unticked quest under All, and disabled.
+
+### Task 6: the list and the wording
+
+- Depends on: 5. Spec coverage: AC2, AC6, AC7.
+- `BuildListRows(profile, questGivers, sort)` returns headings and quests in order. The list draws them. A row is
+  either a heading, or a name with **Skip talking** and **Remove**.
+- The switch reads "Use shared settings rather than [name]'s own". The copy confirmation names the list, the ticks
+  and **Skip all dialog**. Nothing mentions books yet.
+- The tick's tooltip says that a giver who isn't known yet is still skipped by **Skip all dialog**.
+- Tests: both orders, several givers, no giver, "(not skipped)", and a tick changed under one giver showing under
+  the other.
+
+### Task 7: the ReadMe
+
+- Depends on: 6. Spec coverage: AC10.
+- Covers the feature, picking existing quests up once more, and turning off QuestSkipper's **Skip dialogues**.
+
+## Verification
+
+| Spec criterion | Task | Offline and in-game autotests | Left for the coordinator's try-out |
+|---|---|---|---|
+| AC1 | 2, 5 | Order of events, drops, unlisted quests kept | A person and a notice board, pressing interact repeatedly |
+| AC2 | 5, 6 | Unticking and ticking | None |
+| AC3 | 5 | Each setting and exception | Cyrodiil, a delve there, the Imperial City and its sewers |
+| AC4 | 5 | Red, services, hand-in warning | A shop |
+| AC5 | 3 | 1.0.1 data | None |
+| AC6 | 6 | Both orders | A look at the list |
+| AC7 | 3, 6 | Switching and copying | None |
+| AC8 | 5 | Disabled | None |
+| AC9 | 4 | Every kind of pickup | None |
+| AC10 | 7 | None | Reading |
+
+The coordinator should also try an offer with two pages, such as an Undaunted pledge, a hand-in, and a giver of
+several quests: the New Life quest giver while the event is on, or a crafting writ board. Outside the
+game, tests can't prove how the game answers when an addon picks a choice, or the order in which its events arrive.
+
+## Effect on #143 and #145
+
+- **#143:** the key is read where `ShouldSkip` is called, once per conversation, and again in `HandleQuestAdded`.
+- **#145:** **Skip books** is one more field in the table of task 3. The book itself needs its own event.
+
+## Implementation record and deviations
+
+None yet.
