@@ -27,6 +27,9 @@ neither a review nor a commit is permission to merge or push.
 
 ## In-game acceptance handoff
 
+Acceptance and release tests that Tim does by hand run in the Test Project, as
+[the walkthrough template](../Templates/Walkthrough/README.md) describes.
+
 After review and offline checks, prepare the agreed in-game tests before
 handing them to Tim. Verify that the single installed checkout contains the
 intended reviewed runtime. Make and verify the required SavedVariables backups;

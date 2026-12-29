@@ -1,0 +1,35 @@
+# Walkthrough: an in-game try-out in the Test Project
+
+For acceptance and release testing that Tim does by hand. The steps show in TimsPrivateTestSuite, one at a time, with
+Pass, Fail and a note. They live in a small temporary addon, so nothing extra goes into the addon that is released.
+
+## Making one
+
+1. Make a folder `TEST<Name>` in the game's `AddOns` folder, with a copy of `Walkthrough.lua`, a manifest, the steps and
+   a file that starts it. In the manifest, put `## DependsOn:` the addon under test, `## OptionalDependsOn:
+   TimsPrivateTestSuite` and `## SavedVariables: TEST<Name>_Diagnostics`, plus any of its own.
+2. Fill the global table `TEST<Name>` as the top of `Walkthrough.lua` describes, call `TESTWalkthrough_Create(TEST<Name>)`,
+   and call `TEST<Name>.reviewtests.Initialize()` from its `EVENT_ADD_ON_LOADED`.
+3. Add `{ name = "TEST<Name>", label = "..." }` to `own` in the Test Project's `SetupProfiles.lua`, so that Tim can tick it.
+   Don't commit that line.
+4. Run every step outside the game against the Test Project's real code before handing it over.
+
+## Writing the steps
+
+- Group them into lists by place or subject, so that Tim can do them in any order. A list's name is its button: keep it to
+  about ten characters. A step has room for about 400 characters, and ends with the question that Pass or Fail answers.
+- Let `BeforeStep` set up what the step needs, such as the addon's settings, and `AfterList` put Tim's own back.
+- Record what the game does in saved variables, so that a failed step can be explained without asking Tim about it.
+- `RunUnitTests` runs the addon's own automatic tests.
+- Raise `Version` when the steps change. That clears the earlier results.
+
+## What Tim does
+
+Switch to the pack for testing and `/reloadui`. In the Test Project, tick the TEST addon and press its ReloadUI button,
+which loads only what is ticked and what that needs. Pick it as the test target, press Start Review, then Unit Tests and
+each list. **Finished** puts the usual pack back and logs out, which also saves the results.
+
+## Afterwards
+
+Read the results in `SavedVariables\TEST<Name>.lua`. When the try-out is over, remove the addon, its saved variables and
+its line in `SetupProfiles.lua`.
