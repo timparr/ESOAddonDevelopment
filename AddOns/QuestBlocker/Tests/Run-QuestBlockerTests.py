@@ -72,6 +72,17 @@ for name, path in (
 ):
     lua[name] = path.read_text(encoding="utf-8-sig")
 
+# The last released code, to prove that it can still read the saved settings of this version.
+RELEASED = "v1.0.0"
+for name, file_name in (
+    ("ReleasedMainSource", "main.lua"),
+    ("ReleasedSettingsSource", "QuestBlocker_Settings.lua"),
+    ("ReleasedUnitTestsSource", "QuestBlocker_UnitTests.lua"),
+):
+    lua[name] = subprocess.check_output(
+        ["git", "show", f"{RELEASED}:{file_name}"], cwd=addon_root
+    ).decode("utf-8-sig")
+
 compile_source = runtime.eval("function(source, name) assert(loadstring(source, name)) end")
 for path in addon_root.glob("*.lua"):
     compile_source(path.read_text(encoding="utf-8-sig"), path.name)

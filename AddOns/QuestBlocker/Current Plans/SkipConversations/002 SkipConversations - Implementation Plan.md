@@ -12,10 +12,10 @@ Updated: 2026-12-29
   chat. Author tries it: yes, pick up a quest from a board, and all the quests from the New Life quest giver.
 - [x] 2. A waiting drop survives another quest being handed in or dropped. Tested by: autotests. Author tries
   it: no.
-- [ ] 3. The saved settings hold the ticks, **Skip all dialog**, the givers and the sort order, and **Copy
+- [x] 3. The saved settings hold the ticks, **Skip all dialog**, the givers and the sort order, and **Copy
   from** copies the list, the ticks and **Skip all dialog** together. Tested by: autotests, with data from
   1.0.1. Author tries it: no.
-- [ ] 4. QuestBlocker learns who gives each quest. Tested by: autotests. Author tries it: no.
+- [x] 4. QuestBlocker learns who gives each quest. Tested by: autotests. Author tries it: no.
 - [ ] 5. Conversations are skipped, and the **Skip all dialog** drop-down is in the settings. Tested by:
   autotests. Author tries it: no.
 - [ ] 6. The Auto-Refuse list has the tick boxes, **Sort by** and the headings, and the switch and **Copy from**
@@ -269,3 +269,11 @@ three New Life quest givers, with QuestSkipper off and QuestBlocker 1.0.1 on.
 
 As planned. Until the game's folder switches to the branch, run the offline tests with
 `--addon-root C:\git\QuestBlocker-skipping`.
+
+### Tasks 3 and 4: built
+
+From task 3 on, this is a quiet build, as Tim asked on 29 December 2026.
+
+- The last released code is 1.0.0. The tests read it from the tag `v1.0.0`, to prove that it can still use the new
+  settings. Version 1.0.1 differs only in its number.
+- An accepted offer that gave no quest is forgotten when the next conversation starts.

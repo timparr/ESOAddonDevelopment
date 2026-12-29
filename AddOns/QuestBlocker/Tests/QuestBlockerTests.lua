@@ -35,7 +35,7 @@ local function FindOption(options, optionType, name)
     error("Missing " .. optionType .. " option " .. name)
 end
 
-local function LoadAddon(savedVariables, diagnosticData, questNames)
+local function LoadAddon(savedVariables, diagnosticData, questNames, useReleasedCode)
     local calls = {
         events = {},
         constructors = 0,
@@ -69,7 +69,19 @@ local function LoadAddon(savedVariables, diagnosticData, questNames)
     }
     GetDisplayName = function() return "account" end
     GetCurrentCharacterId = function() return 101 end
-    GetUnitName = function() return "Test Character" end
+    GetUnitName = function(unitTag)
+        if unitTag == "interact" then return calls.speaker or "" end
+        return "Test Character"
+    end
+    AcceptOfferedQuest = function() calls.accepted = (calls.accepted or 0) + 1 end
+    AcceptSharedQuest = function() end
+    GetOfferedQuestShareInfo = function() return calls.sharedName end
+    ZO_PreHook = function(name, callback)
+        local original = _G[name]
+        _G[name] = function(...)
+            if not callback(...) then return original(...) end
+        end
+    end
     MAX_JOURNAL_QUESTS = 25
     GetNumJournalQuests = function() return #syntheticQuests end
     IsValidQuestIndex = function(index)
@@ -88,6 +100,8 @@ local function LoadAddon(savedVariables, diagnosticData, questNames)
         if calls.events[EVENT_QUEST_REMOVED] then calls.events[EVENT_QUEST_REMOVED](0, false, index, name) end
     end
     GetTimeStamp = function() return 123456 end
+    ZO_DeepTableCopy = DeepCopy
+    GetInteractionType = function() return 0 end -- used by the released code only
     ZO_CreateStringId = function(id, label) calls.stringIds[id] = label end
     d = function(message) calls.debug[#calls.debug + 1] = message end
     ZO_Dialogs_RegisterCustomDialog = function(name, definition)
@@ -185,10 +199,16 @@ local function LoadAddon(savedVariables, diagnosticData, questNames)
             return profiles[101]
         end,
     }
-    assert(loadstring(MainSource, "main.lua"))()
-    assert(loadstring(ConversationsSource, "QuestBlocker_Conversations.lua"))()
-    assert(loadstring(SettingsSource, "QuestBlocker_Settings.lua"))()
-    assert(loadstring(UnitTestsSource, "QuestBlocker_UnitTests.lua"))()
+    if useReleasedCode then
+        assert(loadstring(ReleasedMainSource, "released main.lua"))()
+        assert(loadstring(ReleasedSettingsSource, "released QuestBlocker_Settings.lua"))()
+        assert(loadstring(ReleasedUnitTestsSource, "released QuestBlocker_UnitTests.lua"))()
+    else
+        assert(loadstring(MainSource, "main.lua"))()
+        assert(loadstring(ConversationsSource, "QuestBlocker_Conversations.lua"))()
+        assert(loadstring(SettingsSource, "QuestBlocker_Settings.lua"))()
+        assert(loadstring(UnitTestsSource, "QuestBlocker_UnitTests.lua"))()
+    end
     calls.events[EVENT_ADD_ON_LOADED](1, "QuestBlocker")
     return calls, QuestBlocker
 end
@@ -630,11 +650,221 @@ Test("character lists start blank and confirmed copying replaces only that list"
     assert(not addon.ContainsName("Character Only", addon.state.accountWide.autoRefuse))
 end)
 
+local function SavedByReleasedCode()
+    local saved = {
+        Default = {
+            account = {
+                ["$AccountWide"] = { version = 1, enabled = false, autoRefuse = { "Shared" } },
+                [101] = { version = 1, useAccountWideList = false, autoRefuse = { "Own One", "Own Two" } },
+            },
+        },
+    }
+    LoadAddon(saved, nil, {}, true)
+    assert(saved.Default.account["$AccountWide"].talkNormally == nil)
+    return saved
+end
+
+Test("settings from the last release load unchanged with every quest ticked", function()
+    local saved = SavedByReleasedCode()
+    local before = DeepCopy(saved)
+    local _, addon = LoadAddon(saved, nil, {})
+    for key, profile in pairs(before.Default.account) do
+        for field, value in pairs(profile) do
+            assert(DeepEqual(saved.Default.account[key][field], value), "changed: " .. field)
+        end
+    end
+    assert(next(addon.state.accountWide.talkNormally) == nil and next(addon.state.character.talkNormally) == nil)
+    assert(addon.state.accountWide.skipAllDialog == "none" and addon.state.character.skipAllDialog == "none")
+    assert(next(addon.state.accountWide.questGivers) == nil and addon.state.accountWide.listSort == "name")
+end)
+
+Test("the last release can still read and change the new settings", function()
+    local saved = SavedByReleasedCode()
+    local _, addon = LoadAddon(saved, nil, {})
+    addon.SetSkipTalking("Own Two", false)
+    addon.SetSkipAllDialog("pvp")
+    addon.SetListSort("giver")
+    addon.state.accountWide.questGivers["Own One"] = { "Giver One", "Giver Two" }
+    local before = DeepCopy(saved)
+    local _, released = LoadAddon(saved, nil, {}, true)
+    assert(DeepEqual(saved, before))
+    assert(released.RemoveAlways("Own Two") and released.AddAlways("Own Three"))
+    local _, again = LoadAddon(saved, nil, {})
+    assert(DeepEqual(again.GetSelectedAutoRefuseList(), { "Own One", "Own Three" }))
+    assert(again.GetSelectedProfile().skipAllDialog == "pvp" and again.state.accountWide.listSort == "giver")
+    assert(again.AddAlways("Own Two") and again.GetSelectedProfile().talkNormally["Own Two"] == nil)
+end)
+
+Test("malformed skip settings are refused and left as they were", function()
+    local invalid = {
+        { "$AccountWide", "talkNormally", { "Quest" } },
+        { "$AccountWide", "talkNormally", { Quest = false } },
+        { "$AccountWide", "skipAllDialog", "sometimes" },
+        { "$AccountWide", "skipAllDialog", true },
+        { "$AccountWide", "questGivers", { Quest = "Giver" } },
+        { "$AccountWide", "questGivers", { Quest = { "Giver", "Giver" } } },
+        { "$AccountWide", "listSort", "age" },
+        { 101, "talkNormally", "Quest" },
+        { 101, "skipAllDialog", "PvP" },
+        { 101, "questGivers", {} },
+        { 101, "listSort", "name" },
+    }
+    for _, item in ipairs(invalid) do
+        local saved = SavedByReleasedCode()
+        saved.Default.account[item[1]][item[2]] = item[3]
+        local before = DeepCopy(saved)
+        local ok = pcall(LoadAddon, saved, nil, {})
+        assert(not ok and lastCalls.constructors == 0, "accepted: " .. item[2])
+        assert(DeepEqual(saved, before), "changed: " .. item[2])
+    end
+end)
+
+Test("the list, ticks and Skip all dialog switch together", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    addon.AddAlways("Shared")
+    addon.SetSkipTalking("Shared", false)
+    addon.SetSkipAllDialog("all")
+    addon.SetUseAccountWideList(false)
+    local own = addon.GetSelectedProfile()
+    assert(#own.autoRefuse == 0 and next(own.talkNormally) == nil and own.skipAllDialog == "none")
+    addon.AddAlways("Shared")
+    addon.SetSkipAllDialog("pvp")
+    assert(own.talkNormally.Shared == nil and addon.state.accountWide.talkNormally.Shared == true)
+    addon.SetUseAccountWideList(true)
+    local shared = addon.GetSelectedProfile()
+    assert(shared.talkNormally.Shared == true and shared.skipAllDialog == "all")
+end)
+
+Test("copying replaces the list, ticks and Skip all dialog and nothing else", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    local account = addon.state.accountWide
+    addon.AddAlways("Shared")
+    addon.SetSkipTalking("Shared", false)
+    addon.SetSkipAllDialog("all")
+    addon.SetListSort("giver")
+    account.questGivers.Shared = { "Giver" }
+    addon.SetUseAccountWideList(false)
+    addon.AddAlways("Own")
+    addon.SetSkipTalking("Own", false)
+    local before = DeepCopy(account)
+    assert(addon.CopyProfile("$AccountWide", addon.GetSelectedAutoRefuseList()))
+    local own = addon.GetSelectedProfile()
+    assert(own == addon.state.character and own.useAccountWideList == false)
+    assert(DeepEqual(own.autoRefuse, { "Shared" }) and DeepEqual(own.talkNormally, { Shared = true }))
+    assert(own.skipAllDialog == "all" and own.questGivers == nil and own.listSort == nil)
+    addon.SetSkipTalking("Shared", true)
+    addon.SetSkipAllDialog("none")
+    assert(DeepEqual(account, before), "the source must be left alone")
+end)
+
+Test("removing a quest from the list removes its tick", function()
+    local _, addon = LoadAddon(nil, nil, {})
+    addon.AddAlways("Quest")
+    addon.SetSkipTalking("Quest", false)
+    assert(addon.GetSelectedProfile().talkNormally.Quest == true)
+    addon.RemoveAlways("Quest")
+    addon.AddAlways("Quest")
+    assert(addon.GetSelectedProfile().talkNormally.Quest == nil)
+    assert(not pcall(addon.SetSkipTalking, "Not listed", false))
+end)
+
+-- Plays one pickup as recorded in the game. The name is gone when the last quest of a conversation arrives.
+local function PickUp(calls, addon, slot, questName, speaker, isLast)
+    calls.speaker = speaker
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    calls.events[EVENT_QUEST_OFFERED](0)
+    AcceptOfferedQuest()
+    if isLast then calls.speaker = nil end
+    syntheticQuests[slot] = { name = questName, canAbandon = true }
+    addon.HandleQuestAdded(1, slot, questName)
+    if isLast then calls.events[EVENT_CHATTER_END]() end
+end
+
+local function Givers(addon, questName) return addon.state.accountWide.questGivers[questName] end
+
+Test("the giver of every quest is learned, from people and boards", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    PickUp(calls, addon, 1, "First", "Giver One", false)
+    PickUp(calls, addon, 2, "Second", "Giver One", true)
+    PickUp(calls, addon, 3, "Bounty", "Mission Board", true)
+    assert(DeepEqual(Givers(addon, "First"), { "Giver One" }) and DeepEqual(Givers(addon, "Second"), { "Giver One" }))
+    assert(DeepEqual(Givers(addon, "Bounty"), { "Mission Board" }))
+    assert(calls.accepted == 3, "the game's own function must still run")
+end)
+
+Test("a second giver is added once and another character sees both", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    for _, speaker in ipairs({ "Giver One", "Giver Two", "Giver One" }) do
+        PickUp(calls, addon, 1, "Quest", speaker, true)
+    end
+    assert(DeepEqual(Givers(addon, "Quest"), { "Giver One", "Giver Two" }))
+    addon.SetUseAccountWideList(false)
+    assert(addon.state.character.questGivers == nil)
+    local saved = DeepCopy(QuestBlocker_SavedVariables)
+    saved.Default.account[101] = nil
+    local _, other = LoadAddon(saved, nil, {})
+    assert(DeepEqual(Givers(other, "Quest"), { "Giver One", "Giver Two" }))
+end)
+
+Test("givers are learned while disabled and before a listed quest is dropped", function()
+    local calls, addon = LoadAddon(nil, nil, {})
+    addon.AddAlways("Listed")
+    PickUp(calls, addon, 1, "Listed", "Giver One", true)
+    assert(#calls.abandoned == 1 and DeepEqual(Givers(addon, "Listed"), { "Giver One" }))
+    addon.SetEnabled(false)
+    PickUp(calls, addon, 1, "Other", "Giver Two", true)
+    assert(#calls.abandoned == 1 and DeepEqual(Givers(addon, "Other"), { "Giver Two" }))
+end)
+
+Test("a quest given without an offer, or arriving after the end, still has its giver", function()
+    local calls, addon = LoadAddon(nil, nil, { "Given", "Late" })
+    calls.speaker = "Giver One"
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    addon.HandleQuestAdded(1, 1, "Given")
+    assert(DeepEqual(Givers(addon, "Given"), { "Giver One" }))
+    calls.events[EVENT_QUEST_OFFERED](0)
+    AcceptOfferedQuest()
+    calls.speaker = nil
+    calls.events[EVENT_CHATTER_END]()
+    addon.HandleQuestAdded(1, 2, "Late")
+    assert(DeepEqual(Givers(addon, "Late"), { "Giver One" }))
+end)
+
+Test("shared quests and pickups outside a conversation record nobody", function()
+    local calls, addon = LoadAddon(nil, nil, { "Found", "Shared", "Offered" })
+    addon.HandleQuestAdded(1, 1, "Found")
+    calls.sharedName = "Shared"
+    AcceptSharedQuest(7)
+    addon.HandleQuestAdded(1, 2, "Shared")
+    -- A share accepted while someone is offering another quest.
+    calls.speaker = "Giver One"
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    calls.events[EVENT_QUEST_OFFERED](0)
+    AcceptSharedQuest(7)
+    AcceptOfferedQuest()
+    addon.HandleQuestAdded(1, 2, "Shared")
+    addon.HandleQuestAdded(1, 3, "Offered")
+    assert(Givers(addon, "Found") == nil and Givers(addon, "Shared") == nil)
+    assert(DeepEqual(Givers(addon, "Offered"), { "Giver One" }))
+end)
+
+Test("an offer that gave nothing is forgotten when the next conversation starts", function()
+    local calls, addon = LoadAddon(nil, nil, { "Quest" })
+    calls.speaker = "Giver One"
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    AcceptOfferedQuest()
+    calls.events[EVENT_CHATTER_END]()
+    calls.speaker = "Giver Two"
+    calls.events[EVENT_CHATTER_BEGIN](0, 1)
+    addon.HandleQuestAdded(1, 1, "Quest")
+    assert(DeepEqual(Givers(addon, "Quest"), { "Giver Two" }))
+end)
+
 Test("copy validation rejects self-copy and unavailable sources", function()
     local calls, addon = LoadAddon(nil, nil, {})
     local shared = addon.GetSelectedAutoRefuseList()
     assert(addon.ValidateCopySource("$AccountWide", shared) == nil)
-    assert(not addon.CopyAutoRefuseList("missing", shared))
+    assert(not addon.CopyProfile("missing", shared))
     assert(#calls.warnings >= 2)
 end)
 
