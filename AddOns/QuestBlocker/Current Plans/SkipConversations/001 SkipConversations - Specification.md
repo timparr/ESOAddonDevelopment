@@ -1,0 +1,159 @@
+# SkipConversations: feature spec
+
+Status: planned, 29 December 2026. Nothing is built.
+Issue: timparr/Issues#142 (private)
+Owner: @Tim-P
+Updated: 2026-12-29
+
+## Overview / proposed changelog text
+
+- **Skip a quest giver's conversation.** QuestBlocker remembers who gives you
+  each quest. When a quest on your Auto-Refuse list comes from that person,
+  their conversation is skipped, so you can press interact over and over until
+  you get a quest you want. Your existing quests need picking up once more
+  first. Untick **Skip talking** beside a quest to talk normally.
+- **Skip all dialog.** Choose **PvP only** (Cyrodiil and Imperial City),
+  **All** or **None**. It starts on None.
+- **See your list by quest giver.** Use **Sort by** above the Auto-Refuse list.
+- **Shared or per-character settings.** The switch for sharing the list now
+  covers the skip settings too, and **Copy from** copies them all.
+
+## Scope and non-goals
+
+- In scope: learning quest givers, skipping conversations, the grouped list,
+  and making the shared or own profile cover the skip settings.
+- Related issues, built with or after this one: the key held to talk normally
+  (#143) and skipping books (#145).
+- Out of scope: buying riding training, which isn't one of the things Tim uses
+  QuestSkipper for; any change to the Current quests list.
+
+## User experience and behavior
+
+### Learning the giver
+
+- When a quest is picked up in a conversation, record the name of whoever the
+  player is talking to. Remember this for every quest picked up, so that a quest
+  added later with **Drop Always** already has its giver.
+- A quest can have several givers; keep them all. They are shared by all
+  characters on the account.
+- An existing entry has no giver until its next normal pickup. A quest picked up
+  outside a conversation has none.
+
+### Skipping a listed quest's giver
+
+- Each entry on the Auto-Refuse list has a **Skip talking** tick box, on by
+  default, also for existing entries. The tick belongs to the entry, so the
+  shared list and each character's own list have their own.
+- A giver is skipped when they give at least one quest on the selected list and
+  none of their quests on it is unticked.
+- The whole conversation is skipped: it picks the ordinary talk, new-quest and
+  hand-in choices, accepts whatever quest is offered (listed or not), hands in
+  finished quests, and closes the conversation when nothing is left to say.
+  Listed quests are then dropped as now.
+- It stops and leaves the conversation open at a choice in red (important) text,
+  at any kind of choice it doesn't know, and where the game would warn before a
+  hand-in (such as a currency at its maximum).
+- A conversation that offers a service, such as a shop, bank or stable, is left
+  open so that the player can use it.
+- Nothing is skipped while QuestBlocker is disabled.
+
+### Skipping everyone
+
+- **Skip all dialog** is a drop-down: PvP only, All or None (the default). PvP
+  only means Cyrodiil and Imperial City.
+- Where it applies, every conversation is skipped by the rules above, whether or
+  not the giver is on the list.
+- With None, only the givers of listed quests are skipped.
+- An unticked **Skip talking** still wins: that giver talks normally everywhere.
+
+### Shared or per character
+
+- The existing switch becomes "Use shared settings rather than [name]'s own". It
+  covers the Auto-Refuse list with its ticks, **Skip all dialog** and **Skip
+  books** (#145) together.
+- **Copy from** replaces all of those in one go, and its confirmation says so.
+- These are the same for all characters: **Currently enabled**, the messages, the
+  hold key (#143), the learned givers and the sort order.
+- A character already using its own list starts with **Skip all dialog** on None
+  and **Skip books** off.
+
+### The Auto-Refuse list
+
+- A **Sort by** drop-down above the list: Name (default) or Quest giver.
+- Name: one A to Z list, as now, plus the tick boxes.
+- Quest giver: a heading for each giver, A to Z, with their quests A to Z
+  beneath. "(not skipped)" shows on a giver with any unticked quest. "Quest giver
+  not known yet" comes last. A quest with several givers is shown under each and
+  is one entry: a change in one place shows in the other.
+
+```text
+v Auto-Refuse list
+  Sort by  [Quest giver  v]
+
+  GIVER ONE
+    Quest A                    [x] Skip talking   [Remove]
+    Quest C                    [x] Skip talking   [Remove]
+  GIVER TWO  (not skipped)
+    Quest B                    [x] Skip talking   [Remove]
+    Quest D                    [ ] Skip talking   [Remove]
+  QUEST GIVER NOT KNOWN YET
+    Quest E                    [x] Skip talking   [Remove]
+```
+
+## Preservation and compatibility
+
+- Existing lists load unchanged, with every tick on. `autoRefuse` stays a list of
+  plain names, with the givers and ticks kept beside it, so that an older version
+  can still read it.
+- If QuestSkipper's **Skip dialogues** is on as well, both addons act on the same
+  conversation. The ReadMe says to turn it off, or to disable QuestSkipper if its
+  riding training isn't wanted.
+
+## Acceptance criteria
+
+Autotests cover these as far as they can, with as few checks by hand in the game
+as possible.
+
+| ID | Required observable result | Verification and environment |
+|---|---|---|
+| AC1 | Pressing interact repeatedly on a known giver accepts and drops listed quests; an unlisted quest stays in the journal. | Autotest, and once in the game |
+| AC2 | Unticking one of a giver's quests brings the normal conversation back, also where **Skip all dialog** applies; ticking it again skips it. | Autotest |
+| AC3 | With None, a giver with no listed quest is never skipped. PvP only skips everyone in Cyrodiil and Imperial City and nowhere else. All skips everyone everywhere. | Autotest, and in the game for the zones |
+| AC4 | Red choices are never picked, shops and other services stay usable, and a hand-in the game would warn about is left to the player. | Autotest, and a shop in the game |
+| AC5 | Existing lists load unchanged with every tick on. | Autotest |
+| AC6 | Both sort orders show as described, including a quest with several givers and one with none. | Autotest, and a look in the game |
+| AC7 | Switching between shared and own settings changes the list, ticks and both skip settings together. Copying replaces them all and leaves the account-wide settings alone. | Autotest |
+| AC8 | Nothing is skipped while QuestBlocker is disabled. | Autotest |
+| AC9 | The ReadMe and changelog describe it. | Review |
+
+## Options and product decisions
+
+Tim's decisions, 29 December 2026.
+
+| ID | Decision | Why |
+|---|---|---|
+| D1 | Skipping belongs in QuestBlocker, using QuestSkipper's approach. | "I use it in conjunction with questblocker but it should be part of questblocker really." |
+| D2 | A listed quest's giver is always skipped, with a setting per quest, on by default. | "so that the user can just press the interact key over and over again" |
+| D3 | One unticked quest stops the skipping for its giver. | Otherwise unticking one would seem to do nothing. |
+| D4 | **Skip all dialog** with PvP only, All and None. | Tim wants to stop using QuestSkipper altogether, and skips all dialog in Cyrodiil. |
+| D5 | The list can be grouped by quest giver, as drawn. | Tim asked for "sort by name OR by giver\|name". |
+| D6 | The skip settings follow the shared or own profile. The hold key doesn't. | "I think it unlikely that anyonne would want shift for one alt and ctrl for another" |
+| D7 | Proposed by Claude and accepted: the defaults, an unticked quest winning over **Skip all dialog**, leaving services open, and stopping at hand-in warnings. | Other people's games shouldn't change on updating, and nothing should be lost unseen. |
+
+## Feasibility notes
+
+- Nothing has been tried in the game. This was read in the code only, with
+  QuestBlocker at 5dc3961 (version 1.0.1).
+- The game's conversation window takes the speaker's name from
+  `GetUnitName("interact")`. Whether notice boards and other objects give a name
+  is not known; without one they are not learned.
+- QuestSkipper 1.4.0 (author helixanon) has no licence in its files, so write our
+  own code. It listens for a conversation starting and updating, a quest being
+  offered and the hand-in window, and picks choices by their type.
+- QuestBlocker holds a drop until the conversation ends. Skipping closes the
+  conversation itself, so the quest may be added before or after the end. Either
+  way it must be dropped once, and its giver still known.
+- The game has `IsInCyrodiil()` and `IsInImperialCity()`. Check that they hold in
+  the delves and the sewers.
+- The [original specification](<../QuestingToolsCore/001 QuestingToolsCore - Specification.md>)
+  left quest-giver filtering as a possible future extension. This is that extension.
