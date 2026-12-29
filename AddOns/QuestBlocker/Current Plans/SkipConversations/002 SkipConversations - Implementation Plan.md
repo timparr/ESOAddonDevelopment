@@ -16,11 +16,11 @@ Updated: 2026-12-29
   from** copies the list, the ticks and **Skip all dialog** together. Tested by: autotests, with data from
   1.0.1. Author tries it: no.
 - [x] 4. QuestBlocker learns who gives each quest. Tested by: autotests. Author tries it: no.
-- [ ] 5. Conversations are skipped, and the **Skip all dialog** drop-down is in the settings. Tested by:
+- [x] 5. Conversations are skipped, and the **Skip all dialog** drop-down is in the settings. Tested by:
   autotests. Author tries it: no.
-- [ ] 6. The Auto-Refuse list has the tick boxes, **Sort by** and the headings, and the switch and **Copy from**
+- [x] 6. The Auto-Refuse list has the tick boxes, **Sort by** and the headings, and the switch and **Copy from**
   have their new wording. Tested by: autotests. Author tries it: no.
-- [ ] 7. The ReadMe describes it. Tested by: reading. Author tries it: no.
+- [x] 7. The ReadMe describes it. Tested by: reading. Author tries it: no.
 
 The changelog entry follows the final review. The coordinator runs the try-out of the finished feature.
 
@@ -277,3 +277,17 @@ From task 3 on, this is a quiet build, as Tim asked on 29 December 2026.
 - The last released code is 1.0.0. The tests read it from the tag `v1.0.0`, to prove that it can still use the new
   settings. Version 1.0.1 differs only in its number.
 - An accepted offer that gave no quest is forgotten when the next conversation starts.
+
+### Tasks 5 to 7: built
+
+- **Not in the spec:** nothing is skipped while a guard is arresting the player, because closing that conversation
+  means fleeing.
+- **Not in the spec:** if a quest was picked and none came or went, the next quest choice is left to the player.
+  Otherwise a quest that can't be given, such as with a full journal, would be picked for ever.
+- Going back to the start (rule 5) happens only where the game itself offers it. The recorded New Life quest givers
+  did not. There, the next press picks the talk that was never picked.
+- A choice that costs gold or pays a bounty is of an unknown kind. If there is ordinary talk beside it, that is picked
+  first, and the conversation can then close without coming back to it.
+- The autotests in the game cover who is skipped, the order of the choices and the list's rows.
+- Not proven outside the game: the look of the list, the hand-in warning, picking choices from an addon, and the
+  zones.

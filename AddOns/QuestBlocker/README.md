@@ -13,6 +13,10 @@ QuestBlocker**. Automatic drops happen only when a quest is acquired; **Drop
 Always** does not drop a quest that is already active. **Drop Now** acts on
 the selected active quest without confirmation.
 
+It also learns who gives each quest, and skips the conversations of the givers of
+listed quests, or everyone's with **Skip all dialog**. See the
+[SkipConversations specification](<Current Plans/SkipConversations/001 SkipConversations - Specification.md>).
+
 Run the isolated Lua 5.1 offline tests from the MAS root:
 
 ```powershell
