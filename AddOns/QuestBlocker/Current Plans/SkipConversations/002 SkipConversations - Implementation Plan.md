@@ -328,3 +328,25 @@ A new reviewer found nothing serious, so the review is done.
 4. A shop with **All**, and a boat or cart with **All**: both must be left open.
 5. A look at the list in both orders, and at the ticks' tooltips.
 6. The in-game autotests: 6 of 6.
+
+### The hold key, the next piece on this branch: built, 29 December 2026
+
+A quick issue (timparr/Issues#143) with no plan of its own. Its design is in the issue. The tick box was renamed from
+"Skip talking" to **Skip conversation** in a commit of its own (D10). All 75 tests pass.
+
+A fresh reviewer found nothing serious.
+
+| Finding | Outcome |
+|---|---|
+| A held conversation cut off without an end carries over if the same giver is spoken to next | Left: nothing shows that the game does this, and it puts itself right |
+| The test that the giver is still learned proved nothing | Fixed |
+| The drop-down's labels weren't tested against their values | Fixed |
+| The tick box's label and place, and two checks that the game has the key functions, aren't tested | Left: a look in the game shows the first, and the second is trivial |
+
+Left for the try-out:
+
+1. Hold Shift, talk to a listed quest's giver, let go, and take the quest: it is kept. Again without Shift: it is
+   skipped and dropped.
+2. Start one conversation with Ctrl held and one with Alt held, each chosen in the settings first.
+3. A look at the Auto-Refuse list: "Skip conversation" must fit beside **Remove**.
+4. The in-game autotests are now 7 of 7.

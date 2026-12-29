@@ -1273,6 +1273,7 @@ end
 Test("a conversation started with the key held is left alone to its end, and the next one isn't", function()
     for _, mode in ipairs({ "none", "all" }) do
         local calls, addon = LoadWithGiver(mode, { "A", "B" }, "Giver")
+        addon.state.accountWide.questGivers.B = nil
         assert(not StartHolding(calls, "shift", "Giver"))
         calls.keyDown = nil
         calls.events[EVENT_QUEST_OFFERED](0)
@@ -1287,7 +1288,7 @@ Test("a conversation started with the key held is left alone to its end, and the
         calls.speaker = nil
         calls.events[EVENT_CHATTER_END]()
         assert(#calls.abandoned == 0 and addon.ContainsName("A", addon.GetSelectedAutoRefuseList()))
-        assert(DeepEqual(Givers(addon, "A"), { "Giver" }))
+        assert(DeepEqual(Givers(addon, "B"), { "Giver" }), "the giver is still learned")
         assert(StartHolding(calls, nil, "Giver"))
         Arrive(addon, 3, "A")
         calls.events[EVENT_CHATTER_END]()
@@ -1300,6 +1301,9 @@ Test("only the chosen key counts, and None turns it off", function()
         for _, held in ipairs({ "shift", "ctrl", "alt" }) do
             local calls, addon = LoadWithGiver("none", { "A" }, "Giver")
             local dropdown = FindOption(calls.optionControls, "dropdown", "Hold to talk normally")
+            for index, label in ipairs(dropdown.choices) do
+                assert(dropdown.choicesValues[index] == label:lower())
+            end
             dropdown.setFunc(chosen)
             assert(dropdown.getFunc() == chosen)
             assert(StartHolding(calls, held, "Giver") == (chosen ~= held), chosen .. " " .. held)
