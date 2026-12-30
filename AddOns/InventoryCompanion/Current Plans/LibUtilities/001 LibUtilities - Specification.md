@@ -1,131 +1,51 @@
-# InventoryCompanion LibTimsUtilities migration: feature specification
+# InventoryCompanion on LibTimsUtilities: feature specification
 
-Status: DRAFT - LIB002 published; independent review and explicit spec approval pending
-TODO item: [IC039, InventoryCompanion library migration](../../../../Tasks/TODO.md)
-Owner: @Tim-P
-Updated: 2026-12-17
-Implementation plan: [plan](<002 LibUtilities - Implementation Plan.md>)
-Post-implementation record: [wash-up](<003 LibUtilities - Post-Implementation Wash-Up.md>)
-Library prerequisite: [LIB002 specification](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>)
-Library plan: [LIB002 implementation plan](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
+Status: ACCEPTED by Tim on 30/12/26. Replaces the draft of 17/12/26, whose text is in git.
+Issue: timparr/Issues#2
+Implementation plan: [002](<002 LibUtilities - Implementation Plan.md>), still the old draft: to be rewritten from this specification.
+The library's contracts: [LIB002 specification](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>)
 
-Follow the [feature development process](../../../../Processes/FeatureDevelopment.md).
+## What it does
 
-## Overview / proposed changelog text
+InventoryCompanion uses the published LibTimsUtilities instead of its own copies of the same code.
 
-Draft, not shipped:
+1. **LibTimsUtilities becomes a required dependency.** Without it the game doesn't load InventoryCompanion. There is no fallback to a copy of its own. The changelog and the ESOUI description tell players.
+2. **These come from the library, and InventoryCompanion's own copies are deleted:**
+   - chat messages, alerts and the message capture for tests;
+   - number formatting;
+   - the icon picker, with its catalogue and texture bounds;
+   - the overlap (`Intersects`) and `Clamp` calculations in `PanelLayout.lua`;
+   - escaping "|" in names.
+   Code that nothing calls (`FormatTime`, `DebugMessage`, the large and medium alerts, by the audit's search) is deleted, not moved over.
+3. **These stay in InventoryCompanion:**
+   - bank, store, fence and inventory detection: `Enums.Interaction`, `GetActiveInteraction`, `IsItemInteractionActive` (decided 19/12/26);
+   - the diagnostic log;
+   - the timing of AutoCategory actions, `TimeAction` and `TimePhase` in `AutoCategoryIntegration.lua`, and the timings in `ScanPerformance.lua` and `Tests.lua`. This departs from the draft: they also record the state at the start, the next frame and a history, which the library's timer doesn't.
+4. **Saved settings don't change:** no field, format or version. The library gets a function that reads `accountWide.debugEnabled` when it is needed, and never sees the settings themselves.
 
-- **Shared utility library.** InventoryCompanion uses the published
-  LibTimsUtilities implementation for its shared utility functions. Its
-  item-focused interaction detection remains part of InventoryCompanion.
+## What a player may notice, and nothing else
 
-## Open questions
+- Large numbers are right, such as "1.5m" instead of "1.50m". This comes with the library's fix.
+- The limit on repeated messages counts all addons that use the library together (agreed on 17/12/26).
+- The icon picker keeps its title "Select Group Icon", its layout and its position over the Groups window. It probably also closes when the player goes back to moving the camera, as the library's version does. To be checked in the game.
 
-| ID | Question | Blocking phase and why |
+## Releases
+
+One round, decided on 30/12/26: the library is released first, with the number fix (timparr/Issues#200) and its new functions (timparr/Issues#28). Then InventoryCompanion is released, and requires that version. It never requires a version that isn't on ESOUI yet. Until then the minimum is 1.1.0, which already has everything named above.
+Using the functions that #28 adds is a separate part, built and reviewed after this one, before the same release.
+
+## Finished when
+
+| ID | Result | Proved by |
 |---|---|---|
-| Q1 | What published LibTimsUtilities version is the tested minimum for InventoryCompanion? | Plan/release: resolve against the accepted library package before changing the manifest or preparing the IC release. |
+| AC1 | InventoryCompanion registers with the library before anything uses it, under the name "Inventory Companion". | Offline load-order test; loading in the game |
+| AC2 | Messages, alerts, numbers and panel positions are as before, apart from what is listed above. | Offline tests; a short check in the game |
+| AC3 | No copy of the code named in point 2 is left in the addon, and the manifest requires the library. | Reading the package and the manifest |
+| AC4 | The interaction helpers behave as before. | Offline regression tests |
+| AC5 | The offline tests load the library's real source, and stop with a clear error if it is missing. | A run with it and one without |
+| AC6 | Saved settings are the same before and after. | Offline comparison with made-up data; reading the diff |
+| AC7 | A group icon and colour can be chosen, reset and cancelled as before, and the open and close behaviour is known. | Offline tests; a check in the game |
 
-## Scope and non-goals
+## Not part of this
 
-- In scope: bind InventoryCompanion to the published LibTimsUtilities runtime;
-  remove the local duplicate shared utility implementation; retain IC's
-  interaction helpers and preserve their behavior; migrate applicable geometry,
-  markup, icon/colour picker and timing callers to the published shared features;
-  update offline test loading;
-  publish InventoryCompanion only after the library is available at the
-  declared minimum version.
-- IC's opt-in to the review-testing contract is separate work under
-  [IC041](../ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md);
-  it is not part of this migration and does not block IC039. If IC041 uses
-  shared review-testing helpers, it may depend on this migration being
-  completed first.
-- Out of scope: changing utility behavior or expanding the general utility API;
-  changing InventoryCompanion saved data or schema; changing other addons;
-  changing unrelated IC behavior or UI.
-
-## User experience and behavior
-
-This is an ownership and dependency change. InventoryCompanion retains its debug
-setting, formatting and interaction behavior. Message and alert behavior
-follows IC's existing rules with the agreed global anti-spam effects. Preserve
-the existing IC picker experience unless a change is
-explicitly agreed in LIB002. No action or test runs merely because the library
-loads. IC retains its diagnostic logging and its own timing snapshots,
-thresholds and report wording.
-
-The IC manifest declares the published library as a required dependency. IC
-registers with the library and adapts its utility calls to the final library
-API. If the required library or compatible API is unavailable, loading fails
-explicitly; IC does not silently fall back to its removed shared implementation.
-
-## Preservation and compatibility
-
-Preserve the utility method surface and observable behavior documented in
-[LIB002](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>).
-Keep the existing IC-owned debug setting and pass a getter that reads its
-current value. The library must not receive or inspect IC's SavedVariables.
-
-No IC SavedVariables schema or field changes are expected. Library publication
-is a prerequisite: publish and verify LibTimsUtilities first, then declare its
-tested minimum version and publish InventoryCompanion under its own release
-process.
-
-## Acceptance criteria
-
-| ID | Required observable result | Verification and environment |
-|---|---|---|
-| AC1 | IC registers with LibTimsUtilities before using calls that require its registration token. | Offline loader-order checks and in-game load/reload. |
-| AC2 | IC utility behavior is preserved except for agreed global anti-spam effects; debug checks read the current IC setting and IC interaction results remain unchanged. | IC Lua 5.1 suite and focused in-game smoke tests. |
-| AC3 | The IC manifest requires the published LibTimsUtilities minimum version, shared utility implementation is not shipped as a competing copy, and IC-owned interaction helpers remain available and behave as before. | Manifest/package inspection, interaction regression tests and dependency-failure check. |
-| AC4 | The IC offline test runner loads the configured library source explicitly and fails clearly if it is missing; it does not copy source or touch live SavedVariables. | `Run-RuleTests.py` with the configured Lib checkout and a missing-library failure case. |
-| AC5 | IC saved data and schema remain unchanged by this migration. | Focused synthetic saved-data equality checks and diff review. |
-| AC6 | InventoryCompanion is published only after LibTimsUtilities is published and the declared minimum is available. | Separate approved IC release review and ESOUI acceptance evidence. |
-| AC7 | IC uses the published shared picker/catalogue and applicable geometry and markup helpers, without losing its existing picker functionality or IC-owned layout behavior. | Focused migration regressions, package inspection and approved in-game picker checks. |
-| AC8 | IC uses the shared timing primitives while retaining its timing context and report behavior; its diagnostic logging remains IC-owned. | Focused timing regressions, including nested phases and failures, and approved in-game checks. |
-
-## Options and product decisions
-
-| ID | Options and trade-offs | Recommendation | Agreed decision and evidence |
-|---|---|---|---|
-| D1 | Keep a local IC copy, or depend on the separately published library. A local copy avoids a required dependency but defeats centralized maintenance; a dependency requires publication order and version compatibility. | Depend on the separately released LibTimsUtilities at a tested minimum version. | Agreed by Tim on 2026-12-17: "the lib can be published without the ic work, but not vice versa". |
-| D2 | Retain or remove the current `Utils.addon` pointer. IC has no internal call site reading it, but it is externally reachable. | Preserve the IC compatibility field in the binding adapter if API review confirms it is externally observable; do not let library utility code inspect the namespace. | Proposed; plan review pending. |
-| D3 | Move IC's item-focused interaction helpers to Lib or retain them in IC. | Retain them in IC and determine their placement during this migration. | Tim agreed on 2026-12-19 that they are not general enough for the library. |
-
-## Feasibility notes
-
-- IC currently declares `Core/Utils.lua` in `InventoryCompanion.txt` after
-  `Core/Init.lua`; the binding must occupy that load position after the library
-  dependency is available.
-- The existing message/utility APIs are used by banking, tracking, core
-  diagnostics, settings, and test code. Determine the necessary call-site
-  adaptations when the library API is finalized.
-- `Core/Constants.lua` sets `defaultsAccount.debugEnabled = false`, and
-  `Core/Settings.lua` owns its user control. The IC adapter must read this field
-  dynamically; debug storage and validation remain IC-owned.
-- IC already has a MAS profile and offline runner at
-  `AddOns/InventoryCompanion/Tests/Run-RuleTests.py`. The runner currently loads
-  sources from the IC checkout or MAS test folder; it needs an explicit
-  library-source route through the LibTimsUtilities profile.
-- LIB002 must be completed and the library published before this plan can pass
-  its dependency gate. The existing IC profile's ESOUI publishing capability
-  does not itself authorize a release.
-
-## Independent spec review
-
-Reviewer: PENDING
-Reviewed document revision/source identity: PENDING
-
-| Finding | Evidence | Tim's decision (if needed) | Resolution / re-review |
-|---|---|---|---|
-| PENDING | Independent review not performed. | PENDING | PENDING |
-
-## Approvals and acceptance
-
-- Product discussion agreement: PENDING
-- Explicit spec approval: PENDING
-- Feature acceptance: PENDING
-- Actual acceptance evidence and disclosed limitations: PENDING
-
-Spec approval does not authorize coding. Record plan approval and GO to code in
-the implementation plan. IC publication also requires its separate release
-approval process.
+Changing what the library's functions do, InventoryCompanion's integration with the Test Project, and splitting its big files.
