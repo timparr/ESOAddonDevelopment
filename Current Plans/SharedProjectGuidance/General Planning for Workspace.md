@@ -183,10 +183,8 @@ Debug Key suite and diagnostics result, preserving existing behavior. Cover the
 cooldown, assistant and mount decisions with safe synthetic functional tests
 and a bounded synthetic performance case; tests must not invoke live
 collectible actions. Lua 5.1 and the normal in-game suite requirements apply.
-The current profile contract requires a settings SavedVariables identifier
-followed by diagnostics, but this addon has no settings. Whether to add an
-otherwise unnecessary settings table or change the shared contract is an open
-design decision, not approval of either approach. Specification, independent
+This addon has no settings. Since 30/12/26 the profile contract allows that:
+`SettingsName = $null`, with only the diagnostics table listed. Specification, independent
 review and implementation gates still apply.
 
 ## LibTimsUtilities dependency-name research

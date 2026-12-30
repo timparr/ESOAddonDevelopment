@@ -125,8 +125,8 @@ function Get-AddonProfile {
     if ($profile.DiagnosticsSavedVariable -isnot [string] -or
         $profile.DiagnosticsSavedVariable -cnotin $diagnosticVariables) {
         throw (
-            "Addon profile '$Name' must name a DiagnosticsSavedVariable listed after " +
-            'the settings table in ManifestIdentity.SavedVariables.'
+            "Addon profile '$Name' must name a DiagnosticsSavedVariable listed in ManifestIdentity.SavedVariables, " +
+            'after the settings table if the addon has one.'
         )
     }
     foreach ($field in @('PackageRelease', 'Publish')) {
