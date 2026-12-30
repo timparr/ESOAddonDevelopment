@@ -395,6 +395,17 @@ local function TestRow(index)
     return createdRows["TimsPrivateTestSuiteTestEntry" .. index]
 end
 
+local function OwnRow(name)
+    for index, choice in ipairs(TimsPrivateTestSuite.SetupProfiles.own) do
+        if choice.name == name then
+            local row = assert(createdRows["TimsPrivateOwn" .. index], "No setup row was created for " .. name)
+            assert(row:GetNamedChild("Label").text == choice.label, "The setup row of " .. name .. " has another label")
+            return row
+        end
+    end
+    error("The setup list has no addon " .. name)
+end
+
 local function SelectTarget(name)
     local combo = ZO_ComboBox_ObjectFromContainer(TimsPrivateTestSuiteWindow:GetNamedChild("TargetDropdown"))
     for _, item in ipairs(combo.items) do
@@ -672,7 +683,7 @@ function GetHarnessTests()
         addonManager.entries[#addonManager.entries + 1] = { name = "LibAddonMenu-2.0", enabled = false }
         addonManager.dependsOn.QuestBlocker = { "LibTimsUtilities", "LibAddonMenu-2.0" }
         Initialize()
-        ZO_CheckButton_OnClicked(createdRows.TimsPrivateOwn6:GetNamedChild("Check"))
+        ZO_CheckButton_OnClicked(OwnRow("QuestBlocker"):GetNamedChild("Check"))
         Click("SetupReload")
         assert(reloaded == 1 and addonManager:Enabled("QuestBlocker"))
         assert(addonManager:Enabled("LibTimsUtilities"))
@@ -741,7 +752,7 @@ function GetHarnessTests()
 
     Add("setup label clicks follow checkbox behavior", function()
         Initialize()
-        local row = createdRows.TimsPrivateOwn1
+        local row = OwnRow("InventoryCompanion")
         local check, label = row:GetNamedChild("Check"), row:GetNamedChild("Label")
         function label:GetParent() return row end
         local onMouseUp = assert(loadstring(
@@ -775,8 +786,8 @@ function GetHarnessTests()
             unrelated = "preserved",
         }
         Initialize()
-        local inventory = createdRows.TimsPrivateOwn1
-        local flo, lib = createdRows.TimsPrivateOwn3, createdRows.TimsPrivateOwn4
+        local inventory = OwnRow("InventoryCompanion")
+        local flo, lib = OwnRow("FlobotsBlameGame"), OwnRow("LibTimsUtilities")
         assert(not inventory:GetNamedChild("Check").checked)
         assert(flo:GetNamedChild("Check").checked and lib:GetNamedChild("Check").checked)
         assert(TimsPrivateTestSuite_SavedVariables.setupSelections.Unlisted)
@@ -804,11 +815,11 @@ function GetHarnessTests()
         addonManager.dependsOn.AutoNomNom = "LibTimsUtilities"
         addonManager.dependsOn.TimCollectibles = "InventoryCompanion"
         Initialize()
-        local inventory = createdRows.TimsPrivateOwn1:GetNamedChild("Check")
-        local nom = createdRows.TimsPrivateOwn2:GetNamedChild("Check")
-        local flo = createdRows.TimsPrivateOwn3:GetNamedChild("Check")
-        local lib = createdRows.TimsPrivateOwn4:GetNamedChild("Check")
-        local collectibles = createdRows.TimsPrivateOwn7:GetNamedChild("Check")
+        local inventory = OwnRow("InventoryCompanion"):GetNamedChild("Check")
+        local nom = OwnRow("AutoNomNom"):GetNamedChild("Check")
+        local flo = OwnRow("FlobotsBlameGame"):GetNamedChild("Check")
+        local lib = OwnRow("LibTimsUtilities"):GetNamedChild("Check")
+        local collectibles = OwnRow("TimCollectibles"):GetNamedChild("Check")
         ZO_CheckButton_OnClicked(flo)
         assert(flo.checked and lib.checked)
         ZO_CheckButton_OnClicked(flo)
@@ -839,10 +850,10 @@ function GetHarnessTests()
         addonManager.dependsOn.InventoryCompanion = "LibTimsUtilities"
         addonManager.dependsOn.AutoNomNom = "MissingLibrary"
         Initialize()
-        local inventory = createdRows.TimsPrivateOwn1:GetNamedChild("Check")
-        local nom = createdRows.TimsPrivateOwn2:GetNamedChild("Check")
-        local flo = createdRows.TimsPrivateOwn3:GetNamedChild("Check")
-        local lib = createdRows.TimsPrivateOwn4:GetNamedChild("Check")
+        local inventory = OwnRow("InventoryCompanion"):GetNamedChild("Check")
+        local nom = OwnRow("AutoNomNom"):GetNamedChild("Check")
+        local flo = OwnRow("FlobotsBlameGame"):GetNamedChild("Check")
+        local lib = OwnRow("LibTimsUtilities"):GetNamedChild("Check")
         ZO_CheckButton_OnClicked(flo)
         ZO_CheckButton_OnClicked(inventory)
         ZO_CheckButton_OnClicked(nom)
@@ -859,7 +870,7 @@ function GetHarnessTests()
         Initialize()
         assert(not TimsPrivateTestSuiteWindow:GetNamedChild("SetupReload").enabled)
         assert(not TimsPrivateTestSuiteWindow:GetNamedChild("SelectNone").enabled)
-        assert(not createdRows.TimsPrivateOwn1:GetNamedChild("Check").enabled)
+        assert(not OwnRow("InventoryCompanion"):GetNamedChild("Check").enabled)
         assert(TimsPrivateTestSuiteWindow:GetNamedChild("Result").text:find("Invalid ESO addon load state", 1, true))
     end)
 
@@ -889,7 +900,7 @@ function GetHarnessTests()
             "TimsPrivateTestSuite", "VotansKeybinder", "libAddonKeybinds", "FlobotsBlameGame",
         } })
         Initialize()
-        ZO_CheckButton_OnClicked(createdRows.TimsPrivateOwn3:GetNamedChild("Check"))
+        ZO_CheckButton_OnClicked(OwnRow("FlobotsBlameGame"):GetNamedChild("Check"))
         Click("SetupReload")
         assert(shownDialog and shownData.warnings:find("LibTimsUtilities", 1, true))
         assert(addonManager.calls == 0 and addonManager:Enabled("OtherAddon") and reloaded == 0)
