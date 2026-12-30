@@ -29,7 +29,7 @@ Built in a separate clone on `feature/esoui-review-fixes`, so that the folder th
   - `/ictest` and the Debug Key keep the read-only checks for players.
   - Tested by: the offline tests, with the same number of checks as before apart from those of subtask 2, and a search for
     replaced game functions in the released files. Author tries it: `/ictest` with the test addon on.
-- [ ] 6. ReadMe header, manual and changelog. The author approves the texts on the text card.
+- [x] 6. ReadMe header, manual and changelog. The author approves the texts on the text card.
 
 ## What must stay true
 
