@@ -1,6 +1,6 @@
 # AutoNomNom, what ESOUI's rules ask for: implementation plan
 
-Status: being built. Plan checked by a fresh session on 2026-12-30: nothing serious; its findings are worked in.
+Status: built, not yet tried in the game. Plan checked by a fresh session on 2026-12-30: nothing serious; its findings are worked in.
 Issue: timparr/Issues#169, with timparr/Issues#61 and timparr/Issues#4
 Spec: the issues' descriptions (no separate spec)
 Owner: @Tim-P
@@ -101,5 +101,9 @@ addon that does the same would then stop one of the two timers.
 - Not tried in the game yet: the menu entry, a real login with real settings, and the timer's return value.
 - The ReadMe body needs no change. `readme.txt` goes in the ZIP as well and mostly repeats the body; whether it goes is the author's decision.
 
-Final review: see the rounds below.
+Final review, round 1, 2026-12-30, by a fresh session on cf9ce43..40ff012: nothing serious.
+
+- Changed: a changelog sentence about same-named characters on two servers, which isn't proven, is gone; a comment and the name of an in-game test now say what is really so.
+- Left: a damaged entry under the ID still stops the addon at loading, as a damaged entry under the name did before. That belongs to timparr/Issues#62.
+- For the in-game check: run the suite with debug mode on, as it then proves that the timer runs in debug mode too.
 
