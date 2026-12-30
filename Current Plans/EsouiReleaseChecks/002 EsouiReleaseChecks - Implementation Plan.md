@@ -1,6 +1,6 @@
 # Release checks for what ESOUI's moderators reported: implementation plan
 
-Status: built on 2026-12-31, waiting for its final review. Accepted by the author on 2026-12-31, as a quiet build.
+Status: built on 2026-12-30, waiting for its final review. Accepted by the author on 2026-12-30, as a quiet build.
 Issue: timparr/Issues#208. Its description is the spec.
 Owner: @Tim-P
 
@@ -25,7 +25,7 @@ A finding that is right as it is passes with a line in the review: ``- ESOUI che
 - A listener that gets the event through a table counts as filtered when its file uses the bag filter anywhere.
 - The game source has to be as new as the game, or new functions are reported as unlisted.
 
-## Proof, 2026-12-31
+## Proof, 2026-12-30
 
 | Version | Result |
 |---|---|

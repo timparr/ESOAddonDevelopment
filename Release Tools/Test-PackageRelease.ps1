@@ -812,7 +812,7 @@ try {
     [IO.File]::WriteAllText($templatePath, $original.Replace('| **Package and installation:** Exclude', "$extra| **Package and installation:** Exclude"))
     ExpectFail {
         Run $fixture 'Freeze'
-    } "lacks 1 of the template's 7 rows"
+    } "lacks 1 of the template's 4 rows"
     [IO.File]::WriteAllText($templatePath, $original)
 
     Assert ((@(Run $fixture 'Check') -join '') -match 'ESOUI rules check passed') 'Check refused a sound add-on.'
