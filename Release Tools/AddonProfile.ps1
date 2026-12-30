@@ -86,7 +86,10 @@ function Get-AddonProfile {
             throw "Addon profile '$Name' has unsupported or ambiguous fields in '$groupName': $($unknown -join ', ')."
         }
     }
-    foreach ($field in @('Name', 'SettingsName')) {
+    # An explicit $null SettingsName means that the addon keeps no settings, only diagnostics.
+    $hasSettings = $null -ne $profile.RuntimeIdentity.SettingsName
+    $identityFields = if ($hasSettings) { @('Name', 'SettingsName') } else { @('Name') }
+    foreach ($field in $identityFields) {
         if ($profile.RuntimeIdentity[$field] -isnot [string] -or $profile.RuntimeIdentity[$field] -notmatch '^[A-Za-z0-9_-]+$') {
             throw "Addon profile '$Name' has invalid RuntimeIdentity.$field."
         }
@@ -94,7 +97,7 @@ function Get-AddonProfile {
     if ($profile.Name -cne $profile.RuntimeIdentity.Name) {
         throw "Addon profile '$Name' must match RuntimeIdentity.Name."
     }
-    if ($profile.RuntimeIdentity.SettingsName -cne $profile.ManifestIdentity.SavedVariables[0]) {
+    if ($hasSettings -and $profile.RuntimeIdentity.SettingsName -cne $profile.ManifestIdentity.SavedVariables[0]) {
         throw "Addon profile '$Name' RuntimeIdentity.SettingsName must be the first ManifestIdentity.SavedVariables identifier."
     }
     if ($profile.ManifestIdentity.Title -isnot [string] -or
@@ -103,7 +106,8 @@ function Get-AddonProfile {
         throw "Addon profile '$Name' has invalid ManifestIdentity.Title."
     }
     $savedVariables = $profile.ManifestIdentity.SavedVariables
-    if ($savedVariables -isnot [array] -or $savedVariables.Count -lt 2 -or @($savedVariables | Where-Object {
+    if ($savedVariables -isnot [array] -or $savedVariables.Count -lt 1 -or
+        ($hasSettings -and $savedVariables.Count -lt 2) -or @($savedVariables | Where-Object {
                 $_ -isnot [string] -or $_ -notmatch '^[A-Za-z0-9_-]+$'
             }).Count -gt 0) {
         throw "Addon profile '$Name' has invalid ManifestIdentity.SavedVariables."
@@ -114,7 +118,10 @@ function Get-AddonProfile {
             throw "Addon profile '$Name' contains duplicate SavedVariables identifiers."
         }
     }
-    $diagnosticVariables = @($savedVariables | Select-Object -Skip 1)
+    if (-not $hasSettings -and $savedVariables.Count -ne 1) {
+        throw "Addon profile '$Name' without a SettingsName must list only its diagnostics table in ManifestIdentity.SavedVariables."
+    }
+    $diagnosticVariables = @($savedVariables | Select-Object -Skip ([int]$hasSettings))
     if ($profile.DiagnosticsSavedVariable -isnot [string] -or
         $profile.DiagnosticsSavedVariable -cnotin $diagnosticVariables) {
         throw (

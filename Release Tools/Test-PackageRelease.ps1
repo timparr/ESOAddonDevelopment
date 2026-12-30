@@ -471,6 +471,56 @@ finally {
     Cleanup $fixture
     $fixtures.Remove($fixture)
 }
+$fixture = NewFixture
+$fixtures.Add($fixture)
+try {
+    $profilePath = Join-Path $fixture.ProfileRoot 'InventoryCompanion.psd1'
+    $settingsLine = "SettingsName = 'InventoryCompanion_SavedVariables'"
+    $bothTables = "'InventoryCompanion_SavedVariables', 'InventoryCompanion_Diagnostics'"
+    $profileText = [IO.File]::ReadAllText($profilePath)
+    $noSettingsProfile = $profileText.Replace($settingsLine, 'SettingsName = $null').Replace($bothTables, "'InventoryCompanion_Diagnostics'")
+    foreach ($case in @(@{
+                Text  = $profileText.Replace($settingsLine, 'SettingsName = $null')
+                Error = 'must list only its diagnostics table'
+            }, @{
+                Text  = $noSettingsProfile.Replace('SettingsName = $null', "SettingsName = ''")
+                Error = 'invalid RuntimeIdentity.SettingsName'
+            }, @{
+                Text  = $noSettingsProfile.Replace('SettingsName = $null', '')
+                Error = 'missing required field'
+            }, @{
+                Text  = $noSettingsProfile.Replace('SettingsName = $null', "SettingsName = 'InventoryCompanion_Diagnostics'")
+                Error = 'invalid ManifestIdentity.SavedVariables'
+            }, @{
+                Text  = $noSettingsProfile.Replace("DiagnosticsSavedVariable = 'InventoryCompanion_Diagnostics'", "DiagnosticsSavedVariable = 'Other_Diagnostics'")
+                Error = 'DiagnosticsSavedVariable'
+            })) {
+        [IO.File]::WriteAllText($profilePath, $case.Text, [Text.UTF8Encoding]::new($false))
+        ExpectFail {
+            Get-AddonProfile -Name InventoryCompanion -ProfileRoot $fixture.ProfileRoot
+        } $case.Error
+    }
+    [IO.File]::WriteAllText($profilePath, $noSettingsProfile, [Text.UTF8Encoding]::new($false))
+    $loadedProfile = Get-AddonProfile -Name InventoryCompanion -ProfileRoot $fixture.ProfileRoot
+    Assert ($null -eq $loadedProfile.RuntimeIdentity.SettingsName) 'A profile without settings must load.'
+    ExpectFail {
+        Run $fixture 'Freeze'
+    } 'Manifest Title or SavedVariables identity'
+    ChangeCommit $fixture 'InventoryCompanion.txt' 'InventoryCompanion_SavedVariables InventoryCompanion_Diagnostics' 'InventoryCompanion_Diagnostics' 'only diagnostics' | Out-Null
+    ExpectFail {
+        Run $fixture 'Freeze'
+    } 'must not assign SettingsName'
+    ChangeCommit $fixture 'Core\Init.lua' "    SettingsName = `"InventoryCompanion_SavedVariables`",`r`n" '' 'no settings name' | Out-Null
+    RefreshUat $fixture
+    Commit $fixture.Checkout 'refresh UAT' | Out-Null
+    Run $fixture 'Freeze' | Out-Null
+    $current = Join-Path $fixture.Mas 'AddOns\InventoryCompanion\Publish\Current release'
+    Assert (Test-Path (Join-Path $current 'InventoryCompanion-v1.2.3.zip')) 'An addon without settings must Freeze.'
+}
+finally {
+    Cleanup $fixture
+    $fixtures.Remove($fixture)
+}
 foreach ($case in @(@{
             Path    ='InventoryCompanion.txt'
             Old     ='## Title: InventoryCompanion'

@@ -177,6 +177,12 @@ function Assert-ReleaseNaming([string[]]$paths) {
             Value = $profile.RuntimeIdentity.SettingsName
         }
     )
+    if ($null -eq $profile.RuntimeIdentity.SettingsName) {
+        if ($initText -match '(?m)^[ \t]*SettingsName[ \t]*=') {
+            throw 'Init must not assign SettingsName: the profile says that the addon has no settings.'
+        }
+        $releaseIdentifiers = @($releaseIdentifiers | Where-Object { $_.Key -ne 'SettingsName' })
+    }
     foreach ($identifier in $releaseIdentifiers) {
         $line = "    $($identifier.Key) = `"$($identifier.Value)`","
         $assignmentCount = [regex]::Matches(
