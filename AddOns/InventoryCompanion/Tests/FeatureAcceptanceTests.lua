@@ -130,6 +130,7 @@ function GetFeatureAcceptanceTests()
     Add("ictest is read-only without the test addon and adds the test addon's results to the same report", function()
         Setup()
         local lines, completed
+        local faulted = false
         local integration = this.AutoCategoryIntegration
         local addon = setmetatable({
             state = { isLoaded = true },
@@ -147,6 +148,8 @@ function GetFeatureAcceptanceTests()
             GetItemTransferDiagnosticLines = function() return { "transfer diagnostics" } end,
             AutoCategoryIntegration = setmetatable({
                 GetOrphanedAssignmentReport = function() return {} end,
+                IsFaulted = function() return faulted end,
+                GetStatus = function() return "faulted", "test fault" end,
             }, { __index = integration }),
         }, { __index = this })
         local environment = setmetatable({ InventoryCompanion = addon, SLASH_COMMANDS = {} }, { __index = _G })
@@ -159,7 +162,8 @@ function GetFeatureAcceptanceTests()
         assert(Find("PASS Live read-only scan"), table.concat(lines, "\n"))
         assert(Find("real tracker build") and Find("transfer diagnostics"))
         assert(not Find("Acceptance") and not Find("Synthetic"))
-        local passed, total = completed:match("^(%d+)/(%d+)$")
+        assert(completed == nil, "The read-only checks must not count as a tested release")
+        local passed, total = lines[1]:match("(%d+)/(%d+) passed")
         addon.SetExtraTests(function(results, options)
             assert(options.verbose)
             results[#results + 1] = "PASS extra one"
@@ -170,6 +174,9 @@ function GetFeatureAcceptanceTests()
         environment.SLASH_COMMANDS["/ictest"]("verbose")
         assert(completed == (passed + 1) .. "/" .. (total + 2), completed)
         assert(Find("PASS extra one") and Find("FAIL extra two") and Find("extra summary"))
+        addon.InventoryScanner.GetBagContents = function() faulted = true; return {} end
+        environment.SLASH_COMMANDS["/ictest"]("verbose")
+        assert(Find("FAIL AutoCategory faulted during diagnostics: test fault"))
         assert(this.SavedValuesEqual(before, _G[this.SettingsName]))
     end)
     return tests

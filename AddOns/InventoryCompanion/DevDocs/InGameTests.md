@@ -19,8 +19,8 @@ game functions are never released:
 
 - `Tests/InGame` is the private addon `InventoryCompanionTests`. Copy the folder
   into the game's `AddOns` under that name, and enable it: `/ictest` then runs its
-  tests too. Its summary line in the report shows that they ran, so check for it
-  before recording a release result.
+  tests too. Only then does the run save a release-suite
+  result.
 - `Tests/InFile` holds the tests that need the local variables of an addon file.
   Only `Run-RuleTests.py` runs them.
 

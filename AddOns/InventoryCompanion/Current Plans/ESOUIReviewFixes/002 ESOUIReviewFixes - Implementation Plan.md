@@ -53,4 +53,6 @@ Built in a separate clone on `feature/esoui-review-fixes`, so that the folder th
 
 ## Reviews
 
-None yet.
+1. 30/12/26, `09b33608..ac98e939` with the tests at `7ad3219`: nothing serious. Fixed: `/ictest` without the test addon saved a
+   release-suite result, which the release tool would have accepted; the AutoCategory fault check started too late; four leftovers.
+   Accepted: a worn item no longer shows "Add to Tracked Items" when the game itself has no entry for it, such as when you are dead.
