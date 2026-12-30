@@ -32,9 +32,9 @@ Acceptance and release tests that Tim does by hand run in the Test Project, as
 
 After review and offline checks, prepare the agreed in-game tests before
 handing them to Tim. Verify that the single installed checkout contains the
-intended reviewed runtime. Make and verify the required SavedVariables backups;
-ensure they reflect the state to protect, coordinating a reload or logout only
-if needed. Prepare any required migration and recovery safeguards without
+intended reviewed runtime. Only when the add-on's way of storing
+its settings changes, make and verify a SavedVariables backup, as step 1a of
+[Release.md](Release.md) says; it needs no logout. Prepare any required migration and recovery safeguards without
 restoring or mutating SavedVariables on Tim's behalf. Do not use live data as
 a synthetic fixture.
 
