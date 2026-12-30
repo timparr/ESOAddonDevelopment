@@ -1,0 +1,11 @@
+## APIVersion: 101051
+## Title: InventoryCompanionTests
+## Description: Private in-game tests for InventoryCompanion. They add to /ictest. Not released.
+## Author: @Tim-P
+## Version: 1.0.0
+## AddOnVersion: 10000
+## DependsOn: InventoryCompanion
+
+RuleTests.lua
+AcceptanceTests.lua
+SyntheticTests.lua

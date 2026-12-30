@@ -45,6 +45,17 @@ def source_path(relative: str) -> Path:
         return tests_root / relative.removeprefix("@Tests\\")
     return root / relative
 
+
+def runtime_source(relative: str) -> str:
+    """An addon file, with the test runner in InFile that needs the file's own locals added to its end."""
+    path = source_path(relative)
+    source = path.read_text(encoding="utf-8-sig")
+    in_file = tests_root / "InFile" / path.name
+    if not relative.startswith("@Tests\\") and in_file.is_file():
+        source += "\n" + in_file.read_text(encoding="utf-8-sig")
+    return source
+
+
 transfer_xml = ET.parse(root / "Banking" / "ItemTransfersPanel.xml")
 transfer_card = transfer_xml.find(".//Control[@name='InventoryCompanion_ItemTransferCard']/Controls")
 for direction, dependencies in (
@@ -310,6 +321,10 @@ for folder in ("Core", "Banking", "Tracking"):
         assert not re.search(r"\b(?:IsDevelopment|isDevelopment)\b", source), \
             f"Runtime mode branching is not permitted: {path.relative_to(root)}"
         compile_lua(source, str(path.relative_to(root)))
+        replaced = re.search(r"^\s*(?:_G(?:\.\w+|\[[^\]]+\])\s*=[^=]|(?:Get|Is|Does|Has|Can|zo_|ZO_|EVENT_MANAGER|FCOIS|d\b)\w*\s*(?:,|=[^=]))", source, re.M)
+        assert not replaced, f"Released code must not replace game functions: {path.name}: {replaced[0].strip()}"
+for path in sorted((tests_root / "InGame").glob("*.lua")):
+    compile_lua(path.read_text(encoding="utf-8-sig"), path.name)
 
 lua.execute((root / "Core\\Constants.lua").read_text(encoding="utf-8-sig"), name="Core\\Constants.lua")
 lua.execute((root / "Core\\TamrielTradeCentre.lua").read_text(encoding="utf-8-sig"), name="Core\\TamrielTradeCentre.lua")
@@ -331,7 +346,7 @@ for relative in (
     "Tracking\\ItemDatabase.lua",
     "Tracking\\TrackingSnapshot.lua",
     "Tracking\\AutoCategoryIntegration.lua",
-    "Core\\RuleTests.lua",
+    "@Tests\\InGame\\RuleTests.lua",
     "@Tests\\GroupEditorTests.lua",
     "Tracking\\EditPanelTabManager.lua",
     "Tracking\\EditPanelGroupsTab.lua",
@@ -488,9 +503,7 @@ saved_variables_lua.execute(
     (tests_root / "ScenePlacementInvestigationTests.lua").read_text(encoding="utf-8-sig")
 )
 diagnostic_log_lua = LuaRuntime(unpack_returned_tuples=True)
-diagnostic_log_lua.globals().DiagnosticLogSource = (
-    root / "Core\\DiagnosticLog.lua"
-).read_text(encoding="utf-8-sig")
+diagnostic_log_lua.globals().DiagnosticLogSource = runtime_source("Core\\DiagnosticLog.lua")
 diagnostic_log_lua.globals().DiagnosticManifestSource = manifest
 diagnostic_log_lua.globals().TestReportSource = (
     root / "Core\\Tests.lua"
@@ -602,14 +615,10 @@ tracker_lua.execute("function IsBankOpen() return false end; function IsESOPlusS
 tracker_lua.execute("function zo_callLater(callback) callback() end; function zo_removeCallLater() end")
 tracker_lua.globals().GetGameTimeMilliseconds = lambda: int(perf_counter() * 1000)
 tracker_lua.globals().TrackerEventSource = (root / "Core\\Events.lua").read_text(encoding="utf-8-sig")
-tracker_lua.globals().TrackerInGameTestSource = (root / "Core\\Tests.lua").read_text(encoding="utf-8-sig")
+tracker_lua.globals().TrackerInGameTestSource = (tests_root / "InGame" / "SyntheticTests.lua").read_text(encoding="utf-8-sig")
 tracker_lua.globals().TrackerPanelSource = (root / "Tracking\\ItemTrackerPanel.lua").read_text(encoding="utf-8-sig")
-tracker_lua.globals().AutoCategoryInvestigationSource = (
-    root / "Core\\AutoCategoryInvestigation.lua"
-).read_text(encoding="utf-8-sig")
 for relative in (
     "Core\\Init.lua",
-    "Core\\AutoCategoryInvestigation.lua",
     "Core\\Constants.lua",
     "Core\\FCOItemSaver.lua",
     "Core\\TamrielTradeCentre.lua",
@@ -630,7 +639,7 @@ for relative in (
             IsEnabled = function() return false end, GetEnableRevision = function() return 0 end,
         }
         """)
-    tracker_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
+    tracker_lua.execute(runtime_source(relative), name=relative)
 item_editor_lua = LuaRuntime(unpack_returned_tuples=True)
 item_editor_lua.execute('InventoryCompanion = { SettingsVersion = 16, Name = "InventoryCompanion", SettingsName = "InventoryCompanion_ItemEditorTests", StartTrackerMarkerPolling = function() end }')
 for relative in (
@@ -707,7 +716,7 @@ scan_performance_lua.globals().ScanPerformanceSource = (root / "Core\\ScanPerfor
 scan_performance_lua.execute((tests_root / "ScanPerformanceTests.lua").read_text(encoding="utf-8-sig"))
 currency_grid_lua = LuaRuntime(unpack_returned_tuples=True)
 currency_grid_lua.globals().CurrencyGridSource = (root / "Tracking\\CurrencyPanel.lua").read_text(encoding="utf-8-sig")
-currency_grid_lua.globals().CurrencyInGameTestSource = (root / "Core\\Tests.lua").read_text(encoding="utf-8-sig")
+currency_grid_lua.globals().CurrencyInGameTestSource = (tests_root / "InGame" / "SyntheticTests.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorSource = (root / "Tracking\\EditPanelCurrenciesTab.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorDatabaseSource = (root / "Tracking\\ItemDatabase.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.execute((tests_root / "CurrencyGridColumnsTests.lua").read_text(encoding="utf-8-sig"))
@@ -742,13 +751,13 @@ BAG_BACKPACK, BAG_BANK, BAG_SUBSCRIBER_BANK, BAG_VIRTUAL = 1, 2, 3, 4
 acceptance_lua.globals().AcceptanceInGameTestSource = (root / "Core\\Tests.lua").read_text(encoding="utf-8-sig")
 for relative in (
     "Core\\Init.lua", "Core\\Constants.lua", "Core\\DiagnosticLog.lua",
-    "Core\\InventoryScanner.lua", "Core\\FCOItemSaver.lua", "Core\\TamrielTradeCentre.lua", "Core\\AcceptanceTests.lua",
+    "Core\\InventoryScanner.lua", "Core\\FCOItemSaver.lua", "Core\\TamrielTradeCentre.lua", "@Tests\\InGame\\AcceptanceTests.lua",
     "Tracking\\ItemFilters.lua", "Tracking\\ItemDatabase.lua", "Tracking\\TrackingSnapshot.lua",
     "Tracking\\AutoCategoryIntegration.lua", "@Tests\\GroupEditorTests.lua",
     "Tracking\\EditPanelTabManager.lua", "Tracking\\EditPanelGroupsTab.lua",
     "Tracking\\ItemTrackerPanel.lua", "@Tests\\FeatureAcceptanceTests.lua",
 ):
-    acceptance_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
+    acceptance_lua.execute(runtime_source(relative), name=relative)
 suites = (item_editor_lua.globals().InventoryCompanion.GetItemEditorTests(),)
 if not args.item_editor_only:
     notification_lua = LuaRuntime(unpack_returned_tuples=True)

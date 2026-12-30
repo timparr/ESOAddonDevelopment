@@ -1,6 +1,6 @@
 local function Setup()
     local env = setmetatable({}, { __index = _G })
-    local f = { controls = {}, cards = {}, events = {}, timers = {}, scenes = {},
+    local f = { controls = {}, cards = {}, events = {}, registrations = {}, bagFilters = {}, timers = {}, scenes = {},
         counts = {}, candidates = {}, itemLinks = {}, icons = {}, qualities = {}, markerIcons = {},
         queue = {}, warnings = {}, cancels = 0,
         adds = 0, removes = 0, deposits = 0, withdrawals = 0,
@@ -30,6 +30,10 @@ local function Setup()
     env.BAG_BACKPACK, env.BAG_BANK, env.BAG_SUBSCRIBER_BANK = 1, 2, 3
     env.EVENT_CLOSE_BANK, env.EVENT_INVENTORY_SINGLE_SLOT_UPDATE = 10, 11
     env.EVENT_INVENTORY_FULL_UPDATE = 12
+    env.REGISTER_FILTER_BAG_ID = 20
+    for index, name in ipairs({ "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN" }) do
+        env["BAG_HOUSE_BANK_" .. name] = 100 + index
+    end
     env.KEYBIND_STRIP_ALIGN_LEFT = 1
     env.SLASH_COMMANDS = {}
     env.d = function() end
@@ -100,7 +104,15 @@ local function Setup()
         f.timers[#f.timers + 1] = callback
     end
     env.EVENT_MANAGER = {
-        RegisterForEvent = function(_, _, event, callback) f.events[event] = callback end,
+        RegisterForEvent = function(_, name, event, callback)
+            f.events[event] = callback
+            f.registrations[name .. "/" .. event] = true
+        end,
+        AddFilterForEvent = function(_, name, event, filterType, value)
+            assert(f.registrations[name .. "/" .. event], "A filter needs its registration first")
+            assert(filterType == env.REGISTER_FILTER_BAG_ID)
+            f.bagFilters[#f.bagFilters + 1] = value
+        end,
         RegisterForUpdate = function(_, _, _, callback) f.update = callback end,
     }
     env.KEYBIND_STRIP = {
@@ -705,6 +717,8 @@ function GetItemTransferPanelTests()
                 assert(f:child(1, "Deposit").hidden and f:child(1, "WithdrawText").text == "5")
                 assert(f:child(2, "Deposit").hidden and f:child(2, "WithdrawText").text == "5")
                 assert(not f.controls.panelStatus.text:find("failed", 1, true))
+                assert(table.concat(f.bagFilters, ",") == "1,2,3,101,102,103,104,105,106,107,108,109,110",
+                    "Slot updates must be filtered to the storage bags")
                 f.events[f.env.EVENT_INVENTORY_SINGLE_SLOT_UPDATE](f.env.EVENT_INVENTORY_SINGLE_SLOT_UPDATE, 1)
                 assert(f.lastInventoryBag == 1)
                 f.events[f.env.EVENT_INVENTORY_FULL_UPDATE]()

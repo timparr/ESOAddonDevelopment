@@ -12,6 +12,18 @@ Use `/ictest verbose` or `/ictest veryverbose` for full chat output. Report-save
 failures are displayed explicitly. Reload or log out to persist the report;
 a crash does not save in-memory diagnostics.
 
+## Where the tests are
+
+`/ictest` in the addon itself runs only read-only checks. The tests that replace
+game functions are never released:
+
+- `Tests/InGame` is the private addon `InventoryCompanionTests`. Copy the folder
+  into the game's `AddOns` under that name, and enable it: `/ictest` then runs its
+  tests too. Its summary line in the report shows that they ran, so check for it
+  before recording a release result.
+- `Tests/InFile` holds the tests that need the local variables of an addon file.
+  Only `Run-RuleTests.py` runs them.
+
 ## Temporary investigations
 
 Use the Debug Key for temporary investigations. If setup is needed, the
@@ -37,10 +49,6 @@ test press; later presses are for actions or observations requiring the author.
 Use an independent oracle; do not confuse row data or API classification
 with visual confirmation. Leave unavailable and separately gated checks
 pending at the end of the outstanding-checks table.
-
-The retained AutoCategory bank investigation is an exception: use
-`/icbankinvestigation` at a personal bank. It asks for confirmation and does
-not intercept the Debug Key.
 
 For results that need to be read outside the game, append a report using
 `DiagnosticLog.RecordTestReport`. Tell the tester to `/reloadui` or log out to

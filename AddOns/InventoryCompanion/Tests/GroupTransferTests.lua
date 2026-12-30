@@ -42,7 +42,6 @@ local function CreateGroupTransferEnvironment()
     local function item(bag, slot) return env.bags[bag][slot] end
     InventoryCompanion = {
         accountWide = { bankItemDelay = 20, houseBankNames = {}, autoMergeChests = false },
-        AutoCategoryInvestigation = { IsRunning = function() return env.investigationActive == true end },
         preLoadedRulesets = {},
         DiagnosticLog = {
             IsEnabled = function() return env.diagnosticEnabled == true end,
@@ -164,23 +163,6 @@ end
 
 function GetGroupTransferTests()
     return {
-        {
-            name = "Temporary AutoCategory investigation excludes concurrent storage transfers",
-            run = function()
-                local e = CreateGroupTransferEnvironment()
-                e.put(BAG_BACKPACK, 0, 1)
-                e.investigationActive = true
-                assert(e.addon.IsItemTransferWorkBusy())
-                assert(not e.queue())
-                e.addon.TransferContextItem(BAG_BACKPACK, 0, 1, 1, "variant-a")
-                e.addon.StowContextItem(0, 1, 1, "variant-a", false)
-                assert(#e.calls == 0 and #e.warnings == 3)
-                e.investigationActive = false
-                assert(not e.addon.IsItemTransferWorkBusy())
-                assert(e.queue() and e.addon.IsItemTransferWorkBusy())
-                e.drain()
-            end,
-        },
         {
             name = "Group transfer results persist with direction and clear when another run starts",
             run = function()

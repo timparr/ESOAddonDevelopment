@@ -127,5 +127,50 @@ function GetFeatureAcceptanceTests()
         assert(store.trackerMismatchEvidence == nil and revision == log.GetEnableRevision()
             and this.accountWide.diagnosticLoggingEnabled == false)
     end)
+    Add("ictest is read-only without the test addon and adds the test addon's results to the same report", function()
+        Setup()
+        local lines, completed
+        local integration = this.AutoCategoryIntegration
+        local addon = setmetatable({
+            state = { isLoaded = true },
+            DiagnosticLog = {
+                BeginReleaseSuite = function() end,
+                CompleteReleaseSuite = function(passed, total) completed = passed .. "/" .. total; return completed end,
+                RecordTestReport = function(value) lines = value; return { sequence = 1 } end,
+            },
+            Utils = { ShowAlertSmall = function() end },
+            InventoryScanner = { GetBagContents = function()
+                return { { itemId = 1, link = "item", count = 1 } }
+            end },
+            GetTrackerBagIdList = function() return { BAG_BACKPACK } end,
+            GetTrackerDisplayList = function() return {}, nil, { items = {} }, 0 end,
+            GetItemTransferDiagnosticLines = function() return { "transfer diagnostics" } end,
+            AutoCategoryIntegration = setmetatable({
+                GetOrphanedAssignmentReport = function() return {} end,
+            }, { __index = integration }),
+        }, { __index = this })
+        local environment = setmetatable({ InventoryCompanion = addon, SLASH_COMMANDS = {} }, { __index = _G })
+        setfenv(assert(loadstring(AcceptanceInGameTestSource)), environment)()
+        local before = this.CopySavedValue(_G[this.SettingsName])
+        environment.SLASH_COMMANDS["/ictest"]("")
+        local function Find(text)
+            for _, line in ipairs(lines) do if line:find(text, 1, true) then return line end end
+        end
+        assert(Find("PASS Live read-only scan"), table.concat(lines, "\n"))
+        assert(Find("real tracker build") and Find("transfer diagnostics"))
+        assert(not Find("Acceptance") and not Find("Synthetic"))
+        local passed, total = completed:match("^(%d+)/(%d+)$")
+        addon.SetExtraTests(function(results, options)
+            assert(options.verbose)
+            results[#results + 1] = "PASS extra one"
+            results[#results + 1] = "FAIL extra two"
+            return 1, "extra summary"
+        end)
+        assert(not pcall(addon.SetExtraTests, function() end), "Extra tests must be set only once")
+        environment.SLASH_COMMANDS["/ictest"]("verbose")
+        assert(completed == (passed + 1) .. "/" .. (total + 2), completed)
+        assert(Find("PASS extra one") and Find("FAIL extra two") and Find("extra summary"))
+        assert(this.SavedValuesEqual(before, _G[this.SettingsName]))
+    end)
     return tests
 end

@@ -2,7 +2,6 @@ local this = InventoryCompanion
 local integration = this.AutoCategoryIntegration
 this.StartTrackerMarkerPolling = function() end
 this.DiagnosticLog = { Event = function() return false end }
-this.AutoCategoryInvestigation = { RecordEmptyLink = function() end }
 
 local contexts = {
     { key = "backpack", bag = 1 },
@@ -2476,15 +2475,12 @@ function this.GetAutoCategoryIntegrationTests()
                     return AutoCategory.RulesW.predicate
                 end
 
-                local previousLog, previousInvestigation = this.DiagnosticLog, this.AutoCategoryInvestigation
+                local previousLog = this.DiagnosticLog
                 local previousMatcher = this.ItemMatchesRuntimeRule
-                local events, observations, matches = {}, {}, 0
+                local events, matches = {}, 0
                 this.DiagnosticLog = { Event = function(kind, _, details)
                     events[#events + 1] = { kind = kind, details = details }
                     return true
-                end }
-                this.AutoCategoryInvestigation = { RecordEmptyLink = function(bag, slot, rule)
-                    observations[#observations + 1] = { bag, slot, rule }
                 end }
                 this.ItemMatchesRuntimeRule = function()
                     matches = matches + 1
@@ -2495,8 +2491,6 @@ function this.GetAutoCategoryIntegrationTests()
                 AutoCategory.checkingItemLink = ""
                 assert(predicate("alpha") == false and predicate("__ic_other") == false)
                 assert(not integration.IsFaulted() and matches == 0)
-                assert(#observations == 2 and observations[1][1] == 2 and observations[1][2] == 207
-                    and observations[1][3] == "alpha")
                 assert(#events == 1 and events[1].kind == "acEmptyItemLink"
                     and events[1].details[1]:find("bag=2 slot=207 rule=alpha", 1, true))
                 this.AutoCategoryTestClock.Advance(1000)
@@ -2514,7 +2508,7 @@ function this.GetAutoCategoryIntegrationTests()
                 assert(predicate("missing") == false and integration.IsFaulted())
                 assert(this.autoCategoryFailure:find("unknown Inventory Companion group", 1, true))
 
-                this.DiagnosticLog, this.AutoCategoryInvestigation = previousLog, previousInvestigation
+                this.DiagnosticLog = previousLog
                 this.ItemMatchesRuntimeRule = previousMatcher
             end,
         },

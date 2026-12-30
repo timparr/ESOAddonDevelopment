@@ -44,7 +44,7 @@ local function CreateContextMenuEnvironment(bagId, stackCount, bankOpen, guildBa
     local stows = {}
     local registeredDialogs = {}
     local shownDialogs = {}
-    local hookCallback
+    local menuCallback
     local itemLink = "|H1:item:1001|h[Test Item]|h"
 
     InventoryCompanion = {
@@ -62,11 +62,13 @@ local function CreateContextMenuEnvironment(bagId, stackCount, bankOpen, guildBa
     }
 
     MENU_ADD_OPTION_LABEL = "menu option"
-    ZO_PreHook = function(functionName, callback)
-        assert(functionName == "ZO_InventorySlot_ShowContextMenu")
-        hookCallback = callback
-    end
-    zo_callLater = function(callback) callback() end
+    LibCustomMenu = {
+        CATEGORY_LATE = 6,
+        RegisterContextMenu = function(self, callback, category)
+            assert(self == LibCustomMenu and category == 6, "Entries must come after the game's own")
+            menuCallback = callback
+        end,
+    }
     ZO_Inventory_GetBagAndIndex = function() return bagId, 27 end
     GetItemId = function() return 1001 end
     GetItemLink = function() return itemLink end
@@ -97,12 +99,12 @@ local function CreateContextMenuEnvironment(bagId, stackCount, bankOpen, guildBa
     AddCustomMenuItem = function(label, callback)
         table.insert(menuItems, { label = label, callback = callback })
     end
-    ShowMenu = function() end
+    ShowMenu = function() error("The game shows the inventory menu itself") end
 
     assert(loadstring(ContextMenusSource, "Core\\ContextMenus.lua"))()
     InventoryCompanion.InitContextMenus()
-    assert(hookCallback, "Context-menu hook was not registered")
-    hookCallback({})
+    assert(menuCallback, "Context-menu entries were not registered")
+    menuCallback({})
 
     return {
         menuItems = menuItems,
@@ -136,7 +138,6 @@ local function CreateTransferEnvironment(
     InventoryCompanion = {
         Name = "InventoryCompanion_TransferTests",
         accountWide = { houseBankNames = {} },
-        AutoCategoryInvestigation = { IsRunning = function() return false end },
         ClearPendingCapacityNotifications = function()
             assert(InventoryCompanion.IsItemTransferNotificationSuppressed())
         end,
