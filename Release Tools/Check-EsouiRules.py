@@ -208,12 +208,17 @@ def game_names(game):
     # The game's own files are all in subfolders.
     folders = [folder for folder in (game / "esoui").iterdir() if folder.is_dir()]
     # What the game's code reads without defining it, such as GuiRoot, comes from the game's program.
-    reads, writes, children = names_in([path for folder in folders for path in files_in(folder)])
+    files = [path for folder in folders for path in files_in(folder)]
+    reads, writes, children = names_in(files)
     names = LUA_NAMES | reads | writes
     names.update(re.findall(r"^\* (\w+)", text.split("h2. Object API")[0], re.M))
     names.update(re.findall(r"^\* (EVENT_\w+)", text, re.M))
     layout = text.split("h2. UI XML Layout")[1]
     attributes = set(re.findall(r"^\* (\w+) \*", layout, re.M)) | set(re.findall(r"_attribute:_ \*.*\* _(\w+)_", layout))
+    # Those of key bindings are only in the game's own files.
+    for path in files:
+        if path.suffix.lower() == ".xml":
+            attributes.update(re.findall(r'\s(\w+)\s*=\s*"', read(path).decode("latin-1")))
     return names, attributes, children
 
 
@@ -238,6 +243,11 @@ class Manifest:
 
     def dependencies(self):
         return {re.split(r"[<>=]", value)[0] for value in self.required + self.optional}
+
+
+def plain_name(name):
+    """LibAddonMenu for LibAddonMenu-2.0 and LibAddonMenu2, in lower case."""
+    return re.sub(r"[\W_\d]+$|[\W_]", "", name).lower()
 
 
 def installed(addons):
@@ -334,10 +344,12 @@ def check(root, manifest_path, addons, game):
                         and any(value.startswith(edge[1]) for value in known))
                 and not is_child(name, known | own | listed, children)}
     sources = who_defines(unlisted, folders, root) if unlisted else {}
-    # A listed library can also build its names in a loop, from a table of texts. But when another addon defines the
-    # name, a listed one that mentions it only uses it too.
+    # Some libraries build their global names while they run. Of a listed one, that is accepted only for a name like its
+    # own, and for the texts (SI_...) in its files: a listed addon that mentions any other name may only use it too.
+    listed_names = {plain_name(name) for name in manifest.dependencies()}
     unlisted = {name for name in unlisted
-                if name in sources or not re.search(rb"\b" + name.encode() + rb"\b", listed_text)}
+                if name in sources or not (plain_name(name) in listed_names or name.startswith("SI_")
+                                           and re.search(rb"\b" + name.encode() + rb"\b", listed_text))}
     for name, (path, reads, writes) in scanned.items():
         for used in sorted(reads.keys() & unlisted):
             where = f"{name}:{reads[used]}" if reads[used] else name

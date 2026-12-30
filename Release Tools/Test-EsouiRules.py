@@ -69,6 +69,14 @@ class RulesTest(unittest.TestCase):
         self.write("AddOns/Other/Other.lua", 'Other = {} AddCustomMenuItem() for _, id in ipairs({ "SI_OTHER" }) do ZO_CreateStringId(id, "") end')
         self.assertEqual(self.keys("AddCustomMenuItem(SI_OTHER)", manifest="## OptionalDependsOn: Other"), {"unlisted AddCustomMenuItem"})
 
+    def test_library_that_builds_its_name(self):
+        self.write("AddOns/LibLog-1.0/LibLog-1.0.txt", "## Title: LibLog\nLibLog.lua")
+        self.write("AddOns/LibLog-1.0/LibLog.lua", 'local id = "LibLog" _G[id] = {}')
+        self.write("AddOns/LibMenu/LibMenu.lua", "LibMenu = {} if LibLog then LibLog() end")
+        use = "if LibLog then LibLog() end"
+        self.assertEqual(self.keys(use, manifest="## DependsOn: LibMenu>=1"), {"unlisted LibLog"})
+        self.assertEqual(self.keys(use, manifest="## OptionalDependsOn: LibLog-1.0"), set())
+
     def test_unlisted_library_in_a_layout_script(self):
         xml = '<GuiXml><Controls><Button name="MineButton"><OnClicked>AddCustomMenuItem(self, button)</OnClicked></Button></Controls></GuiXml>'
         self.assertIn("unlisted AddCustomMenuItem", self.keys(xml=xml))
@@ -89,6 +97,10 @@ class RulesTest(unittest.TestCase):
     def test_layout_attributes(self):
         xml = '<GuiXml><Controls><Control name="MineBox" parentKey="x" alpha="1"/></Controls></GuiXml>'
         self.assertEqual(self.keys(xml=xml), {"attribute parentKey Mine.xml"})
+
+    def test_attributes_that_only_the_game_files_show(self):
+        self.write("game/esoui/libraries/b.xml", '<Bindings><Layer name="L"><Action name="A" hideAction="true"/></Layer></Bindings>')
+        self.assertEqual(self.keys(xml='<Bindings><Layer name="L"><Action name="M" hideAction="true"/></Layer></Bindings>'), set())
 
     def test_settings_by_character_name(self):
         for call in ("ZO_SavedVars:NewCharacterNameSettings('Mine_Saved', 1)", "ZO_SavedVars:New('Mine_Saved', 1)",
