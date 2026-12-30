@@ -1,6 +1,6 @@
 # ESOUI review fixes: implementation plan
 
-Status: being built, 30/12/26. Accepted by the author on 30/12/26, as a quiet build.
+Status: built, and released as 1.11.1 on 30/12/26. Accepted by the author on 30/12/26, as a quiet build.
 Issue: timparr/Issues#159. Its description is the spec.
 Owner: @Tim-P
 Updated: 30/12/26
