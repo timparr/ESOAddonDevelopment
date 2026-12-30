@@ -19,13 +19,20 @@ manifest = (addon_root / "AutoNomNom.txt").read_bytes()
 if manifest.count(b"\n") != manifest.count(b"\r\n") or b"Scrolls\xae" not in manifest:
     raise SystemExit("The manifest's encoding or line ends have changed.")
 manifest_lines = manifest.decode("latin-1").splitlines()
-for line in (
-    "## Version: 1.1.0",
-    "## AddOnVersion: 10100",
-    "## DependsOn: LibFoodDrinkBuff>=19 LibAddonMenu-2.0>=43 LibCustomMenu>=730",
-):
-    if line not in manifest_lines:
-        raise SystemExit(f"The manifest is missing {line!r}")
+depends_on = "## DependsOn: LibFoodDrinkBuff>=19 LibAddonMenu-2.0>=43 LibCustomMenu>=730"
+if depends_on not in manifest_lines:
+    raise SystemExit(f"The manifest is missing {depends_on!r}")
+versions = [line.removeprefix("## Version: ") for line in manifest_lines if line.startswith("## Version:")]
+if len(versions) != 1 or not re.fullmatch(r"\d+\.\d\d?\.\d\d?", versions[0]):
+    raise SystemExit(f"The manifest needs one version of the form a.b.c: {versions}")
+major, minor, patch = map(int, versions[0].split("."))
+addon_version = f"## AddOnVersion: {major * 10000 + minor * 100 + patch}"
+if [line for line in manifest_lines if line.startswith("## AddOnVersion:")] != [addon_version]:
+    raise SystemExit(f"The manifest needs {addon_version!r} for version {versions[0]}")
+for path in addon_root.glob("*.lua"):
+    for version in re.findall(r'^\s*Version\s*=\s*"([^"]*)"', path.read_text(encoding="utf-8-sig"), re.M):
+        if version != versions[0]:
+            raise SystemExit(f"{path.name} has version {version}, and the manifest {versions[0]}")
 for line in manifest_lines:
     if line and not line.startswith(("##", ";")) and not (addon_root / line).is_file():
         raise SystemExit(f"The manifest names a file that isn't there: {line}")

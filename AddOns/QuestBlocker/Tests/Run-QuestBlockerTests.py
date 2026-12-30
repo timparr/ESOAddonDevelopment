@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import argparse
+import re
 import subprocess
 import xml.etree.ElementTree as ET
 
@@ -50,6 +51,10 @@ for line in required_manifest_lines:
     if line not in manifest_text:
         raise SystemExit(f"QuestBlocker manifest is missing {line!r}")
 
+versions = re.findall(r"^## Version: (\d+\.\d+\.\d+)$", manifest_text, re.M)
+if len(versions) != 1:
+    raise SystemExit(f"QuestBlocker manifest needs one version of the form a.b.c: {versions}")
+
 bindings = ET.parse(addon_root / "Bindings.xml")
 actions = [action.get("name") for action in bindings.findall(".//Action")]
 expected_actions = {
@@ -64,6 +69,7 @@ if len(actions) != len(set(actions)) or set(actions) != expected_actions:
 
 runtime = LuaRuntime(unpack_returned_tuples=True)
 lua = runtime.globals()
+lua.ManifestVersion = versions[0]
 for name, path in (
     ("MainSource", addon_root / "main.lua"),
     ("ConversationsSource", addon_root / "QuestBlocker_Conversations.lua"),
