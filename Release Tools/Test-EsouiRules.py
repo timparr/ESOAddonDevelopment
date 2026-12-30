@@ -64,6 +64,11 @@ class RulesTest(unittest.TestCase):
             self.assertEqual(self.keys(use, manifest="## DependsOn: LibMenu>=1"), set())
             self.assertEqual(self.keys(use, manifest="## OptionalDependsOn: LibMenu"), set())
 
+    def test_listed_addon_that_only_uses_the_same_library(self):
+        self.write("AddOns/Other/Other.txt", "## Title: Other\nOther.lua")
+        self.write("AddOns/Other/Other.lua", 'Other = {} AddCustomMenuItem() for _, id in ipairs({ "SI_OTHER" }) do ZO_CreateStringId(id, "") end')
+        self.assertEqual(self.keys("AddCustomMenuItem(SI_OTHER)", manifest="## OptionalDependsOn: Other"), {"unlisted AddCustomMenuItem"})
+
     def test_unlisted_library_in_a_layout_script(self):
         xml = '<GuiXml><Controls><Button name="MineButton"><OnClicked>AddCustomMenuItem(self, button)</OnClicked></Button></Controls></GuiXml>'
         self.assertIn("unlisted AddCustomMenuItem", self.keys(xml=xml))
@@ -76,7 +81,8 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(self.keys(manifest="## OptionalDependsOn: LibMenu"), set())
 
     def test_replaced_names(self):
-        for lua in ("GetItemId = function() end", "function GetItemId() end", "_G.GetItemId = 1", "_G['GetItemId'] = 1"):
+        for lua in ("GetItemId = function() end", "function GetItemId() end", "_G.GetItemId = 1", "_G['GetItemId'] = 1",
+                    "rawset(_G, 'GetItemId', 1)", "function _G.GetItemId() end"):
             self.assertEqual(self.keys(lua), {"replaced GetItemId Core/Mine.lua"})
         self.assertEqual(self.keys("local GetItemId = GetItemId GetItemId = 1 local t = { GetItemId = 1 }"), set())
 
@@ -85,8 +91,10 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(self.keys(xml=xml), {"attribute parentKey Mine.xml"})
 
     def test_settings_by_character_name(self):
-        for call in ("NewCharacterNameSettings", "New"):
-            self.assertEqual(self.keys(f"ZO_SavedVars:{call}('Mine_Saved', 1)"), {"character-name Core/Mine.lua"})
+        for call in ("ZO_SavedVars:NewCharacterNameSettings('Mine_Saved', 1)", "ZO_SavedVars:New('Mine_Saved', 1)",
+                     "local s = ZO_SavedVars s:NewCharacterNameSettings('Mine_Saved', 1)",
+                     "ZO_SavedVars.NewCharacterNameSettings(ZO_SavedVars, 'Mine_Saved', 1)"):
+            self.assertEqual(self.keys(call), {"character-name Core/Mine.lua"})
         self.assertEqual(self.keys("ZO_SavedVars:NewCharacterIdSettings('Mine_Saved', 1) ZO_SavedVars:NewAccountWide('Mine_Saved', 1)"), set())
 
     def test_slot_listeners(self):
@@ -95,6 +103,14 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(self.keys(LISTENER % '"A"' + LISTENER % '"B"' + FILTER % '"A"'), {'bag-filter Core/Mine.lua "B"'})
         self.assertEqual(self.keys("local events = { [EVENT_INVENTORY_SINGLE_SLOT_UPDATE] = d }"), {"bag-filter Core/Mine.lua indirect"})
         self.assertEqual(self.keys("EVENT_MANAGER:UnregisterForEvent('A', EVENT_INVENTORY_SINGLE_SLOT_UPDATE)"), set())
+
+    def test_slot_listeners_that_share_a_variable_name(self):
+        good, bad = (f"local function f() local n = 1 {code} end\n" for code in (LISTENER % "n" + FILTER % "n", LISTENER % "n"))
+        for lua in (good + bad, bad + good):
+            self.assertEqual(self.keys(lua), {"bag-filter Core/Mine.lua n"})
+
+    def test_words_and_brackets_in_strings(self):
+        self.assertEqual(self.keys("EVENT_MANAGER:RegisterForEvent('A', EVENT_X, function() d('ask if ( ready') end)"), {"unlisted EVENT_X"})
 
     def test_what_cannot_be_checked_is_an_error(self):
         with self.assertRaises(rules.CannotCheck):

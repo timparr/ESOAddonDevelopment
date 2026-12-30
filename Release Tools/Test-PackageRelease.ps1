@@ -813,6 +813,13 @@ try {
     ExpectFail {
         Run $fixture 'Freeze'
     } "lacks 1 of the template's 4 rows"
+    [IO.File]::WriteAllText($fixture.Review, $original + "`n### Notes`n" + $extra)
+    Commit $fixture.Checkout 'Put the row in the wrong section'
+    ExpectFail {
+        Run $fixture 'Freeze'
+    } "lacks 1 of the template's 4 rows"
+    [IO.File]::WriteAllText($fixture.Review, $original)
+    Commit $fixture.Checkout 'Restore the review'
     [IO.File]::WriteAllText($templatePath, $original)
 
     Assert ((@(Run $fixture 'Check') -join '') -match 'ESOUI rules check passed') 'Check refused a sound add-on.'

@@ -22,6 +22,7 @@ A finding that is right as it is passes with a line in the review: ``- ESOUI che
 
 - A name that is built while the addon runs isn't seen, nor is a function replaced inside a game table.
 - An attribute counts as valid if ESO has it for any layout element.
+- A name that only a listed addon's text mentions passes when no installed addon is found to define it.
 - A listener that gets the event through a table counts as filtered when its file uses the bag filter anywhere.
 - The game source has to be as new as the game, or new functions are reported as unlisted.
 
@@ -33,3 +34,10 @@ A finding that is right as it is passes with a line in the review: ``- ESOUI che
 | AutoNomNom before its fixes (cf9ce43) | Finds LibCustomMenu's function, two missing minimum versions and settings by character name |
 | AutoNomNom, Flobot's Blame Game, QuestBlocker, LibTimsUtilities, current | Nothing found |
 | Inventory Companion, current | Four found, all real: three names that nothing sets, and the measuring command `/ictrackperf...` listening to every bag |
+
+## Reviews
+
+1. 2026-12-30, by a fresh session, on a6e7fc7 and 077f0d2: two serious findings, both fixed. LibCustomMenu's function was not
+   found in Inventory Companion 1.11.0, because a listed addon uses it too; and words or brackets in a message could stop the
+   check. Five minor ones were fixed as well: listeners that share a variable name, more ways to replace a game function and to
+   store settings by name, a clear message without lupa, and template rows that stand in the wrong section.

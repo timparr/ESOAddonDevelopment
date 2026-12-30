@@ -214,8 +214,11 @@ function Assert-Nonempty([string]$path) {
 }
 function Get-ReviewRowNames([string]$content) {
     # The first column of the checks and documentation tables, without their headings.
-    foreach ($row in [regex]::Matches($content, '(?m)^\| (?<name>\*\*.+?|`Project/Publishing/.+?) \|')) {
-        $row.Groups['name'].Value.Trim()
+    foreach ($section in @('Checks performed and results', 'Documentation review')) {
+        $body = [regex]::Match($content, "(?ms)^### $section\s*\r?\n(?<body>.*?)(?=^### |\z)").Groups['body'].Value
+        foreach ($row in [regex]::Matches($body, '(?m)^\| (?<name>\*\*.+?|`Project/Publishing/.+?) \|')) {
+            $row.Groups['name'].Value.Trim()
+        }
     }
 }
 function Assert-ReviewHasTemplateRows([string]$content) {

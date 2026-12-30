@@ -15,7 +15,11 @@ import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
-from lupa.lua51 import LuaRuntime
+try:
+    from lupa.lua51 import LuaRuntime
+except ImportError:
+    print("Could not check: this needs lupa. Install it with: python -m pip install lupa")
+    sys.exit(2)
 
 SLOT_EVENT = "EVENT_INVENTORY_SINGLE_SLOT_UPDATE"
 BAG_FILTER = "REGISTER_FILTER_BAG_ID"
@@ -102,12 +106,13 @@ def line_of(source, position):
 
 
 def named_through_g(code):
-    """Names read and written as _G.Name, _G["Name"] or rawget(_G, "Name")."""
+    """Names read and written through _G, as in _G.Name, _G["Name"], rawget(_G, "Name") and function _G.Name()."""
     reads, writes = {}, {}
-    pattern = r"""\b_G\s*(?:\.\s*(\w+)|\[\s*["'](\w+)["']\s*\])(\s*=(?!=))?|\brawget\s*\(\s*_G\s*,\s*["'](\w+)["']"""
+    pattern = r"""(\bfunction\s+)?\b_G\s*(?:\.\s*(\w+)|\[\s*["'](\w+)["']\s*\])(\s*=(?!=))?|\braw([gs]et)\s*\(\s*_G\s*,\s*["'](\w+)["']"""
     for match in re.finditer(pattern, code):
-        name = match[1] or match[2] or match[4]
-        (writes if match[3] else reads).setdefault(name, line_of(code, match.start()))
+        name = match[2] or match[3] or match[6]
+        written = match[1] or match[4] or match[5] == "set"
+        (writes if written else reads).setdefault(name, line_of(code, match.start()))
     return reads, writes
 
 
@@ -116,10 +121,10 @@ def names_given_to_calls(code):
     return set(re.findall(rf"""\b(?:(?:{"|".join(NAMING_CALLS)})\s*\(|reference\s*=)\s*["'](\w+)["']""", code))
 
 
-def arguments(code, start):
-    """The arguments of a call as text, from just after its opening bracket."""
+def arguments(code, plain, start):
+    """The arguments of a call as text, from just after its opening bracket. In plain, the strings are blank."""
     found, depth, begin = [], 0, start
-    for match in re.compile(r"[(){}\[\],]|\bfunction\b|\bif\b|\bdo\b|\bend\b").finditer(code, start):
+    for match in re.compile(r"[(){}\[\],]|\bfunction\b|\bif\b|\bdo\b|\bend\b").finditer(plain, start):
         token = match[0]
         if token in ("(", "{", "[", "function", "if", "do"):
             depth += 1
@@ -130,7 +135,7 @@ def arguments(code, start):
             begin = match.end()
             if token == ")":
                 return found
-    raise CannotCheck("a call has no closing bracket")
+    raise CannotCheck(f"the call on line {line_of(code, start)} has no closing bracket")
 
 
 def parse_xml(path):
@@ -264,24 +269,26 @@ def who_defines(names, folders, own_root):
 
 def check_slot_listeners(code):
     """Yield a key and line for each inventory slot listener without a bag filter."""
-    filtered = set()
-    calls = []
+    plain = blank(code, strings=True)
+    unfiltered = {}
     covered = []
-    for match in re.finditer(r"[:.]\s*(RegisterForEvent|AddFilterForEvent|UnregisterForEvent)\s*\(", code):
-        given = arguments(code, match.end())
+    for match in re.finditer(r"[:.]\s*(RegisterForEvent|AddFilterForEvent|UnregisterForEvent)\s*\(", plain):
+        given = arguments(code, plain, match.end())
         if len(given) < 2 or given[1] != SLOT_EVENT:
             continue
-        covered.append(code.index(SLOT_EVENT, match.end()))
+        covered.append(plain.index(SLOT_EVENT, match.end()))
+        namespace = given[0]
         if match[1] == "RegisterForEvent":
-            calls.append((given[0], match.start()))
+            # A filter counts for the registration before it: two functions can use the same variable for their names.
+            if namespace in unfiltered:
+                yield namespace, unfiltered[namespace]
+            unfiltered[namespace] = line_of(code, match.start())
         elif match[1] == "AddFilterForEvent" and BAG_FILTER in given[2:]:
-            filtered.add(given[0])
-    for namespace, position in calls:
-        if namespace not in filtered:
-            yield namespace, line_of(code, position)
+            unfiltered.pop(namespace, None)
+    yield from unfiltered.items()
     # The event can also reach a registration through a table or a function of the addon's own.
-    if BAG_FILTER not in code:
-        for match in re.finditer(rf"\b{SLOT_EVENT}\b", code):
+    if BAG_FILTER not in plain:
+        for match in re.finditer(rf"\b{SLOT_EVENT}\b", plain):
             if match.start() not in covered:
                 yield "indirect", line_of(code, match.start())
                 break
@@ -325,10 +332,12 @@ def check(root, manifest_path, addons, game):
                 # The first and last value of the game's lists aren't in its documentation.
                 if not ((edge := re.fullmatch(r"(\w+_)(?:ITERATION_BEGIN|ITERATION_END|MIN_VALUE|MAX_VALUE)", name))
                         and any(value.startswith(edge[1]) for value in known))
-                and not is_child(name, known | own | listed, children)
-                # A listed library can also build its names in a loop, from a table of texts.
-                and not re.search(rb"\b" + name.encode() + rb"\b", listed_text)}
+                and not is_child(name, known | own | listed, children)}
     sources = who_defines(unlisted, folders, root) if unlisted else {}
+    # A listed library can also build its names in a loop, from a table of texts. But when another addon defines the
+    # name, a listed one that mentions it only uses it too.
+    unlisted = {name for name in unlisted
+                if name in sources or not re.search(rb"\b" + name.encode() + rb"\b", listed_text)}
     for name, (path, reads, writes) in scanned.items():
         for used in sorted(reads.keys() & unlisted):
             where = f"{name}:{reads[used]}" if reads[used] else name
@@ -347,10 +356,14 @@ def check(root, manifest_path, addons, game):
                         find(f"attribute {attribute} {name}", name, f"ESO has no attribute {attribute} (in {element.tag})")
         else:
             code = blank(read(path).decode("latin-1"), strings=True)
-            for match in re.finditer(r"\bZO_SavedVars\s*:\s*(NewCharacterNameSettings|New)\s*\(", code):
+            for match in re.finditer(r"\b(NewCharacterNameSettings)\b|\bZO_SavedVars\s*[:.]\s*(New)\s*\(", code):
                 find(f"character-name {name}", f"{name}:{line_of(code, match.start())}",
-                     f"ZO_SavedVars:{match[1]} stores settings by character name; use NewCharacterIdSettings")
-            for namespace, line in check_slot_listeners(blank(read(path).decode("latin-1"))):
+                     f"ZO_SavedVars:{match[1] or match[2]} stores settings by character name; use NewCharacterIdSettings")
+            try:
+                listeners = list(check_slot_listeners(blank(read(path).decode("latin-1"))))
+            except CannotCheck as error:
+                raise CannotCheck(f"{name}: {error}") from error
+            for namespace, line in listeners:
                 find(f"bag-filter {name} {namespace}".replace("`", ""), f"{name}:{line}",
                      f"{SLOT_EVENT} is listened to without {BAG_FILTER}")
     return findings
