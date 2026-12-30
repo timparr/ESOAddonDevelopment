@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Addon, [string]$ProfileRoot,
-    [ValidateSet('Backup', 'RuntimeIdentity', 'Freeze', 'Discard', 'Advance')][string]$Action = 'Backup'
+    [ValidateSet('Backup', 'Check', 'RuntimeIdentity', 'Freeze', 'Discard', 'Advance')][string]$Action = 'Backup',
+    [string]$GameSource = 'C:\git\EsoUi\esoui'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -211,6 +212,31 @@ function Assert-Nonempty([string]$path) {
         throw "Required nonempty release file is missing: $path"
     }
 }
+function Get-ReviewRowNames([string]$content) {
+    # The first column of the checks and documentation tables, without their headings.
+    foreach ($row in [regex]::Matches($content, '(?m)^\| (?<name>\*\*.+?|`Project/Publishing/.+?) \|')) {
+        $row.Groups['name'].Value.Trim()
+    }
+}
+function Assert-ReviewHasTemplateRows([string]$content) {
+    $template = [IO.File]::ReadAllText((Join-Path $masRoot 'Processes\Templates\ReleaseReview.md'))
+    $expected = @(Get-ReviewRowNames $template)
+    if ($expected.Count -eq 0) {
+        throw 'The release review template has no checks.'
+    }
+    $present = @(Get-ReviewRowNames $content)
+    $missing = @($expected | Where-Object { $present -cnotcontains $_ })
+    if ($missing.Count) {
+        throw "Release review lacks $($missing.Count) of the template's $($expected.Count) rows. Copy them unchanged from the template:`n$($missing -join "`n")"
+    }
+}
+function Assert-EsouiRules {
+    $output = @(& python (Join-Path $PSScriptRoot 'Check-EsouiRules.py') $addonRoot --manifest $manifestPath --review $reviewPath --game $GameSource 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        throw "ESOUI rules check failed:`n$($output -join "`n")"
+    }
+    return $output
+}
 function Assert-Review([string]$content, [string]$version) {
     if ($content -notmatch '(?m)^Status: \[Not Approved\]\s*$') {
         throw 'Release review Status must be [Not Approved] before Freeze.'
@@ -259,6 +285,7 @@ function Assert-Review([string]$content, [string]$version) {
             throw 'User-driven tests must all pass or be author-accepted.'
         }
     }
+    Assert-ReviewHasTemplateRows $content
     if ($content -match '(?m)^- Release candidate verification:') {
         throw 'Review must not require release-candidate verification.'
     }
@@ -512,6 +539,10 @@ if (!(Test-Path -LiteralPath $addonRoot -PathType Container)) {
     throw "Checkout does not exist: $addonRoot"
 }
 Assert-GitCheckout
+if ($Action -eq 'Check') {
+    Assert-EsouiRules
+    return
+}
 if ($Action -eq 'RuntimeIdentity') {
     $paths = Get-ManifestPaths
     $status = Invoke-Git (@('status', '--porcelain', '--untracked-files=all', '--') + @($profile.ManifestFileName) + $paths)
@@ -570,6 +601,7 @@ if ($Action -eq 'Freeze') {
     }
     $paths = @($profile.ManifestFileName) + $runtimePaths + $requiredPackagePaths | Select-Object -Unique
     Assert-PackagePaths $paths
+    Assert-EsouiRules | Out-Null
     $zipName = "$($profile.Name)-v$version.zip"
     $zipPath = Join-Path $currentReleaseRoot $zipName
     if (Test-Path -LiteralPath $zipPath) {

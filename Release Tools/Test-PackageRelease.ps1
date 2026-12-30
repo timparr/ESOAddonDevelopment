@@ -43,7 +43,7 @@ function NewFixture([switch]$DevLeaf) {
     }
     $checkout = Join-Path (Join-Path $base 'live\AddOns') $leaf
     $null = New-Item -ItemType Directory -Path $tools, $profiles, $checkout -Force
-    foreach ($file in @('AddonProfile.ps1', 'ReleaseWaiver.ps1', 'PackageRelease.ps1')) {
+    foreach ($file in @('AddonProfile.ps1', 'ReleaseWaiver.ps1', 'PackageRelease.ps1', 'Check-EsouiRules.py')) {
         Copy-Item (Join-Path $PSScriptRoot $file) (Join-Path $tools $file)
     }
     $profileContents = @"
@@ -97,9 +97,11 @@ function NewFixture([switch]$DevLeaf) {
     $core = Join-Path $checkout 'Core'
     $null = New-Item -ItemType Directory -Path $core
     $initLines = @(
+        'InventoryCompanion = {'
         '    Name = "InventoryCompanion",'
         '    SettingsName = "InventoryCompanion_SavedVariables",'
         '    Version = "1.2.3",'
+        '}'
     )
     $init = ($initLines -join "`r`n") + "`r`n"
     [IO.File]::WriteAllText((Join-Path $core 'Init.lua'), $init, [Text.UTF8Encoding]::new($false))
@@ -164,6 +166,12 @@ Recommend 1.2.3 for this synthetic fixture.
 - Core/Init.lua and Core/Support.lua.
 "@
     [IO.File]::WriteAllText((Join-Path $checkout 'ReleaseReview.md'), $review, [Text.UTF8Encoding]::new($false))
+    $templates = Join-Path $mas 'Processes\Templates'
+    $game = Join-Path $base 'game'
+    $null = New-Item -ItemType Directory -Path $templates, (Join-Path $game 'esoui\libraries') -Force
+    [IO.File]::WriteAllText((Join-Path $templates 'ReleaseReview.md'), $review, [Text.UTF8Encoding]::new($false))
+    $gameNames = "h2. Global Variables`n* BAG_BACKPACK`nh2. Game API`n* GetItemId()`nh2. Object API`nh2. UI XML Layout`n* alpha *number*`n"
+    [IO.File]::WriteAllText((Join-Path $game 'ESOUIDocumentation.txt'), $gameNames, [Text.UTF8Encoding]::new($false))
     Invoke-TestGit $checkout @('init') | Out-Null
     Invoke-TestGit $checkout @('config', 'core.autocrlf', 'false') | Out-Null
     Invoke-TestGit $checkout @('config', 'user.name', 'Synthetic Author') | Out-Null
@@ -176,11 +184,12 @@ Recommend 1.2.3 for this synthetic fixture.
         ProfileRoot =$profiles
         Checkout    =$checkout
         Review      =Join-Path $checkout 'ReleaseReview.md'
+        Game        =$game
         Profile     =$addonProfile
     }
 }
 function Run([object]$fixture, [string]$action) {
-    & $fixture.Tool -Addon InventoryCompanion -ProfileRoot $fixture.ProfileRoot -Action $action
+    & $fixture.Tool -Addon InventoryCompanion -ProfileRoot $fixture.ProfileRoot -Action $action -GameSource $fixture.Game
 }
 function Cleanup([object]$fixture) {
     if (Test-Path -LiteralPath $fixture.Root) {
@@ -787,6 +796,41 @@ try {
     $zipWasRemoved = -not (Test-Path (Join-Path $current $state.ArchiveName))
     Assert ($stateWasRemoved -and $zipWasRemoved) 'Advance did not remove frozen artifacts.'
     Assert ((Invoke-TestGit $fixture.Checkout @('log', '-1', '--pretty=%s')) -ceq 'Advance to 1.2.4') 'Advance commit message is wrong.'
+}
+finally {
+    Cleanup $fixture
+    $fixtures.Remove($fixture)
+}
+$fixture = NewFixture
+$fixtures.Add($fixture)
+try {
+    $original = [IO.File]::ReadAllText($fixture.Review)
+    $row = [regex]::Match($original, '(?m)^\| \*\*Extra:\*\*.*\r?\n')
+    Assert (!$row.Success) 'The fixture review already has the extra row.'
+    $templatePath = Join-Path $fixture.Mas 'Processes\Templates\ReleaseReview.md'
+    $extra = "| **Extra:** A row that only the template has. |  |  |`n"
+    [IO.File]::WriteAllText($templatePath, $original.Replace('| **Package and installation:** Exclude', "$extra| **Package and installation:** Exclude"))
+    ExpectFail {
+        Run $fixture 'Freeze'
+    } "lacks 1 of the template's 7 rows"
+    [IO.File]::WriteAllText($templatePath, $original)
+
+    Assert ((@(Run $fixture 'Check') -join '') -match 'ESOUI rules check passed') 'Check refused a sound add-on.'
+    [IO.File]::WriteAllText((Join-Path $fixture.Checkout 'Core\Support.lua'), 'GetItemId = function() end')
+    Commit $fixture.Checkout 'Replace a game function'
+    $identity = Get-RuntimeIdentity $fixture.Profile
+    $changed = [regex]::Replace($original, 'runtime identity: [A-Fa-f0-9]{64}', "runtime identity: $identity")
+    [IO.File]::WriteAllText($fixture.Review, $changed)
+    Commit $fixture.Checkout 'Review the change'
+    foreach ($refusing in @('Check', 'Freeze')) {
+        ExpectFail {
+            Run $fixture $refusing
+        } "replaces the game's GetItemId"
+    }
+    $accepted = "- ESOUI check ``replaced GetItemId Core/Support.lua`` accepted: synthetic reason`n"
+    [IO.File]::WriteAllText($fixture.Review, $changed.Replace('- No findings identified', "$accepted- No findings identified"))
+    Commit $fixture.Checkout 'Explain the finding'
+    Assert ((@(Run $fixture 'Freeze') -join '') -match 'Frozen release: 1\.2\.3') 'Freeze refused an accepted finding.'
 }
 finally {
     Cleanup $fixture

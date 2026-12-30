@@ -1,0 +1,35 @@
+# Release checks for what ESOUI's moderators reported: implementation plan
+
+Status: built on 2026-12-31, waiting for its final review. Accepted by the author on 2026-12-31, as a quiet build.
+Issue: timparr/Issues#208. Its description is the spec.
+Owner: @Tim-P
+
+## Subtasks
+
+- [x] 1. `Release Tools/Check-EsouiRules.py` finds the six faults in an addon's released files. Tested by: `Test-EsouiRules.py`, and runs on old and current addons.
+- [x] 2. `PackageRelease.ps1` has the action `Check`, and Freeze runs the same check. Freeze also refuses a review without all of the template's rows. Tested by: `Test-PackageRelease.ps1`.
+- [x] 3. The template's existing rows name the faults, and `Processes/Release.md` starts with the ESOUI comments. No new rows.
+
+## How the check works
+
+It compiles each released Lua file with Lua 5.1 and reads which global names the code uses and sets. A name must be the
+game's, the addon's own, or from an addon in `DependsOn` or `OptionalDependsOn`. The game's names come from
+`C:\git\EsoUi\esoui`: the API list, and what the game's own code sets and reads. Libraries come from the installed AddOns folder.
+
+A finding that is right as it is passes with a line in the review: ``- ESOUI check `<key>` accepted: <reason>``.
+
+## Limits
+
+- A name that is built while the addon runs isn't seen, nor is a function replaced inside a game table.
+- An attribute counts as valid if ESO has it for any layout element.
+- A listener that gets the event through a table counts as filtered when its file uses the bag filter anywhere.
+- The game source has to be as new as the game, or new functions are reported as unlisted.
+
+## Proof, 2026-12-31
+
+| Version | Result |
+|---|---|
+| Inventory Companion 1.11.0 | Finds LibCustomMenu's function, the replaced game functions, the three unfiltered listeners, `parentKey` and `inset1` to `inset4` |
+| AutoNomNom before its fixes (cf9ce43) | Finds LibCustomMenu's function, two missing minimum versions and settings by character name |
+| AutoNomNom, Flobot's Blame Game, QuestBlocker, LibTimsUtilities, current | Nothing found |
+| Inventory Companion, current | Four found, all real: three names that nothing sets, and the measuring command `/ictrackperf...` listening to every bag |
