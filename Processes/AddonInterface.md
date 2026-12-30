@@ -56,4 +56,4 @@ When `OfflineTestEntryPoint` is set, MAS runs it against `CheckoutPath`. It must
 
 ## Current profile coverage
 
-InventoryCompanion has packaging and ESOUI publishing configured, plus its offline rule-test entry point. FlobotsBlameGame and AutoNomNom have packaging and ESOUI publishing configured for IDs 4920 and 4897 respectively; neither has a configured offline test entry point. Configuration does not authorize or complete a release. Other addons need a profile before these shared release tools can manage them.
+InventoryCompanion has packaging and ESOUI publishing configured, plus its offline rule-test entry point. FlobotsBlameGame and AutoNomNom have packaging and ESOUI publishing configured for IDs 4920 and 4897 respectively. FlobotsBlameGame has an offline test entry point; AutoNomNom has none. Configuration does not authorize or complete a release. Other addons need a profile before these shared release tools can manage them.

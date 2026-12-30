@@ -6,11 +6,11 @@
     InitPath = 'FlobotsBlameGame_Init.lua'
     ManifestIdentity = @{
         Title = 'Flobot''s Blame Game'
-        SavedVariables = @('FlobotsBlameGame_SavedVariables', 'FlobotsBlameGame_Diagnostics')
+        SavedVariables = @('FlobotsBlameGame_Diagnostics')
     }
     RuntimeIdentity = @{
         Name = 'FlobotsBlameGame'
-        SettingsName = 'FlobotsBlameGame_SavedVariables'
+        SettingsName = $null
     }
     DiagnosticsSavedVariable = 'FlobotsBlameGame_Diagnostics'
     MasAddonFolder = 'AddOns\FlobotsBlameGame'
@@ -18,7 +18,7 @@
         Supported = $true
         AddonId = 4920
     }
-    OfflineTestEntryPoint = $null
+    OfflineTestEntryPoint = 'AddOns\FlobotsBlameGame\Tests\Run-FlobotsBlameGameTests.py'
     Capabilities = @{
         PackageRelease = $true
         Publish = $true
@@ -26,6 +26,6 @@
     Unsupported = @{
         PackageRelease = ''
         Publish = ''
-        OfflineTestEntryPoint = 'No offline test entry point is configured; the manifest lists only in-game Lua unit tests.'
+        OfflineTestEntryPoint = ''
     }
 }
