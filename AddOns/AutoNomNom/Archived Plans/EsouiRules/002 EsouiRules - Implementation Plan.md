@@ -1,6 +1,6 @@
 # AutoNomNom, what ESOUI's rules ask for: implementation plan
 
-Status: built, not yet tried in the game. Plan checked by a fresh session on 2026-12-30: nothing serious; its findings are worked in.
+Status: released as 1.1.0 on 2026-12-30, after the check in the game. Plan checked by a fresh session on 2026-12-30: nothing serious; its findings are worked in.
 Issue: timparr/Issues#169, with timparr/Issues#61 and timparr/Issues#4
 Spec: the issues' descriptions (no separate spec)
 Owner: @Tim-P
@@ -98,7 +98,7 @@ addon that does the same would then stop one of the two timers.
 
 - Offline: 19 tests pass, with the game's own `zo_savedvars.lua` and `namechange.lua`. Against the code before (cf9ce43), the tests for the faults fail, as they should.
   Run: `python AddOns/AutoNomNom/Tests/Run-AutoNomNomTests.py --addon-root <checkout>`
-- Not tried in the game yet: the menu entry, a real login with real settings, and the timer's return value.
+- Tried in the game on 2026-12-30: the menu entry, a login with real settings, and the timer, also in debug mode. All passed.
 - The ReadMe body needs no change. `readme.txt` goes in the ZIP as well and mostly repeats the body; whether it goes is the author's decision.
 
 Final review, round 1, 2026-12-30, by a fresh session on cf9ce43..40ff012: nothing serious.
