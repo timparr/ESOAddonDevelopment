@@ -42,9 +42,12 @@ function ZO_Scroll_UpdateScrollBar() end
 function ZO_Scroll_ResetToTop() end
 COLOR_PICKER = { Show = function() end }
 
-EVENT_ADD_ON_LOADED = 1
-EVENT_MANAGER = {}
-function EVENT_MANAGER:RegisterForEvent(name, event, callback) self.callback = callback end
+EVENT_ADD_ON_LOADED, EVENT_OPEN_FENCE, EVENT_CLOSE_STORE = 1, 2, 3
+EVENT_MANAGER = { registered = {} }
+function EVENT_MANAGER:RegisterForEvent(name, event, callback)
+    if event == EVENT_ADD_ON_LOADED then self.callback = callback end
+    self.registered[#self.registered + 1] = { name = name, event = event, callback = callback }
+end
 function EVENT_MANAGER:UnregisterForEvent() end
 function ZO_CreateStringId(name, value) end
 now = 10000

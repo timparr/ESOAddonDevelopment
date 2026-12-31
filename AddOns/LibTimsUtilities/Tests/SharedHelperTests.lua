@@ -10,7 +10,7 @@ function GetSharedHelperTests()
         Text = { "FormatTime", "FormatBigNumber", "EscapeEsoMarkup", "UnCamelCase" },
         Geometry = { "Intersects", "Clamp" },
     }
-    local ungrouped = { "RegisterAddon", "DisplayName", "CreateTimer", "ValuesEqual" }
+    local ungrouped = { "RegisterAddon", "DisplayName", "CreateTimer", "ValuesEqual", "RegisterConfirmation" }
     local testFunctions = { "InitializeReviewTestData", "GetObservedTestDefinitions", "RunObservedTest",
         "CancelObservedTest", "RunReleaseUnitTests" }
 
@@ -205,6 +205,198 @@ function GetSharedHelperTests()
         for value = 0, 1100000, 7 do Check(value) end
         for value = 999000, 1011000 do Check(value) end
         for value = 1000000, 300000000, 12347 do Check(value) end
+    end)
+
+    -- Stands in for the parts of the game's zo_dialog.lua that a confirmation window uses.
+    local function WithDialogs(run)
+        local oldRegister, oldDialogs, oldCancel = ZO_Dialogs_RegisterCustomDialog, GAMEPAD_DIALOGS, SI_DIALOG_CANCEL
+        local registered = {}
+        GAMEPAD_DIALOGS, SI_DIALOG_CANCEL = { BASIC = 1 }, 5001
+        ZO_Dialogs_RegisterCustomDialog = function(name, info) registered[name] = info end
+        local function Show(name, data)
+            local info, dialog = registered[name], { data = data }
+            local text = info.mainText.text
+            if type(text) == "function" then text = text(dialog) end
+            local function Press(index)
+                if info.buttons[index].callback then info.buttons[index].callback(dialog) end
+            end
+            return text, Press, info
+        end
+        local ok, failure = pcall(run, Show, registered)
+        ZO_Dialogs_RegisterCustomDialog, GAMEPAD_DIALOGS, SI_DIALOG_CANCEL = oldRegister, oldDialogs, oldCancel
+        if not ok then error(failure, 0) end
+    end
+
+    Add("a confirmation window shows its texts and passes the data to each button", function()
+        WithDialogs(function(Show)
+            local confirmed, declined
+            lib.RegisterConfirmation("TEST_FULL", {
+                title = "Delete", text = function(data) return "Delete " .. data.name .. "?" end,
+                confirmText = "Yes", onConfirm = function(...) confirmed = { n = select("#", ...), ... } end,
+                declineText = "No", onDecline = function(...) declined = { n = select("#", ...), ... } end,
+            })
+            local data = { name = "Potions" }
+            local text, Press, info = Show("TEST_FULL", data)
+            assert(text == "Delete Potions?" and info.title.text == "Delete" and #info.buttons == 2)
+            assert(info.buttons[1].text == "Yes" and info.buttons[2].text == "No")
+            Press(1)
+            assert(confirmed.n == 1 and confirmed[1] == data and declined == nil)
+            confirmed = nil
+            Press(2)
+            assert(declined.n == 1 and declined[1] == data and confirmed == nil)
+            assert(Show("TEST_FULL", { name = "Glyphs" }) == "Delete Glyphs?", "The text must be made at each opening")
+        end)
+    end)
+
+    Add("a confirmation window needs no decline action, name or data", function()
+        WithDialogs(function(Show)
+            local count, got = 0, "nothing"
+            lib.RegisterConfirmation("TEST_SHORT", {
+                title = 101, text = 102, confirmText = 103, onConfirm = function(data) count, got = count + 1, data end,
+            })
+            local text, Press, info = Show("TEST_SHORT")
+            assert(text == 102 and info.title.text == 101 and info.buttons[1].text == 103)
+            assert(info.buttons[2].text == SI_DIALOG_CANCEL and info.buttons[2].callback == nil)
+            Press(2)
+            assert(count == 0)
+            Press(1)
+            assert(count == 1 and got == nil)
+        end)
+    end)
+
+    Add("a confirmation window has the same definition as InventoryCompanion's own", function()
+        WithDialogs(function(_, registered)
+            local function Text(data) return "Are you sure you want to delete '" .. data.groupName .. "'?" end
+            ZO_Dialogs_RegisterCustomDialog("OWN", {
+                gamepadInfo = { dialogType = GAMEPAD_DIALOGS.BASIC },
+                title = { text = "Confirm Group Deletion" },
+                mainText = { text = function(dialog) return Text(dialog.data) end },
+                buttons = {
+                    [1] = { text = "Delete", callback = function() end },
+                    [2] = { text = SI_DIALOG_CANCEL, callback = function() end },
+                },
+            })
+            lib.RegisterConfirmation("LIBRARY", { title = "Confirm Group Deletion", text = Text, confirmText = "Delete",
+                onConfirm = function() end, onDecline = function() end })
+            local function Shape(value)
+                if type(value) == "function" then return "function" end
+                if type(value) ~= "table" then return value end
+                local shape = {}
+                for key, entry in pairs(value) do shape[key] = Shape(entry) end
+                return shape
+            end
+            assert(lib.ValuesEqual(Shape(registered.OWN), Shape(registered.LIBRARY)))
+            local dialog = { data = { groupName = "Potions" } }
+            assert(registered.OWN.mainText.text(dialog) == registered.LIBRARY.mainText.text(dialog))
+        end)
+    end)
+
+    Add("a confirmation window refuses missing or wrong options and registers nothing", function()
+        WithDialogs(function(_, registered)
+            local function Options(changes)
+                local options = { title = "T", text = "Text", confirmText = "OK", onConfirm = function() end }
+                for key, value in pairs(changes) do options[key] = value ~= "missing" and value or nil end
+                return options
+            end
+            for _, changes in ipairs({ { title = "missing" }, { text = "missing" }, { confirmText = "missing" },
+                { onConfirm = "missing" }, { title = "" }, { text = {} }, { confirmText = true }, { onConfirm = "x" },
+                { declineText = {} }, { onDecline = "x" } }) do
+                assert(not pcall(lib.RegisterConfirmation, "BAD", Options(changes)))
+            end
+            assert(not pcall(lib.RegisterConfirmation, "", Options({})) and not pcall(lib.RegisterConfirmation, "BAD"))
+            assert(next(registered) == nil)
+            lib.RegisterConfirmation("GOOD", Options({}))
+            assert(registered.GOOD ~= nil)
+        end)
+    end)
+
+    Add("loading the library listens only for its own load and the two events of a fence", function()
+        local events = {}
+        for _, entry in ipairs(EVENT_MANAGER.registered) do
+            assert(not events[entry.event], "Registered twice")
+            events[entry.event] = entry.name
+        end
+        assert(events[EVENT_ADD_ON_LOADED] == lib.Name)
+        assert(events[EVENT_OPEN_FENCE] == lib.Name .. "_Interactions" and events[EVENT_CLOSE_STORE] == events[EVENT_OPEN_FENCE])
+        assert(#EVENT_MANAGER.registered == 3)
+    end)
+
+    -- Stands in for the game's state: the scene that shows, the interaction, and which bank is open.
+    local function WithGame(run)
+        local old = { SCENE_MANAGER, GetInteractionType, INTERACTION_VENDOR, INTERACTION_STABLE, IsBankOpen, IsGuildBankOpen }
+        local game = {}
+        SCENE_MANAGER = { IsShowing = function(_, name) return game.scene == name end }
+        INTERACTION_VENDOR, INTERACTION_STABLE = 15, 24
+        GetInteractionType = function() return game.interaction or 0 end
+        IsBankOpen = function() return game.bank == true end
+        IsGuildBankOpen = function() return game.guildBank == true end
+        local function Fire(event)
+            for _, entry in ipairs(EVENT_MANAGER.registered) do
+                if entry.event == event then entry.callback(event) end
+            end
+        end
+        local function Set(state)
+            for key in pairs(game) do game[key] = nil end
+            for key, value in pairs(state) do game[key] = value end
+            return lib.Interactions.GetActive()
+        end
+        local ok, failure = pcall(run, Set, Fire)
+        Fire(EVENT_CLOSE_STORE)
+        SCENE_MANAGER, GetInteractionType, INTERACTION_VENDOR, INTERACTION_STABLE, IsBankOpen, IsGuildBankOpen =
+            old[1], old[2], old[3], old[4], old[5], old[6]
+        if not ok then error(failure, 0) end
+    end
+
+    Add("the open place is right with keyboard and gamepad, and nil after it closes", function()
+        WithGame(function(Set, Fire)
+            local places = lib.Interactions
+            assert(Set({}) == nil)
+            for _, scene in ipairs({ "bank", "houseBank", "furnitureVault", "gamepad_banking" }) do
+                assert(Set({ scene = scene, bank = true }) == places.Bank, scene)
+                assert(Set({}) == nil)
+            end
+            for _, scene in ipairs({ "store", "gamepad_store" }) do
+                assert(Set({ scene = scene, interaction = INTERACTION_VENDOR }) == places.Store, scene)
+                Fire(EVENT_CLOSE_STORE)
+                assert(Set({}) == nil)
+            end
+            for _, scene in ipairs({ "inventory", "gamepad_inventory_root" }) do
+                assert(Set({ scene = scene }) == places.Inventory, scene)
+                assert(Set({}) == nil)
+            end
+            for _, scene in ipairs({ "fence_keyboard", "gamepad_store" }) do
+                Fire(EVENT_OPEN_FENCE)
+                assert(Set({ scene = scene, interaction = INTERACTION_VENDOR }) == places.Fence, scene)
+                Fire(EVENT_CLOSE_STORE)
+                assert(Set({}) == nil)
+            end
+        end)
+    end)
+
+    Add("a store after a fence is a store, and the keyboard's fence needs no event", function()
+        WithGame(function(Set, Fire)
+            local places = lib.Interactions
+            local gamepadStore = { scene = "gamepad_store", interaction = INTERACTION_VENDOR }
+            Fire(EVENT_OPEN_FENCE)
+            assert(Set(gamepadStore) == places.Fence)
+            Fire(EVENT_CLOSE_STORE)
+            assert(Set(gamepadStore) == places.Store)
+            Fire(EVENT_CLOSE_STORE)
+            Fire(EVENT_OPEN_FENCE)
+            assert(Set(gamepadStore) == places.Fence)
+            Fire(EVENT_CLOSE_STORE)
+            assert(Set({ scene = "fence_keyboard", interaction = INTERACTION_VENDOR }) == places.Fence)
+        end)
+    end)
+
+    Add("a guild bank, a stable, a house preview and other windows are no known place", function()
+        WithGame(function(Set)
+            assert(Set({ scene = "guildBank", guildBank = true }) == nil)
+            assert(Set({ scene = "gamepad_guild_bank", guildBank = true, bank = true }) == nil)
+            assert(Set({ scene = "gamepad_store", interaction = INTERACTION_STABLE }) == nil)
+            assert(Set({ scene = "housePreview", interaction = INTERACTION_VENDOR }) == nil)
+            assert(Set({ scene = "hudui" }) == nil)
+        end)
     end)
 
     return tests
