@@ -217,7 +217,7 @@ Offline tests can't prove what the window looks like, how its keys and a gamepad
 - **Icon picker, passed:** Escape and the cursor key each closed it together with the editor, and so did walking. The cursor stayed after choosing a colour and after cancelling one.
 - **Confirmation window, passed:** deleting a made-up group. "Cancel" left it alone, "Delete" removed it, and the cursor stayed both times.
 - **`Interactions.GetActive`, only in part:** it answered "inventory" on the gamepad screens, and nothing elsewhere. No bank, merchant or fence was visited. So the two fence events, and telling a fence from a store with a gamepad, are proved only outside the game.
-- **Not run:** the library's own in-game tests. The 108 automatic tests of that check are InventoryCompanion's.
+- **Still to run, before the release:** the library's own five in-game tests. The recording doesn't show them, and the 108 automatic tests of that check are InventoryCompanion's. In the Test Project's window (`/tptest`): "Start Review Round", then "Unit Tests".
 
 ## Implementation record and deviations
 
