@@ -1,6 +1,6 @@
 # LibTimsUtilities, groups, nine shared helpers and the number fix: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, waiting for the final review. Subtask 6, the icon picker, came later. So did subtasks 8 to 12, the four helpers that Tim added on 31/12/26: the plan for them was CHECKED by the coordinator on 31/12/26.
+Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, reviewed on 31/12/26 with nothing serious left, and waiting for the check in the game. Subtask 6, the icon picker, came later. So did subtasks 8 to 12, the four helpers that Tim added on 31/12/26: the plan for them was CHECKED by the coordinator on 31/12/26.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 Spec: [001 SharedHelpers - Specification.md](<001 SharedHelpers - Specification.md>)
 Build: interactive up to subtask 1, and quiet from then on, as Tim decided on 31/12/26. Code in the library's repo, branch `feature/shared-helpers`; tests and this plan in this repo.
@@ -64,7 +64,7 @@ The addon opens the confirmation window with the game's own call, as it does now
 - **Saved group names stay as they are.** `Text.Clean` followed by `EscapeEsoMarkup` equals `SanitizeGroupName` for any text.
 - **The windows look and read as before.** The library only fills in the game's dialog definition. The addon still opens it, so keyboard and gamepad stay as each addon has them.
 - **The library's saved data doesn't change,** and loading it shows nothing. All it starts is listening for `EVENT_OPEN_FENCE` and `EVENT_CLOSE_STORE`.
-- **The installed library and the version number are left alone.**
+- **The installed library is left alone.** The version stays at 1.1.1 until the reviews are done; then it becomes 1.2.0, as Tim agreed on 31/12/26.
 
 ## Decisions
 
@@ -106,7 +106,7 @@ The installed library has neither the functions nor the new files. `Run-LibraryT
 | Library: `IconPicker.lua` | Registers its invisible window without the lock |
 | Library: `OldNames.lua`, `Tables.lua`, `Dialogs.lua`, `Interactions.lua` | New |
 | Library: `RefreshQueue.lua` | New, for subtask 8; the manifest lists it after `Interactions.lua` |
-| Library: `LibTimsUtilities.txt` | Lists the new files; `OldNames.lua` comes after the files with the groups; the version stays |
+| Library: `LibTimsUtilities.txt` | Lists the new files; `OldNames.lua` comes after the files with the groups; after the reviews, version 1.2.0 |
 | Library: `LibTimsUtilities_ObservedTests.lua` | Calls the new names |
 | Library: `LibTimsUtilities_UnitTests.lua` | Calls the new names; the numbers in "formatting and geometry", and a few cases for the two text functions **(the text cases are not in the spec)**. It stays at five tests |
 | This repo: `Tests/InventoryCompanionHelperTests.lua` | New: the tests of subtasks 8 to 11, with the copies of InventoryCompanion's code |
@@ -226,3 +226,4 @@ Offline tests can't prove what the window looks like, how its keys and a gamepad
 ## Review rounds
 
 - **Round 1, of 34810fc, on 31/12/26:** nothing serious, and four small findings, all mended. The answer stayed "fence" after the window had gone until the game reported the closing; now the window has to be showing, and a test that failed before covers it. The comments in `Tables.lua` and `Dialogs.lua` and three lines of this plan were corrected.
+- **Round 2, of the four helpers at 211945d, on 31/12/26:** nothing serious, and AC8 is met. Two small findings are mended in comments of `SnapPanel`: the dropped panel is in neither list, and the gap should be above 0. The third stays: a pattern with six or more "*" against a long text that almost fits can take a second or more, as in InventoryCompanion, but ordinary names take about 0.1 ms.
