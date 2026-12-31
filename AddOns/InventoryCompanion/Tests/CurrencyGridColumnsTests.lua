@@ -1,9 +1,11 @@
 local function Load()
     InventoryCompanion = { SettingsVersion = 16, Utils = { FormatBigNumber = tostring }, PanelLayout = { UpdateVisibility = function() end },
-        IconPicker = { SetSummaryTexture = function(control, texture)
-            control:SetTexture(texture)
-            control:SetTextureCoords(0.1, 0.9, 0.1, 0.9)
-        end } }
+    }
+    LibTimsUtilities.IconPicker = { SetSummaryTexture = function(control, texture)
+        control:SetTexture(texture)
+        control:SetTextureCoords(0.1, 0.9, 0.1, 0.9)
+    end }
+    InventoryCompanion.IconPicker = LibTimsUtilities.IconPicker -- For the addon as it was before the move.
     assert(loadstring(CurrencyGridSource))()
     local addon = InventoryCompanion
     local settings = { currencyGridColumns = 3, showEmptyCurrencies = true,

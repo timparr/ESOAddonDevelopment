@@ -266,33 +266,36 @@ for xml_name, window_name in (
     undo = window.find("Button[@name='$(parent)BtnUndo']")
     assert undo is not None and undo.get("text") == "Undo changes", f"{window_name} needs the exact Undo changes action"
 manifest = (root / "InventoryCompanion.txt").read_text(encoding="utf-8-sig")
-icon_picker_xml = ET.parse(root / "Tracking" / "IconPicker.xml")
-icon_picker_window = icon_picker_xml.find(
-    ".//TopLevelControl[@name='InventoryCompanion_IconPickerWindow']/Controls"
-)
-assert icon_picker_window.find("Control[@name='$(parent)ScrollContainer']") is not None
-assert icon_picker_window.find("Texture[@name='$(parent)PreviewIcon']/Dimensions").attrib == {
-    "x": "20", "y": "20"
-}, "Picker preview must use panel-cell icon dimensions"
-for controls, name in (
-    (icon_picker_window, "PreviewIcon"),
-    (icon_picker_window, "ColorSwatch"),
-):
-    texture = controls.find(f"Texture[@name='$(parent){name}']")
-    assert texture.get("layer") == "CONTROLS", \
-        f"{name} must render above the opaque window backdrop"
-assert icon_picker_xml.find(
-    ".//Button[@name='InventoryCompanion_IconPickerIconButton_Template']"
-) is not None
+# Until the move onto LibTimsUtilities is in main, the installed addon still has its own icon picker.
+own_picker = (root / "Tracking" / "IconPicker.xml").is_file()
 manifest_entries = [line.strip() for line in manifest.splitlines() if line.strip() and not line.startswith("--")]
-for earlier, later in (
-    ("Tracking/IconPicker.xml", "Tracking/IconPicker.lua"),
-    ("Tracking/IconPickerCatalog.lua", "Tracking/IconPicker.lua"),
-    ("Tracking/IconTextureBounds.lua", "Tracking/IconPicker.lua"),
-    ("Tracking/IconPicker.lua", "Tracking/EditPanelGroupsTab.lua"),
-):
-    assert manifest_entries.index(earlier) < manifest_entries.index(later), \
-        f"Manifest must load {earlier} before {later}"
+if own_picker:
+    icon_picker_xml = ET.parse(root / "Tracking" / "IconPicker.xml")
+    icon_picker_window = icon_picker_xml.find(
+        ".//TopLevelControl[@name='InventoryCompanion_IconPickerWindow']/Controls"
+    )
+    assert icon_picker_window.find("Control[@name='$(parent)ScrollContainer']") is not None
+    assert icon_picker_window.find("Texture[@name='$(parent)PreviewIcon']/Dimensions").attrib == {
+        "x": "20", "y": "20"
+    }, "Picker preview must use panel-cell icon dimensions"
+    for controls, name in (
+        (icon_picker_window, "PreviewIcon"),
+        (icon_picker_window, "ColorSwatch"),
+    ):
+        texture = controls.find(f"Texture[@name='$(parent){name}']")
+        assert texture.get("layer") == "CONTROLS", \
+            f"{name} must render above the opaque window backdrop"
+    assert icon_picker_xml.find(
+        ".//Button[@name='InventoryCompanion_IconPickerIconButton_Template']"
+    ) is not None
+    for earlier, later in (
+        ("Tracking/IconPicker.xml", "Tracking/IconPicker.lua"),
+        ("Tracking/IconPickerCatalog.lua", "Tracking/IconPicker.lua"),
+        ("Tracking/IconTextureBounds.lua", "Tracking/IconPicker.lua"),
+        ("Tracking/IconPicker.lua", "Tracking/EditPanelGroupsTab.lua"),
+    ):
+        assert manifest_entries.index(earlier) < manifest_entries.index(later), \
+            f"Manifest must load {earlier} before {later}"
 autocategory_tab_lua = (root / "Tracking" / "EditPanelAutoCategoryTab.lua").read_text(encoding="utf-8-sig")
 autocategory_tab_xml = (root / "Tracking" / "EditPanelAutoCategoryTab.xml").read_text(encoding="utf-8-sig")
 template_children = {"ScrollChild", "ScrollChildProblemRows"}  # Scroll-container descendants.
@@ -302,6 +305,8 @@ for name in set(lookups) - template_children:
 for relative in ("Tracking/EditPanelAutoCategoryTab.xml", "Tracking/EditPanelAutoCategoryTab.lua"):
     assert relative in manifest, f"Manifest must load {relative}"
 lua = new_runtime()
+if not own_picker:
+    lua.globals().LibraryPickerSource = "\n".join(f"do\n{text}\nend" for text in library.picker_files.values())
 lua.execute('InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_RuleTests" }')
 lua.execute('function GetDisplayName() return "account" end')
 lua.globals().GetGameTimeMilliseconds = lambda: int(perf_counter() * 1000)
@@ -711,18 +716,20 @@ currency_grid_lua.globals().CurrencyInGameTestSource = (tests_root / "InGame" / 
 currency_grid_lua.globals().CurrencyEditorSource = (root / "Tracking\\EditPanelCurrenciesTab.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorDatabaseSource = (root / "Tracking\\ItemDatabase.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.execute((tests_root / "CurrencyGridColumnsTests.lua").read_text(encoding="utf-8-sig"))
-icon_picker_lua = new_runtime()
-icon_picker_lua.globals().IconPickerCatalogSource = (
-    root / "Tracking\\IconPickerCatalog.lua"
-).read_text(encoding="utf-8-sig")
-icon_picker_lua.globals().IconTextureBoundsSource = (
-    root / "Tracking\\IconTextureBounds.lua"
-).read_text(encoding="utf-8-sig")
-icon_picker_lua.globals().IconPickerSource = (
-    root / "Tracking\\IconPicker.lua"
-).read_text(encoding="utf-8-sig")
-icon_picker_lua.execute((tests_root / "IconPickerTests.lua").read_text(encoding="utf-8-sig"))
-icon_picker_suite = icon_picker_lua.globals().GetIconPickerTests()
+icon_picker_tests = ()
+if own_picker:
+    icon_picker_lua = new_runtime()
+    icon_picker_lua.globals().IconPickerCatalogSource = (
+        root / "Tracking\\IconPickerCatalog.lua"
+    ).read_text(encoding="utf-8-sig")
+    icon_picker_lua.globals().IconTextureBoundsSource = (
+        root / "Tracking\\IconTextureBounds.lua"
+    ).read_text(encoding="utf-8-sig")
+    icon_picker_lua.globals().IconPickerSource = (
+        root / "Tracking\\IconPicker.lua"
+    ).read_text(encoding="utf-8-sig")
+    icon_picker_lua.execute((tests_root / "IconPickerTests.lua").read_text(encoding="utf-8-sig"))
+    icon_picker_tests = (icon_picker_lua.globals().GetIconPickerTests(),)
 tests = []
 acceptance_lua = new_runtime()
 acceptance_lua.execute("""
@@ -775,7 +782,6 @@ if not args.item_editor_only:
         panel_layout_lua.globals().GetPanelLayoutTests(),
         scan_performance_lua.globals().GetScanPerformanceTests(),
         currency_grid_lua.globals().GetCurrencyGridColumnsTests(),
-        icon_picker_suite,
         notification_lua.globals().InventoryCompanion.GetItemNotificationTests(),
         fco_lua.globals().GetFCOItemSaverTests(),
         ttc_lua.globals().GetTamrielTradeCentreTests(),
@@ -793,7 +799,7 @@ if not args.item_editor_only:
         tracker_lua.globals().InventoryCompanion.GetTrackerPanelTests(),
         autocategory_lua.globals().InventoryCompanion.GetAutoCategoryIntegrationTests(),
         autocategory_lua.globals().InventoryCompanion.GetAutoCategoryEditorTests(),
-    ) + library_tests
+    ) + icon_picker_tests + library_tests
 for suite in suites:
     tests.extend(suite[index] for index in range(1, len(suite) + 1))
 if args.test_filter:

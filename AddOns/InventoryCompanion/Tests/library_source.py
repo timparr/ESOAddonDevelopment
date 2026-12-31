@@ -54,7 +54,7 @@ class LibrarySource:
     def load(self, runtime) -> None:
         """Load the library into a Lua runtime. Its event registrations are swallowed while it loads."""
         runtime.execute("""
-        LibTimsUtilities = {}
+        LibTimsUtilities = { Name = 'LibTimsUtilities' }
         TestEventManager = EVENT_MANAGER
         EVENT_MANAGER = { RegisterForEvent = function() end }
         """)

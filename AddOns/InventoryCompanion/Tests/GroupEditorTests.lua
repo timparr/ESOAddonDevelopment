@@ -5,8 +5,19 @@ local hudRefreshes, groupRefreshes = 0, 0
 
 local function Control(name)
     local control = { name = name, children = {}, handlers = {}, text = "", hidden = false, moves = 0 }
-    function control:SetHidden(value) self.hidden = value end
+    function control:SetHidden(value)
+        local hiding = value and not self.hidden
+        self.hidden = value
+        if hiding and self.handlers.OnHide then self.handlers.OnHide(self) end
+    end
     function control:IsHidden() return self.hidden end
+    function control:IsControlHidden() return self.hidden end
+    function control:GetNamedChild(child) return GetControl(self, child) end
+    function control:GetLeft() return self.left or 0 end
+    function control:GetTop() return self.top or 0 end
+    function control:SetDimensions(width, height) self.width, self.height = width, height end
+    function control:SetTextureCoords(...) self.textureCoords = { ... } end
+    function control:BringWindowToTop() self.broughtToTop = true end
     function control:SetHandler(event, handler) self.handlers[event] = handler end
     function control:SetText(text) self.text = text end
     function control:GetText() return self.text end
@@ -211,7 +222,7 @@ function this.GetGroupEditorTests()
         Add(name, function()
             local previous = {
                 version = this.SettingsVersion,
-                picker = this.IconPicker,
+                picker = this.IconPicker, libraryPicker = LibTimsUtilities.IconPicker,
                 snapshot = this.TrackingSnapshot,
                 currency = this.RefreshCurrencyPanel,
                 events = this.UpdateEventRegistry,
@@ -237,7 +248,11 @@ function this.GetGroupEditorTests()
                 draft.confirm(icon, color)
             end
             this.SettingsVersion = 17
-            this.IconPicker = picker
+            this.IconPicker = picker -- For the addon as it was before the move onto LibTimsUtilities.
+            LibTimsUtilities.IconPicker = { Cancel = picker.Cancel, Open = function(anchor, title, ...)
+                assert(anchor == InventoryCompanion_GroupsWindow and title == "Select Group Icon")
+                picker.Open(...)
+            end }
             this.TrackingSnapshot = {
                 UpdateConsumers = function() refreshes.snapshot = refreshes.snapshot + 1 end,
                 GetSnapshot = function() return picker.snapshot end,
@@ -254,7 +269,7 @@ function this.GetGroupEditorTests()
             picker.Cancel()
             this.EndEditorVisit(InventoryCompanion_GroupsWindow)
             this.SettingsVersion = previous.version
-            this.IconPicker = previous.picker
+            this.IconPicker, LibTimsUtilities.IconPicker = previous.picker, previous.libraryPicker
             this.TrackingSnapshot = previous.snapshot
             this.RefreshCurrencyPanel = previous.currency
             this.InitializeCurrencyGridColumns = previous.grid
@@ -367,6 +382,66 @@ function this.GetGroupEditorTests()
         assert(picker.draft == nil and picker.cancellations == 3, "Closing must cancel the picker")
         assert(this.accountWide.trackedRules.other.icon == nil)
     end)
+
+    if LibraryPickerSource then
+        AddIconTest("Group editor chooses, resets and cancels in the library's real icon picker", function()
+            local shown = 0
+            SCENE_MANAGER.RegisterTopLevel = function() end
+            SCENE_MANAGER.ShowTopLevel = function(_, control)
+                if control:IsControlHidden() then control:SetHidden(false); shown = shown + 1 end
+            end
+            SCENE_MANAGER.HideTopLevel = function(_, control)
+                if not control:IsControlHidden() then shown = shown - 1; control:SetHidden(true) end
+            end
+            GuiRoot = Control("GuiRoot")
+            function ZO_Scroll_ResetToTop() end
+            local chooseColor
+            COLOR_PICKER = { Show = function(_, callback) chooseColor = callback end }
+            local window = Control("LibTimsUtilities_IconPickerWindow")
+            local lock = Control("LibTimsUtilities_IconPickerCursorLock")
+            LibTimsUtilities_IconPickerWindow, LibTimsUtilities_IconPickerCursorLock = window, lock
+            window.hidden, lock.hidden = true, true
+            assert(loadstring(LibraryPickerSource, "LibTimsUtilities icon picker"))()
+            local picker = LibTimsUtilities.IconPicker
+            local function Button(name) Click(GetControl(window, name)) end
+            local function ChooseIcon(index) Click(controls["LibTimsUtilities_IconPickerIcon" .. index]) end
+            local function Saved() return this.accountWide.trackedRules.default end
+            InventoryCompanion_GroupsWindow.left, InventoryCompanion_GroupsWindow.top = 530, 140
+
+            this.RefreshGroupsEditor()
+            SetAutomatic(false)
+            Click(IconControl("Choose"))
+            assert(picker.IsOpen() and not window.hidden and shown == 1)
+            assert(GetControl(window, "Title").text == "Select Group Icon")
+            assert(window.anchor.relative == GuiRoot and window.anchor.x == 530 and window.anchor.y == 140)
+            ChooseIcon(1)
+            Button("BtnColor")
+            chooseColor(0.2, 0.3, 0.4, 1)
+            Button("BtnConfirm")
+            local icon = picker.GetIcons()[1]
+            assert(not picker.IsOpen() and window.hidden and shown == 0)
+            assert(Saved().icon == icon and this.SavedValuesEqual(Saved().iconColor, { 0.2, 0.3, 0.4, 1 }))
+
+            Click(IconControl("Choose"))
+            Button("BtnResetColor")
+            Button("BtnCancel")
+            assert(Saved().icon == icon and Saved().iconColor[1] == 0.2, "Cancel must keep the saved icon and color")
+            Click(IconControl("Choose"))
+            Button("BtnResetColor")
+            Button("BtnConfirm")
+            assert(Saved().icon == icon and Saved().iconColor == nil, "Reset must remove the saved color")
+
+            Click(IconControl("Choose"))
+            ChooseIcon(2)
+            InventoryCompanion_GroupsWindow.handlers.OnEffectivelyHidden()
+            assert(not picker.IsOpen() and window.hidden and shown == 0 and Saved().icon == icon,
+                "Closing the editor must cancel the picker")
+            InventoryCompanion_GroupsWindow.handlers.OnEffectivelyShown()
+            Click(IconControl("Choose"))
+            assert(picker.IsOpen(), "The picker must open again afterwards")
+            picker.Cancel()
+        end)
+    end
 
     AddIconTest("Group editor icon undo restores opening state without losing summary order", function(picker, refreshes)
         this.SetRuleIcon("default", "Custom/original.dds", { 0.1, 0.2, 0.3, 1 })
