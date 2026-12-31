@@ -33,7 +33,7 @@ The library's functions are sorted into groups. The function names stay the same
 
 The functions for the library's own tests and for review testing aren't part of this, and stay as they are.
 
-**The old names keep working,** as the published QuestBlocker uses them. They stand together in one small file, marked as old, and each is the same function as the new one, not a copy. New helpers get only their new name. Tim's addons use only the new names from their next release on.
+**The old names keep working,** as the published QuestBlocker uses them. They stand together in one small file, marked as temporary, and each is the same function as the new one, not a copy. They go in the first library release after QuestBlocker has been released with the new names. New helpers get only their new name. Tim's addons use only the new names from their next release on.
 
 ## The number fix
 
