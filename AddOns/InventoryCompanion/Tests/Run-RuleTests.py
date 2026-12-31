@@ -21,7 +21,7 @@ parser.add_argument("--item-editor-only", action="store_true", help="Run only it
 parser.add_argument("--test-filter", help="Run tests whose names match this regular expression.")
 args = parser.parse_args()
 root = addon_folder("InventoryCompanion", args.addon_root)
-own_utils = "function this.UserMessage" in (root / "Core" / "Utils.lua").read_text(encoding="utf-8-sig")
+own_utils = (root / "Core" / "Utils.lua").is_file()
 library = LibrarySource(addon_folder("LibTimsUtilities", args.library_root))
 
 
@@ -785,7 +785,7 @@ if uses_library:
             ["git", "--no-pager", "show", f"fb2b08b:{relative}"], cwd=root
         ).decode("utf-8-sig").replace("\r\n", "\n")
     library_lua.globals().ManifestSource = manifest
-    for relative in ("Core\\Init.lua", "Core\\Utils.lua", "@Tests\\LibraryTests.lua"):
+    for relative in ("Core\\Init.lua", "@Tests\\LibraryTests.lua"):
         library_lua.execute(source_path(relative).read_text(encoding="utf-8-sig"), name=relative)
     library_tests = (library_lua.globals().GetLibraryTests(),)
 suites = (item_editor_lua.globals().InventoryCompanion.GetItemEditorTests(),)

@@ -86,6 +86,8 @@ def runtime(read, data_text):
 
 
 def current(name):
+    if name == "Core/Utils.lua" and not (root / name).is_file():
+        return None  # Only releases from before the move onto LibTimsUtilities have it.
     return (root / name).read_text(encoding="utf-8-sig")
 
 

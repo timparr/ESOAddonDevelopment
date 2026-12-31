@@ -1,3 +1,5 @@
+local GetActivePlace = LibTimsUtilities.Interactions.GetActive
+
 local function Load()
     InventoryCompanion = {
         SettingsVersion = 16, state = {}, Utils = {}, accountWide = { hideAllPanels = false }, SetVisibilityTickerNeeded = function() end,
@@ -75,7 +77,12 @@ local function Fixture(scene)
         state.profile[key].Layout_NoScene = { offsetX = 50, offsetY = 50 }
     end
     addon.IsEditorWindowOpen = function() return false end
-    addon.Utils.IsItemInteractionActive = function() return false end
+    LibTimsUtilities.Interactions.GetActive = function()
+        state.placeAsked = (state.placeAsked or 0) + 1
+        return state.place
+    end
+    -- For the addon as it was before the move onto LibTimsUtilities.
+    if addon.Utils then addon.Utils.IsItemInteractionActive = function() return false end end
     addon.GetProgressBarResources = function() return {} end
     addon.HasVisibleCurrencyResources = function() return state.currencyVisible end
     addon.HasVisibleCapacityResources = function() return false end
@@ -106,6 +113,99 @@ function GetPanelLayoutTests()
                 addon.accountWide.hideAllPanels = true
                 layout.UpdateVisibility()
                 assert(state.currency.hidden)
+            end,
+        },
+        {
+            name = "With a gamepad the tracker stays visible at the four places, and only there",
+            run = function()
+                local addon, layout, state = Fixture(nil)
+                if OldUtils() then return "Skipped: this is the addon before the move." end
+                state.currencyVisible = true
+                layout.CompleteInitialization()
+                layout.UpdateVisibility()
+                assert(state.tracker.hidden and state.placeAsked == nil, "With the keyboard the library isn't asked")
+                IsInGamepadPreferredMode = function() return true end
+                local places = LibTimsUtilities.Interactions
+                for _, place in ipairs({ places.Bank, places.Store, places.Fence, places.Inventory }) do
+                    state.place = place
+                    layout.UpdateVisibility()
+                    assert(not state.tracker.hidden and state.currency.hidden, place)
+                end
+                for _, place in ipairs({ "a place that the library may add", false }) do
+                    state.place = place or nil
+                    layout.UpdateVisibility()
+                    assert(state.tracker.hidden, tostring(place))
+                end
+            end,
+        },
+        {
+            name = "With a gamepad the tracker follows the library's own answer",
+            run = function()
+                local addon, layout, state = Fixture(nil)
+                if OldUtils() then return "Skipped: this is the addon before the move." end
+                local bank, guildBank, interaction = false, false, 0
+                INTERACTION_VENDOR, INTERACTION_STABLE = 15, 25
+                IsBankOpen = function() return bank end
+                IsGuildBankOpen = function() return guildBank end
+                GetInteractionType = function() return interaction end
+                IsInGamepadPreferredMode = function() return true end
+                LibTimsUtilities.Interactions.GetActive = GetActivePlace
+                layout.CompleteInitialization()
+                for _, case in ipairs({
+                    { "nothing", nil, false },
+                    { "the inventory", "gamepad_inventory_root", true },
+                    { "a store", "gamepad_store", true, INTERACTION_VENDOR },
+                    { "a stable", "gamepad_store", false, INTERACTION_STABLE },
+                    { "a house preview", nil, false, INTERACTION_VENDOR },
+                    { "a bank", nil, true, 0, true },
+                    { "a guild bank", nil, false, 0, false, true },
+                }) do
+                    state.scene, interaction, bank, guildBank = case[2], case[4] or 0, case[5] == true, case[6] == true
+                    layout.UpdateVisibility()
+                    assert(state.tracker.hidden == not case[3], case[1])
+                end
+            end,
+        },
+        {
+            name = "Quick Transfers snaps next to another panel at a bank, and stays when nothing is near",
+            run = function()
+                local _, layout, state = Fixture("bank")
+                ZO_PlayerBank = Control(800, 0, 200, 650)
+                local transfer = Control(0, 0, 200, 200)
+                layout.RegisterItemTransfersPanel(transfer)
+                layout.CompleteInitialization()
+                IsShiftKeyDown = function() return false end
+                local function Drop(x, y)
+                    transfer.handlers.OnMoveStart()
+                    transfer.x, transfer.y = x, y
+                    local writes = transfer.writes
+                    transfer.handlers.OnMoveStop()
+                    return transfer.writes - writes
+                end
+                assert(state.tracker.x == 50 and not state.tracker.hidden)
+                assert(Drop(158, 50) > 0 and transfer.x == 155 and transfer.y == 50, "It must snap beside the tracker")
+                assert(state.transferPositions.bank.offsetX == 155)
+                Drop(400, 300)
+                assert(transfer.x == 400 and transfer.y == 300 and state.transferSaves == 2)
+            end,
+        },
+        {
+            name = "A panel that is dropped where it can stay isn't placed again",
+            run = function()
+                local _, layout, state = Fixture(nil)
+                state.currencyVisible = true
+                ZO_CompassFrame.hidden = false
+                layout.CompleteInitialization()
+                IsShiftKeyDown = function() return false end
+                layout.OnMoveStart("Tracker")
+                state.tracker.x, state.tracker.y = 300, 400
+                local writes = state.tracker.writes
+                layout.OnMoveStop("Tracker")
+                assert(state.tracker.writes == writes and state.saves == 1 and state.tracker.x == 300)
+                layout.OnMoveStart("Tracker")
+                state.tracker.x, state.tracker.y = 592, 100
+                layout.OnMoveStop("Tracker")
+                assert(state.tracker.writes == writes + 1 and state.tracker.x == 595 and state.tracker.y == 100)
             end,
         },
         {

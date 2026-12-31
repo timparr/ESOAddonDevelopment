@@ -102,32 +102,6 @@ function GetLibraryTests()
         end
     end)
 
-    Add("Library: the open place is recognised as before", function()
-        INTERACTION_VENDOR = 15
-        local showing, bankOpen, interaction, dialogHidden = {}, false, 0, true
-        SCENE_MANAGER = { IsShowing = function(_, name) return showing[name] == true end }
-        function IsBankOpen() return bankOpen end
-        function GetInteractionType() return interaction end
-        ZO_StoreDefaultDialog = { IsHidden = function() return dialogHidden end }
-        local old = LoadOldUtils().Utils
-        local answers = {}
-        for _, scene in ipairs({ "none", "store", "gamepad_store", "bank", "gamepad_bank", "inventory", "gamepad_inventory" }) do
-            showing = { [scene] = true }
-            for _, kind in ipairs({ 0, INTERACTION_VENDOR }) do
-                for _, bank in ipairs({ false, true }) do
-                    for _, hidden in ipairs({ false, true }) do
-                        interaction, bankOpen, dialogHidden = kind, bank, hidden
-                        local answer = this.Utils.GetActiveInteraction()
-                        assert(answer == old.GetActiveInteraction(), "Place while showing " .. scene)
-                        assert(this.Utils.IsItemInteractionActive() == old.IsItemInteractionActive())
-                        answers[answer or "nothing"] = true
-                    end
-                end
-            end
-        end
-        for _, answer in ipairs({ "bank", "store", "fence", "inventory", "nothing" }) do assert(answers[answer], answer) end
-    end)
-
     Add("Library: overlap and clamp give the same results as the addon's own did", function()
         local source = assert(OldPanelLayoutSource:match("local function Intersects.-\nend\n\nlocal function Clamp.-\nend\n"))
         local oldIntersects, oldClamp = assert(loadstring(source .. "return Intersects, Clamp"))()

@@ -1,6 +1,6 @@
 # InventoryCompanion on LibTimsUtilities, second part: implementation plan
 
-Status: WRITTEN on 31/12/26, not checked yet. The coordinator checks it before any code is written.
+Status: CHECKED by the coordinator on 31/12/26, and being built.
 Issues: timparr/Issues#2, and the release check's four findings in a comment on timparr/Issues#203
 Spec: [001](<001 LibUtilities - Specification.md>), changed on 31/12/26 for this part
 First part: [002](<002 LibUtilities - Implementation Plan.md>), built and reviewed
@@ -15,7 +15,7 @@ Code: clone `C:\git\InventoryCompanion-library`, branch `feature/lib-utilities`,
 
 Each leaves the addon working with the library's branch. Each is tested offline on the clone and on the installed addon, and Tim tries none of them before the one check in the game.
 
-- [ ] 1. The open place comes from the library, and `Core/Utils.lua` goes. Files: `Tracking/PanelLayout.lua`, `Core/Utils.lua`, `InventoryCompanion.txt`.
+- [x] 1. The open place comes from the library, and `Core/Utils.lua` goes. Files: `Tracking/PanelLayout.lua`, `Core/Utils.lua`, `InventoryCompanion.txt`.
 - [ ] 2. Comparing, cleaning and shortening. Files: `Tracking/ItemDatabase.lua`, `Tracking/EditPanelTabManager.lua`, `Core/ScanPerformance.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/ItemTrackerPanel.lua`.
 - [ ] 3. Matching with wildcards. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Core/ScanPerformance.lua`.
 - [ ] 4. Moving selected entries. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Tracking/EditPanelAutoCategoryTab.lua`, `Tracking/EditPanelCurrenciesTab.lua`.
@@ -169,7 +169,8 @@ The library's own plan asks for a look at a fence and a merchant. With a gamepad
 
 ## Implementation record and deviations
 
-Nothing built yet. Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on the clone.
+Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on the clone.
+- **Subtask 1:** built. The two gamepad tests run only for the new code. The migration test leaves out the deleted file only for the present addon, as the releases that it compares with have it. Two new snapping tests pass with the code from before subtask 5 too. The library is at 1.2.0 (71142c6) from here on.
 
 ## Review rounds
 
