@@ -264,7 +264,7 @@ def upgrade(sources, prepare):
     prepare(lua)
     lua.execute(RUN)
     # Line numbers in a message move when code above them goes.
-    text = re.sub(r'(\.lua"?\]?):\d+:', r"\1:", lua.globals().result)
+    text = re.sub(r'(\.lua\\?"?\]?):\d+:', r"\1:", lua.globals().result)
     return text, bool(lua.globals().upgraded), bool(lua.globals().loaded)
 
 

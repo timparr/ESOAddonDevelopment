@@ -1,6 +1,6 @@
 # InventoryCompanion code clean-up: implementation plan
 
-Status: checked by the coordinator on 31/12/26, and being built
+Status: checked by the coordinator on 31/12/26, and built. The final review is next
 Issue: timparr/Issues#203, which is the spec
 Code: branch `feature/cleanup`, from `main` at 9d5d68b4 (1.11.3). All line numbers below are from there.
 Mode: quiet build
@@ -13,8 +13,8 @@ Mode: quiet build
 - [x] 4. Version checks in `ItemDatabase.lua` go. The upgrade code loses only conditions that are always true. Tested by: the whole suite, the comparison, and `Test-RealFileMigration.py` on copies of old saved settings, before and after. Done: 613 of 613 pass, the comparison shows no difference in 306 cases and 32 old files, and the real-file test gives the same result before and after for 7 of them. `if migration.candidate` went as well, as every migration now has one.
 - [x] 5. Functions that nothing calls go, in two commits: those that no test uses, then those that only tests use. Tested by: the search run again until it finds nothing new, and the whole suite. Done: 610 of 610 pass, and the search finds only the ways in for tests and `RunWritInvestigation`. The coordinator agreed that `Banking/BankDatabase.lua` goes too, with its line in `InventoryCompanion.txt`: it held only two local tables that nothing read. A search for more of the same took out two unused locals, a variable that was set but never read, and the three `TRACKING_MODE_...` constants.
 - [x] 6. `RunWritInvestigation` and `/iccleanautocategory` go, with what only they use. Tested by: the whole suite and the search. Done: 607 of 607 pass, and the search finds only the ways in for tests.
-- [ ] 7. Those of Baertram's suggestions that make sense. Tested by: the whole suite.
-- [ ] 8. The release check, a last comparison, and the private in-game tests brought up to date. Tested by: a syntax check here. Only the game can run them.
+- [x] 7. Those of Baertram's suggestions that make sense. Tested by: the whole suite. Done: 608 of 608 pass, one of them new. It makes the measurement fail at each of the three places and passed before and after: the measurement ends, reports the failure, removes its listeners and can start again. Only the first words of that report change, to "Comparison failed". In `/icclean`, the `pcall` at 142 goes, as removing the old entries checks the type of all it meets. The one at 154 stays, as a damaged list of currency names can stop that part.
+- [x] 8. The release check, a last comparison, and the private in-game tests brought up to date. Tested by: a syntax check here. Only the game can run them. Done: the release check passes, and the last comparison shows no difference in 306 cases and 32 old files. It first reported 47, all of them only line numbers in quoted messages, which it now leaves out as it was meant to. The in-game tests are correct Lua and call nothing that went.
 
 Tim tries nothing during the build. The short check in the game is proposed at the end.
 

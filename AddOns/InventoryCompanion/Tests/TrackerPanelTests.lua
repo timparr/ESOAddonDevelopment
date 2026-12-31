@@ -1,4 +1,6 @@
 local this = InventoryCompanion
+-- The game always has these events, and Events.lua counts on them.
+EVENT_INVENTORY_FULL_UPDATE, EVENT_CLOSE_BANK, EVENT_ESO_PLUS_FREE_TRIAL_STATUS_CHANGED = 8, 9, 10
 local controls, pooled = {}, {}
 local counters, fixture
 local trackerTestDefaults = this.defaultsAccount

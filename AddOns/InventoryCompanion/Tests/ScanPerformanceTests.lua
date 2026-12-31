@@ -84,7 +84,7 @@ local function Environment(markerAvailable)
     GetUnitAlliance = function() return 1 end
     GetUnitName = function() return "Crafter" end
     GetBagSize = function() return 100 end
-    GetItemCreatorName = function() return nil end
+    GetItemCreatorName = function() return "" end
     IsItemJunk = function() return false end
     IsItemStolen = function() return false end
     IsItemPlayerLocked = function() return false end
@@ -201,6 +201,50 @@ function GetScanPerformanceTests()
                 env.drain()
                 assert(env.report:find("inventory, markers or storage context changed", 1, true))
                 assert(next(env.listeners) == nil)
+            end,
+        },
+        {
+            name = "Filter timing ends, reports and can start again after a failure at any step",
+            run = function()
+                local function FailCall(owner, name, failingCall)
+                    local original, calls = owner[name], 0
+                    owner[name] = function(...)
+                        calls = calls + 1
+                        if calls == failingCall then error("simulated failure") end
+                        return original(...)
+                    end
+                    return function() return calls end
+                end
+                local steps = {
+                    { "first look at the bags", function() return FailCall(_G, "GetUnitAlliance", 1) end, 1 },
+                    { "scan", function() return FailCall(InventoryCompanion, "GetMasterItemList", 2) end, 2 },
+                    { "later look at the bags", function() return FailCall(_G, "GetUnitAlliance", 2) end, 2 },
+                }
+                for _, step in ipairs(steps) do
+                    local env = Environment(false)
+                    local GetCalls = step[2]()
+                    env.start()
+                    env.drain()
+                    assert(GetCalls() == step[3], step[1] .. ": the comparison must stop at the failure")
+                    assert(env.report:find("simulated failure", 1, true), step[1])
+                    assert(next(env.listeners) == nil, step[1] .. ": listeners must be removed")
+                    env.report = nil
+                    env.start()
+                    env.drain()
+                    assert(env.report:find("no pass/fail timing threshold", 1, true), step[1] .. ": it must start again")
+
+                    -- The chat command has no callback, so its report is recorded.
+                    env = Environment(false)
+                    InventoryCompanion.DiagnosticLog = {
+                        RecordTestReport = function(lines) env.recorded = lines; return { sequence = 1 } end,
+                    }
+                    LibTimsUtilities.Messages.UserError = function(_, message) error(message) end
+                    step[2]()
+                    SLASH_COMMANDS["/icfilterperf"]()
+                    env.drain()
+                    assert(env.recorded[#env.recorded]:find("simulated failure", 1, true), step[1])
+                    assert(next(env.listeners) == nil, step[1])
+                end
             end,
         },
     }
