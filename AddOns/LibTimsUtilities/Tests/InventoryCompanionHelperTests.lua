@@ -495,7 +495,7 @@ function GetInventoryCompanionHelperTests()
         end
         -- In line with a panel exactly as far away as the distance, and one further.
         for left, expectedY in pairs({ [512] = 300, [513] = 303 }) do
-            local dropped, options = Rect(left, 303, 50, 40), Options({ panel }, nil, { gap = 0 })
+            local dropped, options = Rect(left, 303, 50, 40), Options({ panel }, nil, { gap = 30 })
             local x, y = lib.Geometry.SnapPanel(dropped, options)
             local originalX, originalY = OriginalSnap(dropped, options)
             assert(x == left and y == expectedY and x == originalX and y == originalY, left .. ": " .. x .. ", " .. y)
