@@ -83,7 +83,7 @@ Paths of the addon's code are in its own repo, InventoryCompanion.
 
 Checked in the source on 30/12/26:
 
-- The installed library doesn't have the groups yet. They come in its branch `feature/shared-helpers`, which has no commit of its own yet. The list of names is in the [library's specification](<../../../LibTimsUtilities/Current Plans/SharedHelpers/001 SharedHelpers - Specification.md>).
+- The installed library doesn't have the groups yet. They come in its branch `feature/shared-helpers`, which has no commit of its own yet. The list of names is in the [library's specification](<../../../LibTimsUtilities/Archived Plans/SharedHelpers/001 SharedHelpers - Specification.md>).
 - The library's messages, formatting, geometry and picker files are the same in 1.1.0 as in the installed library.
 - The addon uses `this.Utils` in 96 places in 16 files, 54 of them in `BankTransfers.lua`. The tests use it in 18 files.
 - The picker's catalogue and texture bounds are identical. The two generators differ only in names and paths, and the library's version also fixes a fault when no output path is given.
