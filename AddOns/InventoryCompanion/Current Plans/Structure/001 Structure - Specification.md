@@ -1,7 +1,7 @@
 # InventoryCompanion structure: specification
 
 Status: planned on 31/12/26, nothing built, awaiting its review
-Issues: timparr/Issues#32, with the steps in #204, #205 and the issue for step 8
+Issues: timparr/Issues#32, with the steps in #204, #205 and #240
 Owner: @Tim-P
 Updated: 31/12/26
 
@@ -64,7 +64,7 @@ Each step leaves the whole addon working, and is built, reviewed and committed b
 | 5 | `AutoCategoryIntegration`: part 12 | #205 |
 | 6 | `EditPanelGroupsTab`: part 13. `PopulateSingleGroupPane` (309 lines) is divided into functions in a commit of its own. | #205 |
 | 7 | Jobs that exist twice become one | #205 |
-| 8 | Panels and windows sign up to be told about changes, so that data and background work no longer call them | its own issue |
+| 8 | Panels and windows sign up to be told about changes, so that data and background work no longer call them | #240 |
 
 Steps 1 to 6 only move code. Moving code and changing what it does are never in the same commit.
 
