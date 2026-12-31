@@ -1,9 +1,9 @@
 # LibTimsUtilities, groups, five shared helpers and the number fix: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26. Being built. Subtask 6, the icon picker, came later and waits for Tim.
+Status: ACCEPTED by Tim on 31/12/26. Being built. Subtask 6, the icon picker, came later, and is part of it.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 Spec: [001 SharedHelpers - Specification.md](<001 SharedHelpers - Specification.md>)
-Build: interactive. Code in the library's repo, branch `feature/shared-helpers`; tests and this plan in this repo.
+Build: interactive up to subtask 1, and quiet from then on, as Tim decided on 31/12/26. Code in the library's repo, branch `feature/shared-helpers`; tests and this plan in this repo.
 Owner: @Tim-P
 Updated: 31/12/26
 
@@ -14,7 +14,7 @@ Updated: 31/12/26
 - [ ] 3. The number fix in `FormatBigNumber`, with the library's in-game test. Tested by: offline tests, old and new results compared. Author tries it: no.
 - [ ] 4. The confirmation window: `RegisterConfirmation`. Tested by: offline tests with a stand-in for the game's dialogs. Author tries it: not now; one look when InventoryCompanion uses it.
 - [ ] 5. Which place is open: `Interactions.GetActive`. Tested by: offline tests with a stand-in for the game's scenes and events. Author tries it: not now; a fence and a merchant, in the same check as the window.
-- [ ] 6. Escape and the cursor key close the icon picker. Built as soon as Tim accepts it, as InventoryCompanion's move waits for it. Tested by: offline tests with a closer stand-in for the game. Author tries it: not now; in the same check as the window.
+- [ ] 6. Escape and the cursor key close the icon picker. Built next, as InventoryCompanion's move waits for it. Tested by: offline tests with a closer stand-in for the game. Author tries it: not now; in the same check as the window.
 - [ ] 7. The changelog, and one line on the groups and new helpers in the readme **(the readme line is not in the spec)**. Tested by: reading. Author tries it: no.
 
 When subtask 1 is committed, and again after subtask 6, "InventoryCompanion library move build" and the coordinator hear which commit it is.
