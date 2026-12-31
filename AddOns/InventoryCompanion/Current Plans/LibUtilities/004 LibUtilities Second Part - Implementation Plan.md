@@ -4,7 +4,7 @@ Status: CHECKED by the coordinator on 31/12/26. Built, reviewed without anything
 Issues: timparr/Issues#2, and the release check's four findings in a comment on timparr/Issues#203
 Spec: [001](<001 LibUtilities - Specification.md>), changed on 31/12/26 for this part
 First part: [002](<002 LibUtilities - Implementation Plan.md>), built and reviewed
-The library's functions: [its plan](<../../../LibTimsUtilities/Current Plans/SharedHelpers/002 SharedHelpers - Implementation Plan.md>), "The new functions"
+The library's functions: [its plan](<../../../LibTimsUtilities/Archived Plans/SharedHelpers/002 SharedHelpers - Implementation Plan.md>), "The new functions"
 Kind of build: quiet, decided by Tim on 31/12/26
 Owner: @Tim-P
 Updated: 31/12/26

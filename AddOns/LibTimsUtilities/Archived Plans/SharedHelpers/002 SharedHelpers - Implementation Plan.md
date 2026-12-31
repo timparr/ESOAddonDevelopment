@@ -203,7 +203,7 @@ What must stay true for them: each new function has only its new name; loading t
 |---|---|---|---|
 | AC1 | 4 | Offline tests; one look in the game, when InventoryCompanion uses the window | Offline: passed. In the game: passed, with keyboard and mouse |
 | AC2 | 2 | Offline tests against InventoryCompanion's present functions | Passed, with 10,000 made-up texts and 20,000 pairs of made-up values |
-| AC3 | 3 | Offline tests; the in-game tests run offline, and in the game before the release | Offline: passed. In the game: not yet, before the release |
+| AC3 | 3 | Offline tests; the in-game tests run offline, and in the game before the release | Passed, offline and in the game: 5 of 5 on 31/12/26 |
 | AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Offline: passed. In the game: seen only for the inventory, with a gamepad. No bank, merchant or fence was visited |
 | AC5 | 1 | Offline tests, QuestBlocker's included | Passed: 3 new tests, and QuestBlocker 87 of 87 |
 | AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Offline: passed; the key cases fail with the old lock. In the game: passed |
@@ -217,7 +217,7 @@ Offline tests can't prove what the window looks like, how its keys and a gamepad
 - **Icon picker, passed:** Escape and the cursor key each closed it together with the editor, and so did walking. The cursor stayed after choosing a colour and after cancelling one.
 - **Confirmation window, passed:** deleting a made-up group. "Cancel" left it alone, "Delete" removed it, and the cursor stayed both times.
 - **`Interactions.GetActive`, only in part:** it answered "inventory" on the gamepad screens, and nothing elsewhere. No bank, merchant or fence was visited. So the two fence events, and telling a fence from a store with a gamepad, are proved only outside the game.
-- **Still to run, before the release:** the library's own five in-game tests. The recording doesn't show them, and the 108 automatic tests of that check are InventoryCompanion's. In the Test Project's window (`/tptest`): "Start Review Round", then "Unit Tests".
+- **The library's own test round, passed on 31/12/26** before the release of 1.2.0: its five in-game tests, the messages and the icon picker, in the Test Project's window (`/tptest`).
 
 ## Implementation record and deviations
 
