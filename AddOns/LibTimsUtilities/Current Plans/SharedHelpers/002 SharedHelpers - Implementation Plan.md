@@ -1,6 +1,6 @@
 # LibTimsUtilities, groups, nine shared helpers and the number fix: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, waiting for the final review. Subtask 6, the icon picker, came later. So did subtasks 8 to 12, the four helpers that Tim added on 31/12/26: the coordinator checks them before they are built.
+Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, waiting for the final review. Subtask 6, the icon picker, came later. So did subtasks 8 to 12, the four helpers that Tim added on 31/12/26: the plan for them was CHECKED by the coordinator on 31/12/26.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 Spec: [001 SharedHelpers - Specification.md](<001 SharedHelpers - Specification.md>)
 Build: interactive up to subtask 1, and quiet from then on, as Tim decided on 31/12/26. Code in the library's repo, branch `feature/shared-helpers`; tests and this plan in this repo.
@@ -16,10 +16,10 @@ Updated: 31/12/26
 - [x] 5. Which place is open: `Interactions.GetActive`. Tested by: offline tests with a stand-in for the game's scenes and events. Author tries it: not now; a fence and a merchant, in the same check as the window.
 - [x] 6. Escape and the cursor key close the icon picker. Built next, as InventoryCompanion's move waits for it. Tested by: offline tests with a closer stand-in for the game. Author tries it: not now; in the same check as the window.
 - [x] 7. The changelog, and one line on the groups and new helpers in the readme **(the readme line is not in the spec)**. Tested by: reading. Author tries it: no.
-- [ ] 8. Combining delayed refreshes: `CreateRefreshQueue`. Tested by: offline tests against InventoryCompanion's queue, with a stand-in for the game's delays. Author tries it: no.
-- [ ] 9. Matching with wildcards: `Text.PrepareWildcards` and `Text.MatchesWildcards`. Tested by: offline tests against InventoryCompanion's matching. Author tries it: no.
-- [ ] 10. Moving selected entries: `MoveSelected`. Tested by: offline tests against InventoryCompanion's function. Author tries it: no.
-- [ ] 11. Snapping a panel: `Geometry.SnapPanel`. Tested by: offline tests against InventoryCompanion's function. Author tries it: no.
+- [x] 8. Combining delayed refreshes: `CreateRefreshQueue`. Tested by: offline tests against InventoryCompanion's queue, with a stand-in for the game's delays. Author tries it: no.
+- [x] 9. Matching with wildcards: `Text.PrepareWildcards` and `Text.MatchesWildcards`. Tested by: offline tests against InventoryCompanion's matching. Author tries it: no.
+- [x] 10. Moving selected entries: `MoveSelected`. Tested by: offline tests against InventoryCompanion's function. Author tries it: no.
+- [x] 11. Snapping a panel: `Geometry.SnapPanel`. Tested by: offline tests against InventoryCompanion's function. Author tries it: no.
 - [ ] 12. The changelog and the readmes for these four. Tested by: reading. Tim saves the ESOUI texts.
 
 When subtask 1 is committed, and again after subtask 6, "InventoryCompanion library move build" and the coordinator hear which commit it is.
@@ -109,6 +109,7 @@ The installed library has neither the functions nor the new files. `Run-LibraryT
 | Library: `LibTimsUtilities.txt` | Lists the new files; `OldNames.lua` comes after the files with the groups; the version stays |
 | Library: `LibTimsUtilities_ObservedTests.lua` | Calls the new names |
 | Library: `LibTimsUtilities_UnitTests.lua` | Calls the new names; the numbers in "formatting and geometry", and a few cases for the two text functions **(the text cases are not in the spec)**. It stays at five tests |
+| This repo: `Tests/InventoryCompanionHelperTests.lua` | New: the tests of subtasks 8 to 11, with the copies of InventoryCompanion's code |
 | Library: changelog and readme sources | What is new |
 | This repo: `Tests/Run-LibraryTests.py`, `Tests/LibraryTests.lua`, `Tests/SharedHelperTests.lua` (new), `Tests/IconPickerTests.lua` | The two file lists; the new tests; the picker's keys |
 
@@ -206,8 +207,8 @@ What must stay true for them: each new function has only its new name; loading t
 | AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Offline: passed. In the game: not yet |
 | AC5 | 1 | Offline tests, QuestBlocker's included | Passed: 3 new tests, and QuestBlocker 87 of 87 |
 | AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Offline: passed; the key cases fail with the old lock. In the game: not yet |
-| AC8 | 8 to 11 | Offline tests against InventoryCompanion's present code | Not built yet |
-| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 52 of 52 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with the clone |
+| AC8 | 8 to 11 | Offline tests against InventoryCompanion's present code | Passed, with 1,000 made-up rows of requests, 20,000 of patterns, 5,000 lists and 20,000 dropped panels |
+| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 64 of 64 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with the clone |
 
 Offline tests can't prove what the window looks like, how its keys and a gamepad work, or that the game sends the two fence events as its code suggests. If the check in the game shows that it doesn't, store and fence become one answer, as the spec says.
 
@@ -220,6 +221,7 @@ Offline tests can't prove what the window looks like, how its keys and a gamepad
 - **6, the icon picker** (38a7070): the cases for the two keys run only with the new library, as 1.1.1 must fail them.
 - **7, changelog and readme:** the developer readme (`README.md`, 9f112b3) names the groups and the helpers. Tim saved the changelog and the ESOUI readme text (34810fc).
 - **After that** (5cd9fb5): `Interactions.lua` names its events itself, as InventoryCompanion's tests load the library without its start-up file. Those tests pass with the clone: 611 of 611.
+- **8 to 11, the four helpers from InventoryCompanion:** the copies in the tests were cut from the source at 1d62cb1e by a script, so they are the same. Thirteen of fourteen mistakes put into the code on purpose made a test fail; for the fourteenth, a panel exactly as far away as the distance, a case was added. When two ways clear are equally short, the first one counts, up before down, as in InventoryCompanion.
 
 ## Review rounds
 

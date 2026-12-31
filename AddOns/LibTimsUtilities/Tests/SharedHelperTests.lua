@@ -10,7 +10,8 @@ function GetSharedHelperTests()
         Text = { "FormatTime", "FormatBigNumber", "EscapeEsoMarkup", "UnCamelCase" },
         Geometry = { "Intersects", "Clamp" },
     }
-    local ungrouped = { "RegisterAddon", "DisplayName", "CreateTimer", "ValuesEqual", "RegisterConfirmation" }
+    local ungrouped = { "RegisterAddon", "DisplayName", "CreateTimer", "ValuesEqual", "RegisterConfirmation",
+        "CreateRefreshQueue", "MoveSelected" }
     local testFunctions = { "InitializeReviewTestData", "GetObservedTestDefinitions", "RunObservedTest",
         "CancelObservedTest", "RunReleaseUnitTests" }
 
