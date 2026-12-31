@@ -9,7 +9,7 @@ Kind of build: quiet, decided by Tim on 31/12/26
 Owner: @Tim-P
 Updated: 31/12/26
 
-Code: clone `C:\git\InventoryCompanion-library`, branch `feature/lib-utilities`, from e4fe8f7a. Library: branch `feature/shared-helpers`, 211945d when this was written.
+Code: clone `C:\git\InventoryCompanion-library`, branch `feature/lib-utilities`, from e4fe8f7a. Library: branch `feature/shared-helpers`, 211945d, reviewed without anything serious on 31/12/26.
 
 ## Subtasks
 
@@ -88,9 +88,9 @@ Each leaves the addon working with the library's branch. Each is tested offline 
 ### Task 5: snapping
 
 - `SnapDrop` keeps what is the addon's: which panels and areas count, and leaving the panel alone when the place has changed. The sums go, for `Geometry.SnapPanel` with `SNAP_DISTANCE` and `SNAP_GAP`.
-- The areas to keep free are the obstacles without the panel that is moved, as now.
+- The library gets only rectangles, so it can't tell which one is the panel that is moved. `SnapDrop` therefore leaves that panel out of both lists, as the present code does. Otherwise Quick Transfers, which is an obstacle itself at a bank, would no longer snap there.
 - Its two callers compare the result with the dropped position to see whether to place the panel. So when `x` and `y` are the same, `SnapDrop` returns the table that it got.
-- Tests: the present snapping tests, and one that a panel which stays isn't placed again.
+- Tests: the present snapping tests, one that a panel which stays isn't placed again, and one that drops Quick Transfers near another panel at a bank and expects it to snap. That last one must fail when the moved panel is left in the list; I try that once.
 
 ### Task 6: the refresh queue
 
