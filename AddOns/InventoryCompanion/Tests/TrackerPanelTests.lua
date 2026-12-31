@@ -1887,6 +1887,30 @@ function this.GetTrackerPanelTests()
         assert(InventoryCompanion_ItemTrackerFloat.height <= 240)
     end)
 
+    Add("A redraw leaves the tracker's place to the layout, which has the last word", function()
+        Setup({ 30 }, 50, true)
+        local tracker, isNormal, seenTop = InventoryCompanion_ItemTrackerFloat, false, nil
+        this.PanelLayout.IsNormalContext = function() return isNormal end
+        this.PanelLayout.UpdateVisibility = function()
+            seenTop = tracker:GetTop()
+            tracker:SetAnchor(TOPLEFT, GuiRoot, TOPLEFT, 1030, 71)
+        end
+        local _, rules, snapshot = this.GetTrackerDisplayList()
+        for _, Redraw in ipairs({
+            function() this.RefreshItemTrackerPanel() end,
+            function() this.RenderTrackerSnapshot(snapshot, rules, this.GetActiveTrackedItems(), false) end,
+        }) do
+            for _, normal in ipairs({ false, true }) do
+                isNormal, seenTop = normal, nil
+                tracker:SetAnchor(TOPLEFT, GuiRoot, TOPLEFT, 50, 1000)
+                Redraw()
+                assert(tracker.height > 80, "It must be too high for its place")
+                Equal(seenTop, normal and 1080 - tracker.height or 1000)
+                assert(tracker:GetLeft() == 1030 and tracker:GetTop() == 71, "Nothing may place it after the layout")
+            end
+        end
+    end)
+
     Add("Tracker keeps Miscellaneous and zero-stock filtering in the row policy", function()
         Setup({ 1, 3 }, 5, false)
         this.UpdateRuleFlag("group1", "group", false)

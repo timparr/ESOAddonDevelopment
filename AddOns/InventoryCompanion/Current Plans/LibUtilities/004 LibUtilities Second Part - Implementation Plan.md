@@ -199,3 +199,4 @@ Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on 
 ## Review rounds
 
 1. On 31/12/26, at 0b5184cc and 2d879f6: nothing serious. It suggested the small mends in the record above.
+2. On 31/12/26, at 4f329e8b (subtask 10): nothing serious. It asked for two tests, that a hidden tracker keeps being updated and that a redraw leaves its place to the layout. Both were seen to fail with the code broken in a copy: 618 of 618 on the clone.

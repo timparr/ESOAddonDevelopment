@@ -202,6 +202,7 @@ function GetPanelLayoutTests()
                     local writes = state.tracker.writes
                     layout.UpdateContext()
                     AssertAt(state.tracker, 1030, 71, place)
+                    assert(not layout.IsNormalContext(), "The tracker's own redraw must leave the position to the layout")
                     for _ = 1, 5 do layout.UpdateContext() end
                     assert(state.tracker.writes == writes + 1, "It is placed once, and stays put")
                     state.place, ZO_CompassFrame.hidden = nil, false
@@ -219,13 +220,16 @@ function GetPanelLayoutTests()
                 for _, case in ipairs({
                     { 1920, 378, 1011 }, { 1920, 379 }, { 1728, 186, 1011 }, { 1728, 187 }, { 1500, 10 }, { 2560, 340, 1350 },
                 }) do
-                    local _, layout, state = GamepadFixture(case[1], case[2])
+                    local addon, layout, state = GamepadFixture(case[1], case[2])
+                    local needed
+                    addon.SetVisibilityTickerNeeded = function(value) needed = value end
                     state.place = LibTimsUtilities.Interactions.Inventory
                     for _, compassHidden in ipairs({ true, false }) do
                         ZO_CompassFrame.hidden = compassHidden
                         layout.UpdateContext()
                         if case[3] then AssertAt(state.tracker, case[3], 71, case[1] .. " wide")
                         else assert(state.tracker.hidden, case[1] .. " wide, tracker " .. case[2]) end
+                        assert(needed == true, "Without the updates, a hidden tracker would never come back")
                     end
                     state.place = nil
                     layout.UpdateContext()
