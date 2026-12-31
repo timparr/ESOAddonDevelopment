@@ -168,5 +168,44 @@ function GetSharedHelperTests()
         assert(equal > 500, "Too few equal tables to prove anything: " .. equal)
     end)
 
+    Add("big numbers show no needless zeros and come back as one value", function()
+        for value, expected in pairs({
+            [0] = "0", [999] = "999", [999.5] = "999.5", [-5] = "-5", [-1500000] = "-1500000", [1000] = "1k", [1040] = "1k", [1060] = "1.1k",
+            [1500] = "1.5k", [10000] = "10k", [100000] = "100k", [999949] = "999.9k", [999950] = "1m",
+            [999960] = "1m", [1000000] = "1m", [1004000] = "1m", [1050000] = "1.05m", [1500000] = "1.5m",
+            [10000000] = "10m", [100000000] = "100m", [1000000000] = "1000m",
+        }) do
+            local actual = lib.Text.FormatBigNumber(value)
+            assert(actual == expected, value .. " gave " .. actual)
+            assert(select("#", lib.Text.FormatBigNumber(value)) == 1)
+        end
+        assert(lib.Text.FormatBigNumber(nil) == "0" and lib.Text.FormatBigNumber(false) == "0")
+    end)
+
+    Add("big numbers differ from 1.1.1 only in zeros and in 1000k", function()
+        local function Old(value)
+            if value >= 1000000 then
+                return (string.format("%.2fm", value / 1000000):gsub("0+$", ""):gsub("%.$", ""))
+            elseif value >= 1000 then
+                return (string.format("%.1fk", value / 1000):gsub("%.0+", ""))
+            end
+            return tostring(value)
+        end
+        local function Check(value)
+            local old, new = Old(value), lib.Text.FormatBigNumber(value)
+            if old == "1000k" then
+                assert(new == "1m", value .. " gave " .. new)
+            elseif old:sub(-1) == "m" then
+                assert(new:sub(-1) == "m" and tonumber(new:sub(1, -2)) == tonumber(old:sub(1, -2)), value .. " gave " .. new)
+                assert(not new:find("%.%d*0m$") and not new:find("%.m$"), value .. " gave " .. new)
+            else
+                assert(new == old, value .. " gave " .. new .. " instead of " .. old)
+            end
+        end
+        for value = 0, 1100000, 7 do Check(value) end
+        for value = 999000, 1011000 do Check(value) end
+        for value = 1000000, 300000000, 12347 do Check(value) end
+    end)
+
     return tests
 end
