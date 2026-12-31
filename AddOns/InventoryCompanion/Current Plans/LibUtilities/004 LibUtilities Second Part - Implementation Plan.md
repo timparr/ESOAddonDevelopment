@@ -20,7 +20,7 @@ Each leaves the addon working with the library's branch. Each is tested offline 
 - [ ] 3. Matching with wildcards. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Core/ScanPerformance.lua`.
 - [x] 4. Moving selected entries. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Tracking/EditPanelAutoCategoryTab.lua`, `Tracking/EditPanelCurrenciesTab.lua`.
 - [x] 5. Snapping a panel. File: `Tracking/PanelLayout.lua`.
-- [ ] 6. The refresh queue. File: `Core/Events.lua`.
+- [x] 6. The refresh queue. File: `Core/Events.lua`.
 - [ ] 7. The confirmation windows. Files: `Core/Settings.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/AutoCategoryIntegration.lua`.
 - [ ] 8. The release check's findings. Files: `Tracking/AutoCategoryIntegration.lua`, `Tracking/ItemDatabase.lua`, `Core/ScanPerformance.lua`.
 - [ ] 9. The proposed wording for the changelog and the ESOUI description, with a line about the gamepad. It goes to the coordinator, and no file changes until Tim saves it.
@@ -174,6 +174,7 @@ Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on 
 - **Subtask 2:** built as planned.
 - **Subtask 4:** built as planned.
 - **Subtask 5:** built as planned. With the moved panel left in the list, the new test at a bank fails, and so does the present one for shared snapping. The obstacles are still collected first, because that can move Quick Transfers.
+- **Subtask 6:** built as planned.
 
 ## Review rounds
 
