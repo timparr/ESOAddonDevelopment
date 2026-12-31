@@ -39,7 +39,7 @@ function this.RunGroupMarkerAcceptanceTests()
         AddMarkerDraft("acceptance", profile)
         ClearMarkerDrafts()
         assert(#draftMarkers == 0 and draftGroupName == nil and draftProfile == nil)
-        assert(this.SavedValuesEqual(before, profile), "Draft changed saved profile")
+        assert(LibTimsUtilities.ValuesEqual(before, profile), "Draft changed saved profile")
     end)
     draftMarkers, draftGroupName, draftProfile = originalDrafts, originalGroup, originalProfile
     return results

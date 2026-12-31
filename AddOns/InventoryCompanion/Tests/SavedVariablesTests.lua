@@ -330,7 +330,7 @@ function GetSavedVariablesTests()
                     local addon, calls = LoadAddon(saved)
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "character-owned")
-                    assert(addon.SavedValuesEqual(saved, before), "Rejected transfer data must remain untouched")
+                    assert(LibTimsUtilities.ValuesEqual(saved, before), "Rejected transfer data must remain untouched")
                 end
             end,
         },
@@ -349,7 +349,7 @@ function GetSavedVariablesTests()
                 assert(restored.GetItemTransfersPanelPosition("houseBank").offsetY == 240)
                 local before = restored.CopySavedValue(restored.character.itemTransfersPanelPositions)
                 local ok = pcall(restored.SaveItemTransfersPanelPosition, "bank", math.huge, 0)
-                assert(not ok and restored.SavedValuesEqual(before, restored.character.itemTransfersPanelPositions))
+                assert(not ok and LibTimsUtilities.ValuesEqual(before, restored.character.itemTransfersPanelPositions))
             end,
         },
         {
@@ -373,8 +373,8 @@ function GetSavedVariablesTests()
                 local beforeAccount = addon.CopySavedValue(account.trackedRules)
                 local beforeCharacter = addon.CopySavedValue(character.trackedRules)
                 addon.PrepareSavedVariables()
-                assert(addon.SavedValuesEqual(account.trackedRules, beforeAccount)
-                    and addon.SavedValuesEqual(character.trackedRules, beforeCharacter)
+                assert(LibTimsUtilities.ValuesEqual(account.trackedRules, beforeAccount)
+                    and LibTimsUtilities.ValuesEqual(character.trackedRules, beforeCharacter)
                     and account.unrelated.keep)
             end,
         },
@@ -398,8 +398,8 @@ function GetSavedVariablesTests()
                 local beforeBackup = addon.CopySavedValue(account.accountWideListBackup.trackedRules)
                 addon.PrepareSavedVariables()
                 assert(account.version == 16 and inactive.version == 16 and other.version == 16)
-                assert(addon.SavedValuesEqual(account.trackedRules, beforeRules)
-                    and addon.SavedValuesEqual(account.accountWideListBackup.trackedRules, beforeBackup)
+                assert(LibTimsUtilities.ValuesEqual(account.trackedRules, beforeRules)
+                    and LibTimsUtilities.ValuesEqual(account.accountWideListBackup.trackedRules, beforeBackup)
                     and inactive.unrelated.keep and other.unrelated.keep)
                 assert(account.trackedRules.custom.itemFilters == nil,
                     "Migration must not add filter fields to existing groups")
@@ -421,8 +421,8 @@ function GetSavedVariablesTests()
                 local active = addon.CopySavedValue(account.trackedRules)
                 local backup = addon.CopySavedValue(account.accountWideListBackup.trackedRules)
                 addon.PrepareSavedVariables()
-                assert(account.version == 16 and addon.SavedValuesEqual(account.trackedRules, active)
-                    and addon.SavedValuesEqual(account.accountWideListBackup.trackedRules, backup))
+                assert(account.version == 16 and LibTimsUtilities.ValuesEqual(account.trackedRules, active)
+                    and LibTimsUtilities.ValuesEqual(account.accountWideListBackup.trackedRules, backup))
             end,
         },
         {
@@ -450,7 +450,7 @@ function GetSavedVariablesTests()
                     assert(addon.SettingsVersion == 16)
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "unknown filter ID")
-                    assert(addon.SavedValuesEqual(saved, before),
+                    assert(LibTimsUtilities.ValuesEqual(saved, before),
                         "Schema-16 DEV must reject newer data before any mutation")
                 end
             end,
@@ -471,7 +471,7 @@ function GetSavedVariablesTests()
                     local addon, calls = LoadAddon(saved)
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "itemFilters")
-                    assert(addon.SavedValuesEqual(saved, before), "Invalid filters must not partially migrate data")
+                    assert(LibTimsUtilities.ValuesEqual(saved, before), "Invalid filters must not partially migrate data")
                 end
             end,
         },
@@ -495,7 +495,7 @@ function GetSavedVariablesTests()
                     local addon, calls = LoadAddon(saved, 15, true)
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "supports version 15")
-                    assert(addon.SavedValuesEqual(saved, before),
+                    assert(LibTimsUtilities.ValuesEqual(saved, before),
                         "Schema-15 reader must not mutate newer currency destination data")
                 end
             end,
@@ -520,7 +520,7 @@ function GetSavedVariablesTests()
                     assert(addon.SettingsVersion == 15)
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "supports version 15")
-                    assert(addon.SavedValuesEqual(saved, before),
+                    assert(LibTimsUtilities.ValuesEqual(saved, before),
                         "Schema-15 DEV must reject newer data before any mutation")
                 end
             end,
@@ -544,7 +544,7 @@ function GetSavedVariablesTests()
                     assert(addon.SettingsVersion == 14 and addon.SettingsName == "InventoryCompanion_SavedVariables_dev")
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "supports version 14")
-                    assert(addon.SavedValuesEqual(saved, before),
+                    assert(LibTimsUtilities.ValuesEqual(saved, before),
                         "Schema-14 DEV must reject newer data before any mutation")
                 end
             end,
@@ -630,7 +630,7 @@ function GetSavedVariablesTests()
                     assert(addon.SettingsVersion == 11, "Test must load the actual released schema-11 reader")
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "supports version 11")
-                    assert(addon.SavedValuesEqual(saved, before),
+                    assert(LibTimsUtilities.ValuesEqual(saved, before),
                         "Released schema-11 reader must refuse newer data before any saved-data mutation")
                 end
               end
@@ -654,7 +654,7 @@ function GetSavedVariablesTests()
                     local addon, calls = LoadAddon(saved, true)
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "supports version 10")
-                    assert(addon.SavedValuesEqual(saved, before),
+                    assert(LibTimsUtilities.ValuesEqual(saved, before),
                         "Released reader must not modify any saved data before rejecting a newer schema")
                 end
             end,
@@ -717,7 +717,7 @@ function GetSavedVariablesTests()
                 source.PanelSettings.Currency.currencyGridColumns = nil
                 local sourceBefore = addon.CopySavedValue(source)
                 assert(addon.CopyProfile("source"))
-                assert(addon.SavedValuesEqual(source, sourceBefore),
+                assert(LibTimsUtilities.ValuesEqual(source, sourceBefore),
                     "Defaulting copied preferences must not mutate the source")
                 assert(destination.PanelSettings.Currency.currencyGridColumns == 3,
                     "Copying a profile must default a missing column count")
@@ -740,8 +740,8 @@ function GetSavedVariablesTests()
                 source.PanelSettings["capacity:bag"].showBar = "yes"
                 sourceBefore = addon.CopySavedValue(source)
                 assert(not pcall(addon.CopyProfile, "source"))
-                assert(addon.SavedValuesEqual(destination, before), "Invalid import must not partially replace any fields")
-                assert(addon.SavedValuesEqual(source, sourceBefore),
+                assert(LibTimsUtilities.ValuesEqual(destination, before), "Invalid import must not partially replace any fields")
+                assert(LibTimsUtilities.ValuesEqual(source, sourceBefore),
                     "A rejected copy must leave its source unchanged")
             end,
         },
@@ -851,7 +851,7 @@ function GetSavedVariablesTests()
                     and account.currencyOffsetX == nil and account.currencyGridColumns == nil)
                 local first = addon.CopySavedValue(account.PanelSettings)
                 addon.PrepareSavedVariables()
-                assert(addon.SavedValuesEqual(account.PanelSettings, first),
+                assert(LibTimsUtilities.ValuesEqual(account.PanelSettings, first),
                     "Schema-11 preparation must preserve the complete converted panel tree")
             end,
         },
@@ -928,7 +928,7 @@ function GetSavedVariablesTests()
                     local addon = LoadAddon(saved)
                     local before = addon.CopySavedValue(saved)
                     local ok = pcall(addon.PrepareSavedVariables)
-                    assert(not ok and addon.SavedValuesEqual(saved, before),
+                    assert(not ok and LibTimsUtilities.ValuesEqual(saved, before),
                         "Malformed layout case " .. tostring(caseIndex)
                             .. " must not partially publish another profile's schema migration")
                 end
@@ -946,7 +946,7 @@ function GetSavedVariablesTests()
                     local addon = LoadAddon(saved)
                     local before = addon.CopySavedValue(saved)
                     assert(not pcall(addon.PrepareSavedVariables)
-                        and addon.SavedValuesEqual(saved, before),
+                        and LibTimsUtilities.ValuesEqual(saved, before),
                         "A schema collision must not overwrite data or partially publish a migration")
                 end
             end,
@@ -976,7 +976,7 @@ function GetSavedVariablesTests()
                     }
                     local before = addon.CopySavedValue(saved)
                     AssertStopped(addon, calls, "collides with virtual group")
-                    assert(addon.SavedValuesEqual(saved, before) and profile.version == 11,
+                    assert(LibTimsUtilities.ValuesEqual(saved, before) and profile.version == 11,
                         "A built-in/virtual name conflict must not alter any saved data or version")
                 end
             end,
@@ -1056,7 +1056,7 @@ function GetSavedVariablesTests()
                         and order.displayPositions["ic:custom_collision"] == nil
                         and order.displayPositions["ic:custom_miscellaneous"] == 4)
                 end
-                assert(addon.SavedValuesEqual(caseOnly.trackedRules, caseOnlyRules)
+                assert(LibTimsUtilities.ValuesEqual(caseOnly.trackedRules, caseOnlyRules)
                     and caseOnly.trackedRules.uppercase_collision.displayName == "FURNITURE MATERIALS")
             end,
         },
@@ -1280,7 +1280,7 @@ function GetSavedVariablesTests()
                         saved.Default.account[location] = profile
                     end
                     local addon, calls = LoadAddon(saved)
-                    local before, equal = addon.CopySavedValue(saved), addon.SavedValuesEqual
+                    local before, equal = addon.CopySavedValue(saved), LibTimsUtilities.ValuesEqual
                     assert(loadstring(Schema9InitSource))()
                     assert(loadstring(Schema9ConstantsSource))()
                     assert(loadstring(Schema9DatabaseSource))()
@@ -1319,8 +1319,8 @@ function GetSavedVariablesTests()
                 local rules, unrelated = addon.CopySavedValue(account.trackedRules),
                     addon.CopySavedValue(account.unrelated)
                 addon.PrepareSavedVariables()
-                assert(calls.constructors == 0 and addon.SavedValuesEqual(account.trackedRules, rules)
-                    and addon.SavedValuesEqual(account.unrelated, unrelated))
+                assert(calls.constructors == 0 and LibTimsUtilities.ValuesEqual(account.trackedRules, rules)
+                    and LibTimsUtilities.ValuesEqual(account.unrelated, unrelated))
                 for _, profile in ipairs({ account, character, inactive }) do
                     assert(profile.version == 17)
                     for _, context in ipairs(addon.AutoCategoryIntegration.GetContexts()) do
@@ -1345,7 +1345,7 @@ function GetSavedVariablesTests()
                 assert(account.autoCategoryOrder.contexts.bank.display[1] == "ic:__ic_other"
                     and account.autoCategoryOrder.contexts.bank.hidden["ic:custom"])
                 calls.initialize()
-                assert(addon.state.isLoaded and addon.SavedValuesEqual(account.trackedRules, rules))
+                assert(addon.state.isLoaded and LibTimsUtilities.ValuesEqual(account.trackedRules, rules))
             end,
         },
         {
@@ -1531,7 +1531,7 @@ function GetSavedVariablesTests()
                 addon.PrepareSavedVariables()
                 assert(configured.version == 17 and configured.autoCategorySetupComplete == true)
                 assert(ordered.version == 17 and ordered.autoCategorySetupComplete == true)
-                assert(addon.SavedValuesEqual(configured.trackedRules, rules) and configured.unrelated.keep)
+                assert(LibTimsUtilities.ValuesEqual(configured.trackedRules, rules) and configured.unrelated.keep)
                 assert(unused.version == 17 and unused.autoCategorySetupComplete == nil
                     and unused.autoCategoryOrder == nil and unused.itemListInitialized == false)
             end,
@@ -1638,14 +1638,14 @@ function GetSavedVariablesTests()
                 for _, profile in ipairs({ account, inactive, other }) do
                     assert(profile.version == 17, "Inactive profiles and accounts must upgrade")
                 end
-                assert(addon.SavedValuesEqual(account.trackedRules, expectedRules)
-                    and addon.SavedValuesEqual(account.trackedItems, expectedItems),
+                assert(LibTimsUtilities.ValuesEqual(account.trackedRules, expectedRules)
+                    and LibTimsUtilities.ValuesEqual(account.trackedItems, expectedItems),
                     "Version-only migration must preserve saved tables")
                 assert(rules.builtin.display.notify and rules.builtin.display.notifyHud == false)
                 assert(items[10].display.show == false and items[10].display.showBank and items[10].keep)
                 assert(account.keep.value == 42 and inactive.bankItemDelay == 456)
                 calls.initialize()
-                assert(addon.state.isLoaded and addon.SavedValuesEqual(account.trackedItems, expectedItems)
+                assert(addon.state.isLoaded and LibTimsUtilities.ValuesEqual(account.trackedItems, expectedItems)
                     and account.keep.value == 42,
                     "ZOS constructors must not erase upgraded profiles")
                 local display = addon.ResolveItemDisplay(items[10].display)
@@ -1702,7 +1702,7 @@ function GetSavedVariablesTests()
                 local addon = LoadAddon({ Default = { account = { ["$AccountWide"] = profile } } })
                 local expectedRules = addon.CopySavedValue(rules)
                 addon.PrepareSavedVariables()
-                assert(profile.version == 17 and addon.SavedValuesEqual(profile.trackedRules, expectedRules)
+                assert(profile.version == 17 and LibTimsUtilities.ValuesEqual(profile.trackedRules, expectedRules)
                     and profile.keep.value == 7)
                 assert(profile.autoCategorySetupComplete == nil)
                 assert(profile.autoCategoryIntegrationEnabled == nil and profile.autoCategoryOrder.contexts.backpack,
@@ -1875,7 +1875,7 @@ function GetSavedVariablesTests()
                 assert(settings.currencyPreferences[1].locations[1].hidden)
                 assert(settings.currencyPreferences[1].unrelated == "preserve")
                 assert(settings.currencyPreferences[2] == nil and settings.currencyGridColumns == 2)
-                assert(addon.SavedValuesEqual(snapshot, addon.CaptureEditorState("currencies")))
+                assert(LibTimsUtilities.ValuesEqual(snapshot, addon.CaptureEditorState("currencies")))
             end,
         },
         {
@@ -1908,7 +1908,7 @@ function GetSavedVariablesTests()
                 character.PanelSettings.Currency.currencyPreferences[2].notifyHud = nil
                 local before = addon.CopySavedValue(saved)
                 local ok = pcall(addon.PrepareSavedVariables)
-                assert(not ok and addon.SavedValuesEqual(saved, before),
+                assert(not ok and LibTimsUtilities.ValuesEqual(saved, before),
                     "Malformed destinations must not partly migrate other profiles")
             end,
         },
@@ -2051,7 +2051,7 @@ function GetSavedVariablesTests()
                         local before = addon.CopySavedValue(saved)
                         assert(addon.SettingsVersion == 16)
                         AssertStopped(addon, calls, "uses saved-variable version 17")
-                        assert(addon.SavedValuesEqual(saved, before),
+                        assert(LibTimsUtilities.ValuesEqual(saved, before),
                             "Older reader must reject schema 17 without changing either global")
                     end
                 end
@@ -2074,7 +2074,7 @@ function GetSavedVariablesTests()
                         local before = addon.CopySavedValue(saved)
                         AssertStopped(addon, calls, reader == 17 and "unknown filter ID"
                             or "uses saved-variable version 17")
-                        assert(addon.SavedValuesEqual(saved, before),
+                        assert(LibTimsUtilities.ValuesEqual(saved, before),
                             "Older reader must reject TTC data before changing any profile")
                     end
                 end
@@ -2094,7 +2094,7 @@ function GetSavedVariablesTests()
                     local addon, calls = LoadAddon(saved, 17, true)
                     local before = addon.CopySavedValue(settings)
                     calls.initialize()
-                    assert(addon.SavedValuesEqual(settings, before),
+                    assert(LibTimsUtilities.ValuesEqual(settings, before),
                         "Earlier same-schema initialization must preserve TTC settings without TTC group filters")
                 end
             end,
@@ -2141,7 +2141,7 @@ function GetSavedVariablesTests()
                     addon, calls = LoadAddon(failing)
                     local before = addon.CopySavedValue(failing)
                     AssertStopped(addon, calls)
-                    assert(addon.SavedValuesEqual(failing, before), "Invalid modes must not change any profile")
+                    assert(LibTimsUtilities.ValuesEqual(failing, before), "Invalid modes must not change any profile")
                 end
             end,
         },
@@ -2210,7 +2210,7 @@ function GetSavedVariablesTests()
                     and addon.GetRuntimeRules().custom.icon == "Other/icon.dds")
                 local before = addon.CopySavedValue(account.trackedRules)
                 assert(not pcall(addon.SetRuleIcon, "custom", "invalid", { 1, 1, 1, 1 })
-                    and addon.SavedValuesEqual(account.trackedRules, before))
+                    and LibTimsUtilities.ValuesEqual(account.trackedRules, before))
 
                 for _, presentation in ipairs({
                     { icon = "not-a-texture" },
@@ -2227,7 +2227,7 @@ function GetSavedVariablesTests()
                     addon, calls = LoadAddon(failing)
                     before = addon.CopySavedValue(failing)
                     AssertStopped(addon, calls)
-                    assert(addon.SavedValuesEqual(failing, before), "Invalid presentation must not change any profile")
+                    assert(LibTimsUtilities.ValuesEqual(failing, before), "Invalid presentation must not change any profile")
                 end
             end,
         },
@@ -2239,7 +2239,7 @@ function GetSavedVariablesTests()
                     PanelSettings = { Currency = { summaryOrder = order } } }
                 local addon, calls = LoadAddon({ Default = { account = { ["$AccountWide"] = account } } })
                 calls.initialize()
-                assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder, order))
+                assert(LibTimsUtilities.ValuesEqual(account.PanelSettings.Currency.summaryOrder, order))
                 for _, badOrder in ipairs({
                     { "currency:1", "currency:1" },
                     { [1] = "capacity:bag", [3] = "capacity:bank" },
@@ -2252,7 +2252,7 @@ function GetSavedVariablesTests()
                     addon, calls = LoadAddon(failing)
                     local before = addon.CopySavedValue(failing)
                     AssertStopped(addon, calls)
-                    assert(addon.SavedValuesEqual(failing, before), "Invalid Summary order must not change profiles")
+                    assert(LibTimsUtilities.ValuesEqual(failing, before), "Invalid Summary order must not change profiles")
                 end
             end,
         },
@@ -2266,8 +2266,8 @@ function GetSavedVariablesTests()
                 local addon, calls = LoadAddon({ Default = { account = { ["$AccountWide"] = account, character = character } } })
                 calls.initialize()
                 assert(addon.state.isLoaded)
-                assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder, { "currency:1", "group:custom" }))
-                assert(addon.SavedValuesEqual(character.PanelSettings.Currency.summaryOrder, { "capacity:bag", "group:builtin" }))
+                assert(LibTimsUtilities.ValuesEqual(account.PanelSettings.Currency.summaryOrder, { "currency:1", "group:custom" }))
+                assert(LibTimsUtilities.ValuesEqual(character.PanelSettings.Currency.summaryOrder, { "capacity:bag", "group:builtin" }))
             end,
         },
         {
@@ -2285,8 +2285,8 @@ function GetSavedVariablesTests()
                 account.autoCategoryOrder.contexts.backpack.display = { "ic:custom", "ic:builtin" }
                 SLASH_COMMANDS["/icclearoverrides"]()
                 assert(next(account.trackedRules) == nil)
-                assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder, { "currency:1", "group:builtin" }))
-                assert(addon.SavedValuesEqual(account.autoCategoryOrder.contexts.backpack.display, { "ic:builtin" }))
+                assert(LibTimsUtilities.ValuesEqual(account.PanelSettings.Currency.summaryOrder, { "currency:1", "group:builtin" }))
+                assert(LibTimsUtilities.ValuesEqual(account.autoCategoryOrder.contexts.backpack.display, { "ic:builtin" }))
                 for _, damaged in ipairs({ false, {}, { contexts = { backpack = { display = { "ic:one" } } } } }) do
                     account.trackedRules = { one = { patterns = { "*" } }, two = { patterns = { "*" } } }
                     account.autoCategoryOrder = damaged
@@ -2310,7 +2310,7 @@ function GetSavedVariablesTests()
                 local rule = addon.GetRuntimeRules().builtin
                 assert(account.trackedRules.custom == nil and rule.display.displayMode == "headingOnly"
                     and rule.icon == "Custom/icon.dds" and rule.summary.show == "bag")
-                assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder,
+                assert(LibTimsUtilities.ValuesEqual(account.PanelSettings.Currency.summaryOrder,
                     { "currency:1", "group:builtin" }))
             end,
         },
@@ -2332,7 +2332,7 @@ function GetSavedVariablesTests()
                 addon.RefreshCurrencyPanel = function() end
                 local snapshot = addon.CaptureEditorState("groups")
                 addon.DeleteCustomRule("custom")
-                assert(account.trackedRules.custom == nil and addon.SavedValuesEqual(
+                assert(account.trackedRules.custom == nil and LibTimsUtilities.ValuesEqual(
                     account.PanelSettings.Currency.summaryOrder,
                     { "currency:1", "capacity:bag", "group:other", "currency:2" }))
                 account.PanelSettings.Currency.summaryOrder =
@@ -2341,7 +2341,7 @@ function GetSavedVariablesTests()
                 assert(addon.RestoreEditorState("groups", snapshot))
                 assert(account.trackedRules.custom.icon == "Custom/icon.dds"
                     and account.trackedRules.custom.summary.show == "bag")
-                assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder,
+                assert(LibTimsUtilities.ValuesEqual(account.PanelSettings.Currency.summaryOrder,
                     { "currency:2", "group:custom", "capacity:bag", "group:other", "currency:1" }))
                 assert(account.PanelSettings.Currency.currencyPreferences[1].notifyChat == false)
             end,
@@ -2370,7 +2370,7 @@ function GetSavedVariablesTests()
                 assert(account.trackedRules.custom.summary.show == "bag"
                     and account.trackedRules.other.summary == nil
                     and account.trackedRules.custom.icon == "Custom/new.dds")
-                assert(addon.SavedValuesEqual(account.PanelSettings.Currency.summaryOrder,
+                assert(LibTimsUtilities.ValuesEqual(account.PanelSettings.Currency.summaryOrder,
                     { "currency:1", "group:custom", "capacity:bag" }))
                 assert(account.PanelSettings.Currency.currencyPreferences[1].notifyChat == true)
             end,
@@ -2394,12 +2394,12 @@ function GetSavedVariablesTests()
                 character.PanelSettings.Currency.summaryOrder[1] = "currency:1"
                 assert(account.PanelSettings.Currency.summaryOrder[1] == "group:custom")
                 assert(addon.CopyProfile("$AccountWide"))
-                assert(addon.SavedValuesEqual(character.PanelSettings.Currency.summaryOrder,
+                assert(LibTimsUtilities.ValuesEqual(character.PanelSettings.Currency.summaryOrder,
                     { "group:custom", "currency:1" }))
                 local before = addon.CopySavedValue(character)
                 account.PanelSettings.Currency.summaryOrder = { "group:missing" }
                 assert(not pcall(addon.CopyProfile, "$AccountWide"))
-                assert(addon.SavedValuesEqual(character, before), "Invalid source must not modify the destination")
+                assert(LibTimsUtilities.ValuesEqual(character, before), "Invalid source must not modify the destination")
             end,
         },
         {
@@ -2428,7 +2428,7 @@ function GetSavedVariablesTests()
                 GetCurrencyPlayerStoredLocation, CanCurrencyBeStoredInLocation = previousLocation, previousBankSupport
                 assert(ok, tostring(failure))
                 local panel = account.PanelSettings.Currency
-                assert(addon.SavedValuesEqual(panel.summaryOrder, {
+                assert(LibTimsUtilities.ValuesEqual(panel.summaryOrder, {
                     "currency:99", "currency:2", "currency:4", "currency:1",
                     "capacity:bag", "currency:3", "capacity:bank",
                 }))
@@ -2473,11 +2473,11 @@ function GetSavedVariablesTests()
                 assert(table.concat(addon.GetRuntimeRules().builtin.patterns, ",") == "b,c", "Account effective patterns must survive")
                 local migratedRules = addon.CopySavedValue(bank.trackedRules)
                 addon.PrepareSavedVariables()
-                assert(addon.SavedValuesEqual(bank.trackedRules, migratedRules),
+                assert(LibTimsUtilities.ValuesEqual(bank.trackedRules, migratedRules),
                     "Repeated preparation must preserve current rules")
                 local reloaded, reloadCalls = LoadAddon(saved)
                 reloadCalls.initialize()
-                assert(reloaded.state.isLoaded and reloaded.SavedValuesEqual(bank.trackedRules, migratedRules),
+                assert(reloaded.state.isLoaded and LibTimsUtilities.ValuesEqual(bank.trackedRules, migratedRules),
                     "A reload must preserve migrated values")
             end,
         },

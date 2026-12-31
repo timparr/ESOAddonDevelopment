@@ -305,7 +305,7 @@ function this.GetGroupEditorTests()
         local trackerRefreshes = hudRefreshes
         picker.Confirm("Custom/icon.dds", color)
         local saved = this.accountWide.trackedRules.default
-        assert(saved.icon == "Custom/icon.dds" and this.SavedValuesEqual(saved.iconColor, color))
+        assert(saved.icon == "Custom/icon.dds" and LibTimsUtilities.ValuesEqual(saved.iconColor, color))
         color[1] = 0.9
         assert(saved.iconColor[1] == 0.2, "Saved color must not alias the picker draft")
         assert(refreshes.snapshot == 1 and refreshes.currency == 1 and refreshes.events > events)
@@ -314,7 +314,7 @@ function this.GetGroupEditorTests()
         assert(not IconControl("Preview").hidden and IconControl("Preview").texture == saved.icon)
         assert(IconControl("Preview").color[2] == 0.3)
         Click(IconControl("Choose"))
-        assert(picker.draft.icon == saved.icon and this.SavedValuesEqual(picker.draft.color, saved.iconColor),
+        assert(picker.draft.icon == saved.icon and LibTimsUtilities.ValuesEqual(picker.draft.color, saved.iconColor),
             "Reopening must use the current saved selection")
     end)
 
@@ -422,7 +422,7 @@ function this.GetGroupEditorTests()
             Button("BtnConfirm")
             local icon = picker.GetIcons()[1]
             assert(not picker.IsOpen() and window.hidden and shown == 0)
-            assert(Saved().icon == icon and this.SavedValuesEqual(Saved().iconColor, { 0.2, 0.3, 0.4, 1 }))
+            assert(Saved().icon == icon and LibTimsUtilities.ValuesEqual(Saved().iconColor, { 0.2, 0.3, 0.4, 1 }))
 
             Click(IconControl("Choose"))
             Button("BtnResetColor")

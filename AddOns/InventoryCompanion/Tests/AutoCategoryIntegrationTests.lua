@@ -385,7 +385,7 @@ function this.GetAutoCategoryIntegrationTests()
                 alpha.customSetting = "keep"
                 integration.SetTTCViewEnabled(true)
                 assert(integration.IsTTCViewEnabled())
-                assert(this.SavedValuesEqual(normalOrder, this.accountWide.autoCategoryOrder))
+                assert(LibTimsUtilities.ValuesEqual(normalOrder, this.accountWide.autoCategoryOrder))
                 for _, context in ipairs(contexts) do
                     local bag = AutoCategory.saved.bags[context.bag]
                     local temporary, maxNormalPriority = {}, 0
@@ -405,7 +405,7 @@ function this.GetAutoCategoryIntegrationTests()
                 end
                 integration.SetTTCViewEnabled(false)
                 assert(not integration.IsTTCViewEnabled())
-                assert(this.SavedValuesEqual(normalOrder, this.accountWide.autoCategoryOrder))
+                assert(LibTimsUtilities.ValuesEqual(normalOrder, this.accountWide.autoCategoryOrder))
                 assert(alpha.customSetting == "keep")
                 for _, context in ipairs(contexts) do
                     for _, assignment in ipairs(AutoCategory.saved.bags[context.bag].rules) do
@@ -518,7 +518,7 @@ function this.GetAutoCategoryIntegrationTests()
                 AutoCategory.RefreshList = function() error("synthetic refresh failure") end
                 local ok, failure = pcall(integration.SetTTCViewEnabled, true)
                 assert(not ok and tostring(failure):find("synthetic refresh failure", 1, true), tostring(failure))
-                assert(not integration.IsTTCViewEnabled() and this.SavedValuesEqual(before, AutoCategory.saved.bags))
+                assert(not integration.IsTTCViewEnabled() and LibTimsUtilities.ValuesEqual(before, AutoCategory.saved.bags))
                 for _, definition in ipairs(AutoCategory.Plugins["Inventory Companion"].predef) do
                     assert(not definition.icRuleKey:find("__ic_ttc_view_", 1, true))
                 end
@@ -709,11 +709,11 @@ function this.GetAutoCategoryIntegrationTests()
                 local before = this.CopySavedValue(bag)
                 integration.ShowTestMutation("inject")
                 assert(shownSetup.definition.mainText.text(shownSetup):find("malformed", 1, true))
-                assert(this.SavedValuesEqual(before, bag), "Preview must not mutate assignments")
+                assert(LibTimsUtilities.ValuesEqual(before, bag), "Preview must not mutate assignments")
                 assert(shownSetup.definition.buttons[2].text == SI_DIALOG_CANCEL
                     and shownSetup.definition.buttons[2].callback == nil)
                 shownSetup = nil
-                assert(this.SavedValuesEqual(before, bag), "Declining must leave assignments unchanged")
+                assert(LibTimsUtilities.ValuesEqual(before, bag), "Declining must leave assignments unchanged")
                 integration.ShowTestMutation("inject")
                 ConfirmSetup()
                 assert(#bag == #before + 1 and integration.NeedsRecovery())
@@ -805,9 +805,9 @@ function this.GetAutoCategoryIntegrationTests()
                 integration.MoveEntries({ ["ic:beta"] = true }, "backpack", "matching", "top")
                 local priority = this.CopySavedValue(this.accountWide.autoCategoryOrder.contexts.backpack.matching)
                 assert(this.RestoreEditorState("autocategory", baseline, "backpack", "display"))
-                assert(this.SavedValuesEqual(this.accountWide.autoCategoryOrder.contexts.bank, bank))
-                assert(this.SavedValuesEqual(this.accountWide.autoCategoryOrder.contexts.backpack.matching, priority))
-                assert(this.SavedValuesEqual(this.CaptureEditorState("autocategory", "backpack", "display"), baseline))
+                assert(LibTimsUtilities.ValuesEqual(this.accountWide.autoCategoryOrder.contexts.bank, bank))
+                assert(LibTimsUtilities.ValuesEqual(this.accountWide.autoCategoryOrder.contexts.backpack.matching, priority))
+                assert(LibTimsUtilities.ValuesEqual(this.CaptureEditorState("autocategory", "backpack", "display"), baseline))
                 integration.SetEntryIncluded("ic:alpha", "backpack", false)
                 assert(this.RestoreEditorState("autocategory", baseline, "backpack", "display"))
                 assert(integration.IsEntryIncluded("ic:alpha", "backpack"))
@@ -829,8 +829,8 @@ function this.GetAutoCategoryIntegrationTests()
                 this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
                 LibTimsUtilities.Messages.UserError = function() reported = true end
                 assert(not this.RestoreEditorState("autocategory", baseline, "backpack", "display"))
-                assert(reported and this.SavedValuesEqual(this.accountWide, saved)
-                    and this.SavedValuesEqual(AutoCategory.saved, native))
+                assert(reported and LibTimsUtilities.ValuesEqual(this.accountWide, saved)
+                    and LibTimsUtilities.ValuesEqual(AutoCategory.saved, native))
             end,
         },
         {

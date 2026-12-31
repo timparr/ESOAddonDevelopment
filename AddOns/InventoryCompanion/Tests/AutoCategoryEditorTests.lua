@@ -305,7 +305,7 @@ function this.GetAutoCategoryEditorTests()
                 GetControl(options, "BtnPriorityOrder").handlers.OnClicked()
                 assert(not undo.hidden, "Switching modes must not replace the opening baseline")
                 undo.handlers.OnClicked()
-                assert(undo.hidden and this.SavedValuesEqual(
+                assert(undo.hidden and LibTimsUtilities.ValuesEqual(
                     this.CaptureEditorState("autocategory", "backpack", "matching"), opening))
                 GetControl(options, "BtnDisplayOrder").handlers.OnClicked()
                 this.EndEditorVisit(window)
