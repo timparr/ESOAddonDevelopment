@@ -1,6 +1,6 @@
 # LibTimsUtilities, groups, five shared helpers and the number fix: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26. Being built.
+Status: ACCEPTED by Tim on 31/12/26. Being built. Subtask 6, the icon picker, came later and waits for Tim.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 Spec: [001 SharedHelpers - Specification.md](<001 SharedHelpers - Specification.md>)
 Build: interactive. Code in the library's repo, branch `feature/shared-helpers`; tests and this plan in this repo.
@@ -14,9 +14,10 @@ Updated: 31/12/26
 - [ ] 3. The number fix in `FormatBigNumber`, with the library's in-game test. Tested by: offline tests, old and new results compared. Author tries it: no.
 - [ ] 4. The confirmation window: `RegisterConfirmation`. Tested by: offline tests with a stand-in for the game's dialogs. Author tries it: not now; one look when InventoryCompanion uses it.
 - [ ] 5. Which place is open: `Interactions.GetActive`. Tested by: offline tests with a stand-in for the game's scenes and events. Author tries it: not now; a fence and a merchant, in the same check as the window.
-- [ ] 6. The changelog, and one line on the groups and new helpers in the readme **(the readme line is not in the spec)**. Tested by: reading. Author tries it: no.
+- [ ] 6. Escape and the cursor key close the icon picker. Built as soon as Tim accepts it, as InventoryCompanion's move waits for it. Tested by: offline tests with a closer stand-in for the game. Author tries it: not now; in the same check as the window.
+- [ ] 7. The changelog, and one line on the groups and new helpers in the readme **(the readme line is not in the spec)**. Tested by: reading. Author tries it: no.
 
-When subtask 1 is committed, "InventoryCompanion library move build" and the coordinator hear which commit it is.
+When subtask 1 is committed, and again after subtask 6, "InventoryCompanion library move build" and the coordinator hear which commit it is.
 
 ## The new functions
 
@@ -45,7 +46,7 @@ The addon opens the window with the game's own call, as it does now: `ZO_Dialogs
 
 ## What must stay true
 
-- **Addons that use 1.1.0 work unchanged.** The 16 functions that move into a group keep their old name, which is the same function. `RegisterAddon`, `DisplayName`, `CreateTimer`, `IconPicker` and the test functions stay where they are. No existing function changes except `FormatBigNumber`. `EscapeEsoMarkup` keeps returning its second value, the count.
+- **Addons that use 1.1.0 work unchanged.** The 16 functions that move into a group keep their old name, which is the same function. `RegisterAddon`, `DisplayName`, `CreateTimer`, `IconPicker` and the test functions stay where they are. No existing function changes except `FormatBigNumber`, and the picker's two keys. `EscapeEsoMarkup` keeps returning its second value, the count.
 - **Saved group names stay as they are.** `Text.Clean` followed by `EscapeEsoMarkup` equals `SanitizeGroupName` for any text.
 - **The windows look and read as before.** The library only fills in the game's dialog definition. The addon still opens it, so keyboard and gamepad stay as each addon has them.
 - **The library's saved data doesn't change,** and loading it shows nothing. All it starts is listening for `EVENT_OPEN_FENCE` and `EVENT_CLOSE_STORE`.
@@ -65,6 +66,7 @@ The addon opens the window with the game's own call, as it does now: `ZO_Dialogs
 | D8 | What counts as a bank? | Whatever the game's `IsBankOpen` says, except a guild bank. By the game's code that includes a house bank, and almost certainly the furniture vault, as in InventoryCompanion now. |
 | D9 | What counts as a store? | The store window, while the game says that the player is dealing with a merchant. With a gamepad the stable uses the same window: it gives nil, as it does with the keyboard. |
 | D10 | Does the library use its own old names? | No. Its own code and in-game tests use the new names, so `OldNames.lua` can go one day without touching anything else. |
+| D11 | How do Escape and the cursor key work again in the picker? | Its invisible window stays, but no longer locks the cursor. The game keeps the cursor on as long as such a window is counted as open, with or without the lock. |
 
 Two of InventoryCompanion's windows don't fit and stay as they are: stowing in the craft bag, which can wait in the game's queue, and the AutoCategory set-up, which has choices to tick.
 
@@ -78,12 +80,13 @@ The installed library has neither the functions nor the new files. `Run-LibraryT
 |---|---|
 | Library: `Messages.lua`, `Geometry.lua` | Their functions move into `Messages` and `Geometry` |
 | Library: `Formatting.lua` | Its functions move into `Text`; `FormatBigNumber`; new `Text.Clean` and `Text.Shorten` |
+| Library: `IconPicker.lua` | Registers its invisible window without the lock |
 | Library: `OldNames.lua`, `Tables.lua`, `Dialogs.lua`, `Interactions.lua` | New |
 | Library: `LibTimsUtilities.txt` | Lists the four new files; `OldNames.lua` comes after the files with the groups; the version stays |
 | Library: `LibTimsUtilities_ObservedTests.lua` | Calls the new names |
 | Library: `LibTimsUtilities_UnitTests.lua` | Calls the new names; the numbers in "formatting and geometry", and a few cases for the two text functions **(the text cases are not in the spec)**. It stays at five tests |
 | Library: changelog and readme sources | What is new |
-| This repo: `Tests/Run-LibraryTests.py`, `Tests/LibraryTests.lua` | The two file lists; the new tests |
+| This repo: `Tests/Run-LibraryTests.py`, `Tests/LibraryTests.lua`, `Tests/SharedHelperTests.lua` (new), `Tests/IconPickerTests.lua` | The two file lists; the new tests; the picker's keys |
 
 The game has no function for these jobs: the spec names the ones it does have, and they stay out. `EscapeEsoMarkup` is reused, not repeated.
 
@@ -138,9 +141,25 @@ The first rule that fits gives the answer:
 - **What changes for InventoryCompanion when it moves:** it looks for `gamepad_inventory` and `gamepad_bank`, which the game's code doesn't have. So its tracker would now also count the gamepad inventory as open. The stable with a gamepad no longer counts as a store, and previewing a house for sale no longer counts as a fence. It asks this only with a gamepad.
 - Tests: each answer with keyboard and gamepad; nil after each closes; a fence, then a store, then a fence; a guild bank, a stable, a house preview; nothing open. The stand-in for the game's events must keep every registration, where it now keeps only the last.
 
-### Task 6: changelog and readme
+### Task 6: the icon picker's keys
 
-- `[current version]` in the changelog gets the groups, the five helpers and the number fix. The readme's line on formatting helpers gets the new ones.
+- One line changes in `IconPicker.lua`: `RegisterTopLevel(cursorLock, false)` instead of `TOPLEVEL_LOCKS_UI_MODE`, with a comment that says why. The window keeps its name.
+- What the game's code (`ingamescenemanager.lua`) then does, by reading only:
+
+| The player | The game | Result |
+|---|---|---|
+| presses Escape | hides the invisible window, whose `OnHide` cancels the picker; then shows the base scene | The picker closes, then the editor |
+| presses the cursor key | leaves cursor mode and hides the invisible window | Both close |
+| chooses or cancels a colour | closes the colour window; the invisible one still counts as open, so cursor mode stays | The picker stays open, with the cursor |
+| presses Escape in the colour window | closes only that window | The picker stays open |
+| walks | shows the base scene | Both close, as now |
+
+- Tests: "color dialog leaves cursor mode locked until the picker closes" keeps its steps and gets a name without "locked". The stand-in learns the game's rules for the lock, Escape and the cursor key; at present it ignores the lock. New cases: each row above except walking, and that the cancel action runs once. Run against 1.1.1, the two key cases must fail.
+- The Test Project opens the picker while its own window locks the cursor, unless its box is unticked. So there Escape still does nothing with the box ticked, and nothing in it changes.
+
+### Task 7: changelog and readme
+
+- `[current version]` in the changelog gets the groups, the five helpers, the number fix and the picker's keys. The readme's line on formatting helpers gets the new ones.
 
 ## How each result is proved
 
@@ -151,6 +170,7 @@ The first rule that fits gives the answer:
 | AC3 | 3 | Offline tests; the in-game tests run offline, and in the game before the release | Not run yet |
 | AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Not run yet |
 | AC5 | 1 | Offline tests, QuestBlocker's included | Before the build: QuestBlocker 87 of 87 |
+| AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Not run yet |
 | AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Before the build: 31 of 31 on both, and 29 of 29 |
 
 Offline tests can't prove what the window looks like, how its keys and a gamepad work, or that the game sends the two fence events as its code suggests. If the check in the game shows that it doesn't, store and fence become one answer, as the spec says.

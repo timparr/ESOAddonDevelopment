@@ -1,6 +1,6 @@
 # LibTimsUtilities, five shared helpers and the number fix: feature specification
 
-Status: ACCEPTED by Tim on 31/12/26. Point 5 and the groups were added the same day, in agreement with Tim.
+Status: ACCEPTED by Tim on 31/12/26. Point 5 and the groups were added the same day, in agreement with Tim. So was the icon picker's Escape, which InventoryCompanion's build reported as Tim's decision.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 
 ## What the library gains
@@ -28,12 +28,16 @@ The library's functions are sorted into groups. The function names stay the same
 | `Text` | `FormatTime`, `FormatBigNumber`, `EscapeEsoMarkup`, `UnCamelCase`, and the new cleaning and shortening |
 | `Geometry` | `Intersects`, `Clamp` |
 | `Interactions` | The new answer to which place is open |
-| `IconPicker` | As it is now |
+| `IconPicker` | The same functions as now; see [The icon picker](#the-icon-picker) |
 | No group | `RegisterAddon`, `DisplayName`, `CreateTimer`, and the new comparing and confirmation window |
 
 The functions for the library's own tests and for review testing aren't part of this, and stay as they are.
 
 **The old names keep working,** as the published QuestBlocker uses them. They stand together in one small file, marked as temporary, and each is the same function as the new one, not a copy. They go in the first library release after QuestBlocker has been released with the new names. New helpers get only their new name. Tim's addons use only the new names from their next release on.
+
+## The icon picker
+
+Escape and the cursor key close the icon picker together with the editor behind it, as they do in InventoryCompanion today. In 1.1.0 neither key does anything while the picker is open, because it locks the cursor on. After choosing or cancelling a colour, the picker stays open and the cursor stays visible, as now.
 
 ## The number fix
 
@@ -46,7 +50,7 @@ The functions for the library's own tests and for review testing aren't part of 
 
 ## What must stay true
 
-- The functions that the library has now behave as before, under their old names too, apart from the number fix. Addons that use 1.1.0 work unchanged.
+- The functions that the library has now behave as before, under their old names too, apart from the number fix and the two keys of the icon picker. Addons that use 1.1.0 work unchanged.
 - The library's saved data doesn't change.
 - Loading the library shows nothing. All it starts is listening for the two events of point 5.
 
@@ -60,6 +64,7 @@ The functions for the library's own tests and for review testing aren't part of 
 | AC4 | The place that is open is right for a bank, a store, a fence and the inventory, with keyboard and gamepad, and is nothing after it closes. | Offline tests with a stand-in for the game; a fence and a merchant in the game |
 | AC5 | Every old name is the same function as its new one, and QuestBlocker works unchanged. | Offline tests, QuestBlocker's included |
 | AC6 | All other offline tests of the library still pass. | `Run-LibraryTests.py` |
+| AC7 | With the icon picker open, Escape closes it and the editor, and so does the cursor key. After choosing or cancelling a colour, the picker is still open and the cursor is there. | Offline tests with a stand-in for the game; one look in the game |
 
 ## Not part of this
 
