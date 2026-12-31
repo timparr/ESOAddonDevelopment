@@ -20,7 +20,7 @@ Updated: 31/12/26
 - [x] 9. Matching with wildcards: `Text.PrepareWildcards` and `Text.MatchesWildcards`. Tested by: offline tests against InventoryCompanion's matching. Author tries it: no.
 - [x] 10. Moving selected entries: `MoveSelected`. Tested by: offline tests against InventoryCompanion's function. Author tries it: no.
 - [x] 11. Snapping a panel: `Geometry.SnapPanel`. Tested by: offline tests against InventoryCompanion's function. Author tries it: no.
-- [ ] 12. The changelog and the readmes for these four. Tested by: reading. Tim saves the ESOUI texts.
+- [x] 12. The changelog and the readmes for these four. Tested by: reading. Tim saves the ESOUI texts.
 
 When subtask 1 is committed, and again after subtask 6, "InventoryCompanion library move build" and the coordinator hear which commit it is.
 
