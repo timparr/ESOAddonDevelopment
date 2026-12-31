@@ -51,7 +51,6 @@ local function CreateGroupTransferEnvironment()
                 }
             end,
         },
-        Utils = OldUtils(), -- For the addon as it was before the move onto LibTimsUtilities.
         GetSettingsProfile = function() return env.profileNow end,
         GetRuntimeRules = function() return env.rules or { group = env.rule } end,
         ItemMatchesRuntimeRule = function(link, rule, bag, slot)

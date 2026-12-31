@@ -1,6 +1,6 @@
 # InventoryCompanion on LibTimsUtilities, second part: implementation plan
 
-Status: CHECKED by the coordinator on 31/12/26. Built on 31/12/26, and waiting for the final review and the check in the game.
+Status: CHECKED by the coordinator on 31/12/26. Built, reviewed without anything serious, passed the check in the game, and in `main` since 31/12/26, at 4f329e8b. It waits for the release.
 Issues: timparr/Issues#2, and the release check's four findings in a comment on timparr/Issues#203
 Spec: [001](<001 LibUtilities - Specification.md>), changed on 31/12/26 for this part
 First part: [002](<002 LibUtilities - Implementation Plan.md>), built and reviewed
@@ -137,6 +137,8 @@ The proposal from the first part, plus this line in the changelog: "With a gamep
 
 ## The tests until the branch joins `main`
 
+This no longer applies: the branch is in `main`, and subtask 7 of the first part has taken out what served the old code.
+
 - Tests that call a function that goes, such as `this.SavedValuesEqual`, call the library's instead. That works for both versions of the addon, as both runs load the library. From now on the installed addon also needs `--library-root` with the library's branch.
 - `Run-RuleTests.py` looks whether `Core/Utils.lua` is there before it reads it. `Test-RealFileMigration.py` leaves it out when it isn't.
 - `PanelLayoutTests.lua` puts its stand-in at `Interactions.GetActive`, and in `Core/Utils.lua` too while the addon has one.
@@ -194,7 +196,8 @@ Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on 
 - **Mends after the review (7f7ea5e1):** a leftover copy of the library's comparison in `BankTransfers.lua` and a needless nil check in `PanelLayout.lua` are gone. Tests were added for the buttons of the group, TTC, profile-copy and diagnostic-log windows, a typed group name, the checkpoint for each group in the scan, changed currency limits, and Quick Transfers staying where it is dropped. Each was seen to fail with the code broken in a copy. With the library's aa0b35f: 611 of 611 on the clone, 618 of 618 on the installed addon. The release check passes.
 - **The check in the game on 31/12/26:** 108 of 108 automatic tests, and steps 1 to 6 passed. Step 7 failed: with the gamepad screens the tracker, at 242,71 to 582,154, covered the item list, at 56,54 to 526,955. Tim decided the mend, which is subtask 10.
 - **Subtask 10:** built as planned. `ResetPanelPosition`, which nothing in the addon calls, puts the tracker at its own place until the next update, a tenth of a second later. Six new tests, and the two older gamepad tests now go through `UpdateContext`. The code was broken in 14 ways in copies, and each time a test failed. With the library's aa0b35f: 617 of 617 on the clone. The release check passes.
-- **Still unproven:** the tracker in the free middle in the game, beside an item's details.
+- **The gamepad step again, on 31/12/26:** passed, with 108 of 108 automatic tests. With 1920 by 1080 the tracker stood at 1030,71 to 1370,154, clear of the list, which ends at 526, and of an item's details, 536 to 1006. Afterwards it was back at 242,71, and the saved position hadn't changed.
+- **Not seen in the game:** the comparison on the right, which was hidden when the walkthrough measured; a bank, a merchant and a fence with a gamepad, and a screen that is too narrow. These are covered offline.
 
 ## Review rounds
 

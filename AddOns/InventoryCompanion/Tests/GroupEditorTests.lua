@@ -111,7 +111,6 @@ this.RefreshItemTrackerPanel = function() hudRefreshes = hudRefreshes + 1 end
 this.RefreshItemTransfersPanel = function() end
 this.PanelLayout = { UpdateContext = function() end }
 this.UpdateEventRegistry = function() end
-this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
 LibTimsUtilities.Messages.UserWarning = function(_, message) error(message) end
 LibTimsUtilities.Messages.UserMessage = function() end
 LibTimsUtilities.Messages.UserError = function(_, message) this.groupEditorError = message end
@@ -224,7 +223,7 @@ function this.GetGroupEditorTests()
         Add(name, function()
             local previous = {
                 version = this.SettingsVersion,
-                picker = this.IconPicker, libraryPicker = LibTimsUtilities.IconPicker,
+                libraryPicker = LibTimsUtilities.IconPicker,
                 snapshot = this.TrackingSnapshot,
                 currency = this.RefreshCurrencyPanel,
                 events = this.UpdateEventRegistry,
@@ -250,7 +249,6 @@ function this.GetGroupEditorTests()
                 draft.confirm(icon, color)
             end
             this.SettingsVersion = 17
-            this.IconPicker = picker -- For the addon as it was before the move onto LibTimsUtilities.
             LibTimsUtilities.IconPicker = { Cancel = picker.Cancel, Open = function(anchor, title, ...)
                 assert(anchor == InventoryCompanion_GroupsWindow and title == "Select Group Icon")
                 picker.Open(...)
@@ -271,7 +269,7 @@ function this.GetGroupEditorTests()
             picker.Cancel()
             this.EndEditorVisit(InventoryCompanion_GroupsWindow)
             this.SettingsVersion = previous.version
-            this.IconPicker, LibTimsUtilities.IconPicker = previous.picker, previous.libraryPicker
+            LibTimsUtilities.IconPicker = previous.libraryPicker
             this.TrackingSnapshot = previous.snapshot
             this.RefreshCurrencyPanel = previous.currency
             this.InitializeCurrencyGridColumns = previous.grid

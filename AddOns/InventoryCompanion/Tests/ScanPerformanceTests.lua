@@ -20,7 +20,7 @@ local function Environment(markerAvailable)
     InventoryCompanion = {
         Name = "PerformanceTests",
         accountWide = { fcoIntegrationState = markerAvailable and "enabled" or "off" },
-        CopySavedValue = Copy, SavedValuesEqual = Equal,
+        CopySavedValue = Copy,
         GetSettingsProfile = function() return env.profile end,
         GetActiveTrackedRules = function() return env.rules end,
         GetActiveTrackedItems = function() return env.profile.trackedItems end,
@@ -135,7 +135,6 @@ function GetScanPerformanceTests()
                 InventoryCompanion.DiagnosticLog = {
                     RecordTestReport = function(lines) env.recorded = lines; return { sequence = 1 } end,
                 }
-                InventoryCompanion.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
                 LibTimsUtilities.Messages.UserError = function(_, message) error(message) end
                 SLASH_COMMANDS["/icfilterperf"]()
                 env.drain()
@@ -162,8 +161,6 @@ function GetScanPerformanceTests()
             run = function()
                 for _, subscriber in ipairs({ false, true }) do
                     local env = Environment(false)
-                    -- Only the addon as it was before the move onto LibTimsUtilities listens to every bag.
-                    if OldUtils() then return "Skipped: this is the addon before the move." end
                     IsESOPlusSubscriber = function() return subscriber end
                     env.start()
                     local bags, count = {}, 0

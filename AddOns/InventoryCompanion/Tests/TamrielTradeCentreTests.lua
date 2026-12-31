@@ -4,7 +4,6 @@ local function Setup()
     this.Name = "InventoryCompanion_TTCTests"
     EVENT_MANAGER = { RegisterForUpdate = function() end, UnregisterForUpdate = function() end }
     this.accountWide = { ttcIntegration = this.TamrielTradeCentre.PrepareSettings(nil, "settings") }
-    this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
     LibTimsUtilities.Messages.UserWarning = function(_, message) this.lastTTCWarning = message end
     this.InvalidateRuleCache = function() end
     this.ResetPriorityWatch = function() end

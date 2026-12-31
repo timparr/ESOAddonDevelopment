@@ -174,7 +174,6 @@ function this.GetItemEditorTests()
     local function Add(name, run)
         table.insert(tests, { name = name, run = function()
             this.accountWide = { trackedItems = {}, trackedRules = {} }
-            this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
             this.character = { trackedItems = {}, trackedRules = {}, useCharacterItemList = false,
                 filterShow = true, filterNotify = true, filterMute = true, filterUntracked = false }
             this.preLoadedRulesets = { default = { displayName = "Default", patterns = { "*match*" },

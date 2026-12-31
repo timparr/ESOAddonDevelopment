@@ -141,7 +141,6 @@ local function CreateTransferEnvironment(
         ClearPendingCapacityNotifications = function()
             assert(InventoryCompanion.IsItemTransferNotificationSuppressed())
         end,
-        Utils = OldUtils(), -- For the addon as it was before the move onto LibTimsUtilities.
     }
     LibTimsUtilities.Messages.UserMessage = function(_, chat, hud) table.insert(messages, { chat, hud }) end
     LibTimsUtilities.Messages.UserError = function(_, chat, hud) table.insert(errors, { chat, hud }) end

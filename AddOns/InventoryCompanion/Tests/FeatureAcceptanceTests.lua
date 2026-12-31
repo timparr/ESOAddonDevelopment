@@ -139,7 +139,6 @@ function GetFeatureAcceptanceTests()
                 CompleteReleaseSuite = function(passed, total) completed = passed .. "/" .. total; return completed end,
                 RecordTestReport = function(value) lines = value; return { sequence = 1 } end,
             },
-            Utils = OldUtils(), -- For the addon as it was before the move onto LibTimsUtilities.
             InventoryScanner = { GetBagContents = function()
                 return { { itemId = 1, link = "item", count = 1 } }
             end },

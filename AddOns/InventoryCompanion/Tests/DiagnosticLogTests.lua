@@ -39,7 +39,6 @@ local function LoadFinalizer(addon, messages, alerts)
         InventoryCompanion = addon,
         d = function(message) messages[#messages + 1] = message end,
     }, { __index = _G })
-    addon.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
     LibTimsUtilities.Messages.ShowAlertSmall = function(message) alerts[#alerts + 1] = message end
     local chunk = assert(loadstring("local this = InventoryCompanion\n"
         .. TestReportSource:sub(first, last - 1) .. "\nreturn FinishTestReport"))

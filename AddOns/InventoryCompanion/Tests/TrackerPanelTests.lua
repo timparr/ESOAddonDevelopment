@@ -151,7 +151,6 @@ end
 function GetItemLinkQuality() return 1 end
 function IsESOPlusSubscriber() return false end
 function ZO_ClearTable(values) for key in pairs(values) do values[key] = nil end end
-this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
 LibTimsUtilities.Text.FormatBigNumber = tostring
 this.RefreshCurrencyPanel = function() end
 

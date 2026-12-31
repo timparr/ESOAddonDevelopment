@@ -1,12 +1,11 @@
 local function Load()
-    InventoryCompanion = { SettingsVersion = 16, Utils = OldUtils(), PanelLayout = { UpdateVisibility = function() end },
+    InventoryCompanion = { SettingsVersion = 16, PanelLayout = { UpdateVisibility = function() end },
     }
     LibTimsUtilities.Text.FormatBigNumber = tostring
     LibTimsUtilities.IconPicker = { SetSummaryTexture = function(control, texture)
         control:SetTexture(texture)
         control:SetTextureCoords(0.1, 0.9, 0.1, 0.9)
     end }
-    InventoryCompanion.IconPicker = LibTimsUtilities.IconPicker -- For the addon as it was before the move.
     assert(loadstring(CurrencyGridSource))()
     local addon = InventoryCompanion
     local settings = { currencyGridColumns = 3, showEmptyCurrencies = true,
@@ -156,7 +155,6 @@ function GetCurrencyGridColumnsTests()
                     local addon = Load()
                     addon.Name = "CurrencyEditorTest"
                     assert(loadstring(CurrencyEditorDatabaseSource))()
-                    addon.GetMovedSequence = InventoryCompanion.GetMovedSequence
                     local profile, displayed, controls = {}, {}, {}
                     local model = {
                         { key = "currency:1", kind = "currency", currencyType = 1, name = "Gold",

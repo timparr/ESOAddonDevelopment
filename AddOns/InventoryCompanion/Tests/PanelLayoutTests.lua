@@ -81,8 +81,6 @@ local function Fixture(scene)
         state.placeAsked = (state.placeAsked or 0) + 1
         return state.place
     end
-    -- For the addon as it was before the move onto LibTimsUtilities.
-    if addon.Utils then addon.Utils.IsItemInteractionActive = function() return false end end
     addon.GetProgressBarResources = function() return {} end
     addon.HasVisibleCurrencyResources = function() return state.currencyVisible end
     addon.HasVisibleCapacityResources = function() return false end
@@ -142,7 +140,6 @@ function GetPanelLayoutTests()
         {
             name = "With a gamepad the tracker stays visible at the four places, and only there",
             run = function()
-                if OldUtils() then return "Skipped: this is the addon before the move." end
                 local addon, layout, state = GamepadFixture()
                 state.currencyVisible, state.placeAsked = true, nil
                 IsInGamepadPreferredMode = function() return false end
@@ -165,7 +162,6 @@ function GetPanelLayoutTests()
         {
             name = "With a gamepad the tracker follows the library's own answer",
             run = function()
-                if OldUtils() then return "Skipped: this is the addon before the move." end
                 local addon, layout, state = GamepadFixture()
                 local bank, guildBank, interaction = false, false, 0
                 INTERACTION_VENDOR, INTERACTION_STABLE = 15, 25
@@ -191,7 +187,6 @@ function GetPanelLayoutTests()
         {
             name = "With a gamepad the tracker stands in the free middle at the four places, and goes back on closing",
             run = function()
-                if OldUtils() then return "Skipped: this is the addon before the move." end
                 local addon, layout, state = GamepadFixture()
                 local places = LibTimsUtilities.Interactions
                 for _, place in ipairs({ places.Bank, places.Store, places.Fence, places.Inventory }) do
@@ -216,7 +211,6 @@ function GetPanelLayoutTests()
         {
             name = "With a gamepad the tracker is hidden where the free middle is too small, also with the compass on",
             run = function()
-                if OldUtils() then return "Skipped: this is the addon before the move." end
                 for _, case in ipairs({
                     { 1920, 378, 1011 }, { 1920, 379 }, { 1728, 186, 1011 }, { 1728, 187 }, { 1500, 10 }, { 2560, 340, 1350 },
                 }) do
@@ -241,7 +235,6 @@ function GetPanelLayoutTests()
         {
             name = "With a gamepad a tracker that grows or shrinks, or a new screen size, is placed again at once",
             run = function()
-                if OldUtils() then return "Skipped: this is the addon before the move." end
                 local _, layout, state = GamepadFixture()
                 state.place = LibTimsUtilities.Interactions.Bank
                 layout.UpdateContext()
@@ -271,7 +264,6 @@ function GetPanelLayoutTests()
         {
             name = "With a gamepad a drag of the tracker ends in the free middle and saves nothing, also when the window closes",
             run = function()
-                if OldUtils() then return "Skipped: this is the addon before the move." end
                 local _, layout, state = GamepadFixture()
                 local tracker = state.tracker
                 local function Drag()
@@ -304,7 +296,6 @@ function GetPanelLayoutTests()
         {
             name = "Changing the input mode or reloading at a gamepad place moves the tracker and saves nothing",
             run = function()
-                if OldUtils() then return "Skipped: this is the addon before the move." end
                 local addon, layout, state = GamepadFixture()
                 local gamepad = true
                 IsInGamepadPreferredMode = function() return gamepad end
@@ -338,7 +329,6 @@ function GetPanelLayoutTests()
         {
             name = "At a gamepad place the other panels show, move and save as without one",
             run = function()
-                if OldUtils() then return "Skipped: this is the addon before the move." end
                 local addon, layout, state = GamepadFixture()
                 state.currencyVisible, state.place = true, LibTimsUtilities.Interactions.Bank
                 layout.UpdateContext()
