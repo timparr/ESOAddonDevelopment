@@ -1,6 +1,6 @@
 # InventoryCompanion LibTimsUtilities migration: post-implementation wash-up
 
-Status: PRE-IMPLEMENTATION - LIB002 published; no IC runtime changes authorized
+Status: FINISHED. Released in InventoryCompanion 1.11.2 on 31/12/26. The list below was written before the work began; plans 002 and 004 record what was done.
 Spec: [feature specification](<001 LibUtilities - Specification.md>)
 Plan: [implementation plan](<002 LibUtilities - Implementation Plan.md>)
 Library prerequisite: [LIB002 plan](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)

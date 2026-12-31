@@ -6,7 +6,7 @@ Spec: [feature specification](<001 UtilityLibrary - Specification.md>)
 Spec review: focused independent re-review complete; approved by Tim on 2026-12-19.
 Owner: @Tim-P
 Updated: 2026-12-19
-Dependent consumer plan: [InventoryCompanion migration](<../../../InventoryCompanion/Current Plans/LibUtilities/002 LibUtilities - Implementation Plan.md>)
+Dependent consumer plan: [InventoryCompanion migration](<../../../InventoryCompanion/Archived Plans/LibUtilities/002 LibUtilities - Implementation Plan.md>)
 
 Follow the [feature development process](../../../../Processes/FeatureDevelopment.md).
 

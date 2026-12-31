@@ -1,6 +1,6 @@
 # InventoryCompanion on LibTimsUtilities, second part: implementation plan
 
-Status: CHECKED by the coordinator on 31/12/26. Built, reviewed without anything serious, passed the check in the game, and in `main` since 31/12/26, at 4f329e8b. It waits for the release.
+Status: CHECKED by the coordinator on 31/12/26. Built, reviewed without anything serious, passed the check in the game, and in `main` since 31/12/26, at 4f329e8b. Released in InventoryCompanion 1.11.2 on 31/12/26.
 Issues: timparr/Issues#2, and the release check's four findings in a comment on timparr/Issues#203
 Spec: [001](<001 LibUtilities - Specification.md>), changed on 31/12/26 for this part
 First part: [002](<002 LibUtilities - Implementation Plan.md>), built and reviewed

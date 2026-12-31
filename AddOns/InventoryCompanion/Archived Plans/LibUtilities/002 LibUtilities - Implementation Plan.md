@@ -1,6 +1,6 @@
 # InventoryCompanion on LibTimsUtilities: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26, built, reviewed without anything serious, passed the check in the game, and in `main` since 31/12/26. It waits for the release. Replaces the draft of 17/12/26, whose text is in git.
+Status: ACCEPTED by Tim on 31/12/26, built, reviewed without anything serious, passed the check in the game, and in `main` since 31/12/26. Released in InventoryCompanion 1.11.2 on 31/12/26. Replaces the draft of 17/12/26, whose text is in git.
 Issue: timparr/Issues#2
 Spec: [001](<001 LibUtilities - Specification.md>), accepted on 30/12/26 and changed on 31/12/26
 Kind of build: quiet, decided by Tim on 31/12/26: existing code moves, and nothing changes in what it does
