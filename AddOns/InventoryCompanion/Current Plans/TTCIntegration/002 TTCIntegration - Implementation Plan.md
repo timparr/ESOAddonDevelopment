@@ -682,7 +682,7 @@ The planned TTC filter-row icon is the existing ESO texture
 group editor UI icon, not a new icon-picker choice or Summary Panel texture,
 so picker catalog and Summary bounds changes are not needed. In-game visual
 verification is PENDING; revisit the icon if its appearance is unsuitable.
-See the [texture instructions](../../DevDocs/README.md).
+See the [texture instructions](../../../LibTimsUtilities/DevDocs/README.md).
 
 ## Investigations for Task 3
 

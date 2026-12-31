@@ -1,6 +1,6 @@
 # InventoryCompanion on LibTimsUtilities: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26, being built. Replaces the draft of 17/12/26, whose text is in git.
+Status: ACCEPTED by Tim on 31/12/26, built except subtask 7, and waiting for the final review and the check in the game. Replaces the draft of 17/12/26, whose text is in git.
 Issue: timparr/Issues#2
 Spec: [001](<001 LibUtilities - Specification.md>), accepted on 30/12/26 and changed on 31/12/26
 Kind of build: quiet, decided by Tim on 31/12/26: existing code moves, and nothing changes in what it does
@@ -12,11 +12,11 @@ Updated: 31/12/26
 Every subtask leaves the addon working with the library's branch `feature/shared-helpers`. Subtask 1 can start at once. The others wait for that branch to have the groups. The details are under [Implementation tasks](#implementation-tasks).
 
 - [x] 1. The offline tests load the library's real source, and stop with a clear error without it. Tested by: runs with and without the library, on the installed addon and on the clone. Author tries it: no.
-- [ ] 2. The manifest requires the library, and `Core/Init.lua` registers with it. Tested by: offline tests of the registration and the load order. Author tries it: no.
-- [ ] 3. The overlap and clamp calculations and the escaping of "|" come from the library. Tested by: offline tests, old and new results compared. Author tries it: no.
-- [ ] 4. The icon picker comes from the library, and the addon's four picker files go. Tested by: offline tests with the library's real picker. Author tries it: the one check in the game, below.
-- [ ] 5. About 90 calls for messages, alerts and numbers go straight to the library, by the names in its groups. Only the interaction helpers are left in `Core/Utils.lua`. Tested by: offline tests, old and new messages compared, and a search that finds no other use of the old name. Author tries it: no.
-- [ ] 6. The changelog and the ESOUI description name the new requirement. The old generator of the texture bounds goes, and its guide moves to the library's `DevDocs` **(the generator and its guide are not in the spec)**. Tested by: the library's own generator tests, and reading. Author tries it: no.
+- [x] 2. The manifest requires the library, and `Core/Init.lua` registers with it. Tested by: offline tests of the registration and the load order. Author tries it: no.
+- [x] 3. The overlap and clamp calculations and the escaping of "|" come from the library. Tested by: offline tests, old and new results compared. Author tries it: no.
+- [x] 4. The icon picker comes from the library, and the addon's four picker files go. Tested by: offline tests with the library's real picker. Author tries it: the one check in the game, below.
+- [x] 5. About 90 calls for messages, alerts and numbers go straight to the library, by the names in its groups. Only the interaction helpers are left in `Core/Utils.lua`. Tested by: offline tests, old and new messages compared, and a search that finds no other use of the old name. Author tries it: no.
+- [x] 6. The changelog and the ESOUI description name the new requirement. The old generator of the texture bounds goes, and its guide moves to the library's `DevDocs` **(the generator and its guide are not in the spec)**. Tested by: the library's own generator tests, and reading. Author tries it: no.
 - [ ] 7. After the branch has joined `main`: the parts of the tests that only served the old code go. Tested by: offline tests on the installed addon. Author tries it: no.
 
 **The second part,** once the library has the function from timparr/Issues#28: `Tracking/PanelLayout.lua` asks the library which place is open and keeps its own list of the four places, and `Core/Utils.lua` is deleted. It is planned, built and reviewed separately.
@@ -185,16 +185,23 @@ The game runs the installed folders, so the new code of both InventoryCompanion 
 
 | Spec criterion | Task | Test | Expected result | Actual result |
 |---|---|---|---|---|
-| AC1 | 2 | `LibraryTests.lua`; loading in the game | Registered as "Inventory Companion" before any use | Not run yet |
-| AC2 | 3, 5 | Old and new compared; full offline run; the game | The same messages and positions, and numbers as the library's fix says | Not run yet |
-| AC3 | 3, 4, 5 | Search of the package; the manifest | No copy left; the library is required | Not run yet |
-| AC4 | 2 | `LibraryTests.lua` and the panel tests | With a gamepad, the tracker shows at the same places | Not run yet |
-| AC5 | 1 | A run with the library and one without | Passes; stops with a clear error | Not run yet |
-| AC6 | 2-5 | Both versions load the same made-up saved file, and the results are compared; reading the diff | No difference | Not run yet |
-| AC7 | 4 | `LibraryTests.lua`; the game | Choose, reset and cancel work; Escape, the cursor key and walking close the picker and the editor | Not run yet |
+| AC1 | 2 | `LibraryTests.lua`; loading in the game | Registered as "Inventory Companion" before any use | Offline: passed. Game: not run yet |
+| AC2 | 3, 5 | Old and new compared; full offline run; the game | The same messages and positions, and numbers as the library's fix says | Offline: passed. Game: not run yet |
+| AC3 | 3, 4, 5 | Search of the package; the manifest | No copy left; the library is required | Passed |
+| AC4 | 2 | `LibraryTests.lua` and the panel tests | With a gamepad, the tracker shows at the same places | Passed |
+| AC5 | 1 | A run with the library and one without | Passes; stops with a clear error | Passed |
+| AC6 | 2-5 | Both versions load the same made-up saved file, and the results are compared; reading the diff | No difference | Passed |
+| AC7 | 4 | `LibraryTests.lua`; the game | Choose, reset and cancel work; Escape, the cursor key and walking close the picker and the editor | Offline: choose, reset, cancel and closing the editor passed. The keys: not run yet |
 
 Offline tests can't prove that the game loads the library first, what the picker looks like, or how the cursor behaves.
 
 ## Implementation record and deviations
 
 - **Subtask 1:** the library's part is in a file of its own, `Tests/library_source.py`, which both test scripts use. It leaves out the library's `OldNames.lua`, so a test fails when the addon uses an old name. 611 of 611 pass on the installed addon and on the clone, with the installed library and with its branch. An empty and an incomplete library folder each stop the run with an error that names the folder.
+- **Subtask 2:** the number 10200 in the manifest is provisional, as Task 2 says.
+- **Subtask 4:** closing the Groups window now cancels the picker only when InventoryCompanion opened it. The picker is shared, so the old code would have closed another addon's too. The check of the settings version went with it: only InventoryCompanion's own picker sets that mark.
+- **Subtask 5:** 91 calls changed. Undoing the edits by script gives back the old code exactly, apart from the two checks in `BankTransfers.lua` and the name in `Settings.lua`. `Core/Utils.lua` holds only the detection. The old Utils table of the installed addon is replaced in the tests by `OldUtils()` in `Run-RuleTests.py`, until subtask 7.
+- **Subtask 6:** the changelog and the description aren't written yet. The proposed wording went to the coordinator, who shows it to Tim: those texts change only when Tim saves them. The guide and the generator are done.
+- **Tests on 31/12/26,** with the library's commit 34810fc: 611 of 611 on the installed addon, 605 of 605 on the clone. The clone has 14 picker tests fewer, as LibTimsUtilities has them, and 8 new ones.
+- **Saved settings:** both versions converted the same made-up file, with schema 16 data, to the same 97 values.
+- **Still unproven:** everything under "The one check in the game", as nothing has run in the game.

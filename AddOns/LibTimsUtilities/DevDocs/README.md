@@ -1,9 +1,10 @@
-# Developer tools: Summary icon textures
+# Developer tools: icon textures
 
-The Group icon picker uses ESO texture paths from
-[`Tracking\IconPickerCatalog.lua`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/IconPickerCatalog.lua>).
-Group and currency icons in the Summary Panel and the picker preview use
-[`Tracking\IconTextureBounds.lua`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/IconTextureBounds.lua>) to
+The shared icon picker uses ESO texture paths from
+[`IconPickerCatalog.lua`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/LibTimsUtilities/IconPickerCatalog.lua>).
+The picker's preview and the addons that call `SetSummaryTexture`, such as InventoryCompanion for its
+Summary Panel, use
+[`IconTextureBounds.lua`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/LibTimsUtilities/IconTextureBounds.lua>) to
 remove transparent padding. Saved selections remain texture paths. This does
 not apply automatically to unrelated UI textures or bank/bag location icons.
 
@@ -26,7 +27,7 @@ not apply automatically to unrelated UI textures or bank/bag location icons.
 4. Run the focused tests below and check the icon in-game in both the picker
    preview and Summary Panel. The automatic bounds include faint pixels and
    shadows; if these make the artwork look too small, inspect the actual image
-   and consider an explicit visual override in `Tracking\IconPicker.lua`.
+   and consider an explicit visual override in `IconPicker.lua`.
    Such overrides can trim faint artwork: document the decision and verify it
    visually. Never hand-edit the generated bounds table.
 
@@ -64,10 +65,10 @@ game files or live SavedVariables.
 From the MAS root, with Python and Pillow available:
 
 ```powershell
-python .\AddOns\InventoryCompanion\DevDocs\GenerateIconTextureBounds.py --textures-directory 'C:\path\to\selected-texture-sources'
-python .\AddOns\InventoryCompanion\DevDocs\GenerateIconTextureBounds.py --textures-directory 'C:\path\to\selected-texture-sources' --check
-python .\AddOns\InventoryCompanion\Tests\IconTextureBoundsGeneratorTests.py
-python .\AddOns\InventoryCompanion\Tests\Run-RuleTests.py --test-filter 'icon picker|Icon picker|summary texture|Summary crops'
+python .\AddOns\LibTimsUtilities\DevDocs\GenerateIconTextureBounds.py --textures-directory 'C:\path\to\selected-texture-sources'
+python .\AddOns\LibTimsUtilities\DevDocs\GenerateIconTextureBounds.py --textures-directory 'C:\path\to\selected-texture-sources' --check
+python .\AddOns\LibTimsUtilities\Tests\IconTextureBoundsGeneratorTests.py
+python .\AddOns\LibTimsUtilities\Tests\Run-LibraryTests.py
 ```
 
 If Pillow is missing, install it with `python -m pip install Pillow`. The
