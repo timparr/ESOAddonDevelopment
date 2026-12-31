@@ -510,9 +510,7 @@ local function RunSyntheticTests(results, options)
         this.accountWide = { trackedRules = {} }
         this.character = { useCharacterItemList = false }
         this.PrepareProfilePreferences(this.accountWide)
-        if this.SettingsVersion >= 17 then
-            this.GetPanelSettings("Currency").summaryOrder = {}
-        end
+        this.GetPanelSettings("Currency").summaryOrder = {}
         this.InitializeProgressBarResources()
         this.preLoadedRulesets = {}
         this.InventoryScanner.GetBagContents = function(bagIds, selectFunc)
@@ -901,9 +899,7 @@ local function RunSyntheticTests(results, options)
                     local ok, err = pcall(function()
                         this.GetPanelSettings("Currency").currencyPreferences = {}
                         this.GetPanelSettings("Currency").capacityPreferences = {}
-                        if this.SettingsVersion >= 17 then
-                            this.GetPanelSettings("Currency").summaryOrder = {}
-                        end
+                        this.GetPanelSettings("Currency").summaryOrder = {}
 
                         local entries = this.GetCurrencyPanelResourceEntries()
                         Check(#entries > 0, "Expected currency and capacity resources")
@@ -951,15 +947,9 @@ local function RunSyntheticTests(results, options)
                             if entry.kind == "capacity" then capacities[#capacities + 1] = entry end
                         end
                         CheckEqual(#capacities, 2, "Expected backpack and bank capacity resources")
-                        if this.SettingsVersion >= 17 then
-                            this.GetPanelSettings("Currency").summaryOrder = {}
-                        end
+                        this.GetPanelSettings("Currency").summaryOrder = {}
                         local function SetTestOrder(entry, order)
-                            if this.SettingsVersion >= 17 then
-                                this.GetPanelSettings("Currency").summaryOrder[order] = entry.key
-                            else
-                                this.GetPanelSettings("Currency").capacityPreferences[entry.resourceKey] = { order = order }
-                            end
+                            this.GetPanelSettings("Currency").summaryOrder[order] = entry.key
                         end
                         SetTestOrder(capacities[1], 2)
                         SetTestOrder(capacities[2], 1)
@@ -1604,11 +1594,9 @@ local function RunSyntheticTests(results, options)
                         tracker.showTrackedItemsPanel = false
                         this.UpdateEventRegistry()
                         local snapshotListenerCount = (EVENT_INVENTORY_FULL_UPDATE and 1 or 0)
-                        if this.SettingsVersion >= 17 then
-                            snapshotListenerCount = snapshotListenerCount + 1
-                                + (EVENT_CLOSE_BANK and 1 or 0)
-                                + (EVENT_ESO_PLUS_FREE_TRIAL_STATUS_CHANGED and 1 or 0)
-                        end
+                        snapshotListenerCount = snapshotListenerCount + 1
+                            + (EVENT_CLOSE_BANK and 1 or 0)
+                            + (EVENT_ESO_PLUS_FREE_TRIAL_STATUS_CHANGED and 1 or 0)
                         CheckEqual(#unregistrationCalls, snapshotListenerCount,
                             "Hiding the tracker should release snapshot listeners while capacity retains slot updates")
                         for _, call in ipairs(unregistrationCalls) do
@@ -1619,17 +1607,15 @@ local function RunSyntheticTests(results, options)
                             Check(HasEventCall(unregistrationCalls, this.Name .. "_Event_FullInventoryUpdate"),
                                 "The tracker-only full-update listener must be released when the tracker is hidden")
                         end
-                        if this.SettingsVersion >= 17 then
-                            Check(HasEventCall(unregistrationCalls, this.Name .. "_Event_OpenBank"),
-                                "The snapshot bank-open listener must be released when the tracker is hidden")
-                            if EVENT_CLOSE_BANK then
-                                Check(HasEventCall(unregistrationCalls, this.Name .. "_Event_CloseBank"),
-                                    "The snapshot bank-close listener must be released when the tracker is hidden")
-                            end
-                            if EVENT_ESO_PLUS_FREE_TRIAL_STATUS_CHANGED then
-                                Check(HasEventCall(unregistrationCalls, this.Name .. "_Event_ESOPlusStatusChanged"),
-                                    "The snapshot trial-status listener must be released when the tracker is hidden")
-                            end
+                        Check(HasEventCall(unregistrationCalls, this.Name .. "_Event_OpenBank"),
+                            "The snapshot bank-open listener must be released when the tracker is hidden")
+                        if EVENT_CLOSE_BANK then
+                            Check(HasEventCall(unregistrationCalls, this.Name .. "_Event_CloseBank"),
+                                "The snapshot bank-close listener must be released when the tracker is hidden")
+                        end
+                        if EVENT_ESO_PLUS_FREE_TRIAL_STATUS_CHANGED then
+                            Check(HasEventCall(unregistrationCalls, this.Name .. "_Event_ESOPlusStatusChanged"),
+                                "The snapshot trial-status listener must be released when the tracker is hidden")
                         end
                         listenerState.capacityNotifications = false
 

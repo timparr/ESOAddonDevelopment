@@ -1,5 +1,5 @@
 local function Load()
-    InventoryCompanion = { SettingsVersion = 16, PanelLayout = { UpdateVisibility = function() end },
+    InventoryCompanion = { SettingsVersion = 17, PanelLayout = { UpdateVisibility = function() end },
     }
     LibTimsUtilities.Text.FormatBigNumber = tostring
     LibTimsUtilities.IconPicker = { SetSummaryTexture = function(control, texture)
@@ -9,12 +9,16 @@ local function Load()
     assert(loadstring(CurrencyGridSource))()
     local addon = InventoryCompanion
     local settings = { currencyGridColumns = 3, showEmptyCurrencies = true,
-        currencyPreferences = {}, capacityPreferences = {} }
+        currencyPreferences = {}, capacityPreferences = {}, summaryOrder = {} }
     addon.GetPanelSettings = function() return settings end
     addon.GetRuntimeRules = function() return {} end
     local entries = {}
     local getResourceEntries = addon.GetCurrencyPanelResourceEntries
-    addon.GetCurrencyPanelResourceEntries = function() return entries end
+    addon.GetCurrencyPanelResourceEntries = function()
+        for index, entry in ipairs(entries) do entry.order, entry.discoveryIndex = index, index end
+        return entries
+    end
+    addon.TrackingSnapshot = { UpdateConsumers = function() end }
     return addon, settings, entries, getResourceEntries
 end
 
@@ -49,9 +53,22 @@ local function Control(name)
     return control
 end
 
-local function ResourcePreferenceDiagnosticTest(version)
+local function ComboBox(control)
+    if not control.combo then
+        local combo = { items = {} }
+        function combo:SetSortsItems() end
+        function combo:ClearItems() self.items = {} end
+        function combo:CreateItemEntry(name, callback) return { name = name, callback = callback } end
+        function combo:AddItem(entry) self.items[#self.items + 1] = entry end
+        function combo:SetSelectedItem(name) self.selected = name end
+        control.combo = combo
+    end
+    return control.combo
+end
+
+local function ResourcePreferenceDiagnosticTest()
     return {
-        name = "In-game currency resource diagnostic uses schema " .. version .. " ordering and restores settings",
+        name = "In-game currency resource diagnostic uses the Summary order and restores settings",
         run = function()
             local names = { "CURRENCY_LOCATION_CHARACTER", "CURRENCY_LOCATION_BANK", "CURRENCY_LOCATION_ACCOUNT",
                 "BAG_BACKPACK", "BAG_BANK", "BAG_SUBSCRIBER_BANK",
@@ -65,14 +82,14 @@ local function ResourcePreferenceDiagnosticTest(version)
                 GetBagSize = function() return 100 end
                 GetBagUseableSize = function() return 0 end
                 local addon, settings, _, getResourceEntries = Load()
-                addon.SettingsVersion = version
                 addon.GetCurrencyPanelResourceEntries = getResourceEntries
                 addon.GetCurrencyList = function() return { 10 } end
                 addon.GetInfo = function() return { isAccountWide = false, canBeStoredInBank = true } end
                 addon.GetInfoAtLocation = function()
                     return { name = "Gold", locationName = "location", amount = 0, keyboardTexture = "" }
                 end
-                local currencies, capacities = settings.currencyPreferences, settings.capacityPreferences
+                local currencies, capacities, order =
+                    settings.currencyPreferences, settings.capacityPreferences, settings.summaryOrder
                 local marker = assert(CurrencyInGameTestSource:find(
                     'name = "Currency panel resource preferences"', 1, true))
                 local first = assert(CurrencyInGameTestSource:find("run = function()", marker, true))
@@ -84,7 +101,7 @@ local function ResourcePreferenceDiagnosticTest(version)
                 run(assert, function(actual, expected, message) assert(actual == expected, message) end)
                 assert(settings.currencyPreferences == currencies and settings.capacityPreferences == capacities,
                     "The diagnostic must restore the original preference tables")
-                assert(settings.summaryOrder == nil, "The diagnostic must restore its caller's Summary order")
+                assert(settings.summaryOrder == order, "The diagnostic must restore its caller's Summary order")
             end)
             for _, name in ipairs(names) do _G[name] = previous[name] end
             assert(ok, err)
@@ -94,8 +111,7 @@ end
 
 function GetCurrencyGridColumnsTests()
     return {
-        ResourcePreferenceDiagnosticTest(16),
-        ResourcePreferenceDiagnosticTest(17),
+        ResourcePreferenceDiagnosticTest(),
         {
             name = "Summary resource order preserves hidden and group slots while discovering currencies",
             run = function()
@@ -144,7 +160,8 @@ function GetCurrencyGridColumnsTests()
             run = function()
                 local names = {
                     "GetControl", "CreateControlFromVirtual", "WINDOW_MANAGER", "SCENE_MANAGER", "ZO_Scene",
-                    "ZO_FadeSceneFragment", "ZO_PreHookHandler", "EVENT_MANAGER", "GuiRoot", "InventoryCompanion_CurrenciesWindow",
+                    "ZO_FadeSceneFragment", "ZO_PreHookHandler", "ZO_ComboBox_ObjectFromContainer",
+                    "EVENT_MANAGER", "GuiRoot", "InventoryCompanion_CurrenciesWindow",
                     "InventoryCompanion_CurrencyRowOptions", "CURRENCY_LOCATION_ACCOUNT", "MOUSE_BUTTON_INDEX_LEFT",
                     "TOPLEFT", "TOPRIGHT", "BOTTOMRIGHT", "RIGHT", "DT_HIGH", "CT_LABEL", "EVENT_GLOBAL_MOUSE_DOWN",
                     "IsShiftKeyDown", "SetGameCameraUIMode",
@@ -155,7 +172,7 @@ function GetCurrencyGridColumnsTests()
                     local addon = Load()
                     addon.Name = "CurrencyEditorTest"
                     assert(loadstring(CurrencyEditorDatabaseSource))()
-                    local profile, displayed, controls = {}, {}, {}
+                    local profile, displayed, controls = { PanelSettings = { Currency = { summaryOrder = {} } } }, {}, {}
                     local model = {
                         { key = "currency:1", kind = "currency", currencyType = 1, name = "Gold",
                             show = "both", hasCharacter = true, hasBank = true, entries = { { location = 1 } } },
@@ -167,6 +184,7 @@ function GetCurrencyGridColumnsTests()
                     local destinations = { [1] = { false, false }, [2] = { false, false }, bag = { false, false } }
                     addon.GetSettingsProfile = function() return profile end
                     addon.GetCurrencyEditorRows = function() return model end
+                    addon.GetRuntimeRules = function() return {} end
                     addon.SetCurrencyEditorShow = function(row, value) row.show = value end
                     addon.GetCurrencyNotificationDestinations = function(id) return unpack(destinations[id]) end
                     addon.GetCapacityNotificationDestinations = function(id) return unpack(destinations[id]) end
@@ -195,6 +213,7 @@ function GetCurrencyGridColumnsTests()
                         displayed[index] = row
                         return row
                     end
+                    ZO_ComboBox_ObjectFromContainer = ComboBox
                     EVENT_MANAGER = { RegisterForEvent = function() end, UnregisterForEvent = function() end }
                     ZO_PreHookHandler = function() end
                     ZO_Scene = { New = function() return { AddFragment = function() end } end }
@@ -263,7 +282,7 @@ function GetCurrencyGridColumnsTests()
                     assert(displayed[2].currencyKey == "currency:2")
                     Child(displayed[2], "Notify").handlers.OnClicked()
                     local staleChoice = Child(popup, "Option1").handlers.OnClicked
-                    profile = {}
+                    profile = { PanelSettings = { Currency = { summaryOrder = {} } } }
                     addon.RefreshCurrenciesEditor()
                     assert(popup.hidden)
                     assert(not pcall(staleChoice))
@@ -340,18 +359,7 @@ function GetCurrencyGridColumnsTests()
                     CreateControlFromVirtual = function(_, _, _, index)
                         local row = Control("row" .. index); displayed[index] = row; return row
                     end
-                    ZO_ComboBox_ObjectFromContainer = function(control)
-                        if not control.combo then
-                            local combo = { items = {} }
-                            function combo:SetSortsItems() end
-                            function combo:ClearItems() self.items = {} end
-                            function combo:CreateItemEntry(name, callback) return { name = name, callback = callback } end
-                            function combo:AddItem(entry) self.items[#self.items + 1] = entry end
-                            function combo:SetSelectedItem(name) self.selected = name end
-                            control.combo = combo
-                        end
-                        return control.combo
-                    end
+                    ZO_ComboBox_ObjectFromContainer = ComboBox
                     EVENT_MANAGER = { RegisterForEvent = function() end, UnregisterForEvent = function() end }
                     ZO_PreHookHandler = function() end
                     ZO_Scene = { New = function() return { AddFragment = function() end } end }

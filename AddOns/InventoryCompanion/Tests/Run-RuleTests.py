@@ -276,7 +276,7 @@ for relative in ("Tracking/EditPanelAutoCategoryTab.xml", "Tracking/EditPanelAut
     assert relative in manifest, f"Manifest must load {relative}"
 lua = new_runtime()
 lua.globals().LibraryPickerSource = "\n".join(f"do\n{text}\nend" for text in library.picker_files.values())
-lua.execute('InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_RuleTests" }')
+lua.execute('InventoryCompanion = { SettingsVersion = 17, SettingsName = "InventoryCompanion_RuleTests" }')
 lua.execute('function GetDisplayName() return "account" end')
 lua.globals().GetGameTimeMilliseconds = lambda: int(perf_counter() * 1000)
 compile_lua = lua.eval("function(source, name) assert(loadstring(source, name)) end")
@@ -610,7 +610,7 @@ for relative in (
         """)
     tracker_lua.execute(runtime_source(relative), name=relative)
 item_editor_lua = new_runtime()
-item_editor_lua.execute('InventoryCompanion = { SettingsVersion = 16, Name = "InventoryCompanion", SettingsName = "InventoryCompanion_ItemEditorTests", StartTrackerMarkerPolling = function() end }')
+item_editor_lua.execute('InventoryCompanion = { SettingsVersion = 17, Name = "InventoryCompanion", SettingsName = "InventoryCompanion_ItemEditorTests", StartTrackerMarkerPolling = function() end, TrackingSnapshot = { UpdateConsumers = function() end }, InitializeCurrencyGridColumns = function() end }')
 for relative in (
     "Core\\Constants.lua",
     "Core\\FCOItemSaver.lua",
@@ -625,7 +625,8 @@ for relative in (
     item_editor_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
 autocategory_lua = new_runtime()
 autocategory_lua.execute(
-    'InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_AutoCategoryTests" }'
+    'InventoryCompanion = { SettingsVersion = 17, SettingsName = "InventoryCompanion_AutoCategoryTests", '
+    'TrackingSnapshot = { UpdateConsumers = function() end }, InitializeCurrencyGridColumns = function() end }'
 )
 # ESO does not expose debug.getinfo; keep the diagnostic tests representative of that runtime.
 autocategory_lua.execute("debug.getinfo = nil")
@@ -660,7 +661,7 @@ ttc_keybind_lua.globals().TTCViewKeybindSource = (
 ).read_text(encoding="utf-8-sig")
 ttc_keybind_lua.execute((tests_root / "TTCViewKeybindTests.lua").read_text(encoding="utf-8-sig"))
 prepared_scanning_lua = new_runtime()
-prepared_scanning_lua.execute('InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_PreparedScanTests" }')
+prepared_scanning_lua.execute('InventoryCompanion = { SettingsVersion = 17, SettingsName = "InventoryCompanion_PreparedScanTests" }')
 prepared_scanning_lua.execute((root / "Core\\Constants.lua").read_text(encoding="utf-8-sig"), name="Core\\Constants.lua")
 prepared_scanning_lua.execute((root / "Core\\TamrielTradeCentre.lua").read_text(encoding="utf-8-sig"), name="Core\\TamrielTradeCentre.lua")
 prepared_scanning_lua.execute("""

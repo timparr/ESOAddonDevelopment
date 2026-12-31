@@ -111,6 +111,9 @@ this.RefreshItemTrackerPanel = function() hudRefreshes = hudRefreshes + 1 end
 this.RefreshItemTransfersPanel = function() end
 this.PanelLayout = { UpdateContext = function() end }
 this.UpdateEventRegistry = function() end
+this.TrackingSnapshot.UpdateConsumers = function() end
+this.InitializeCurrencyGridColumns = function() end
+this.RefreshCurrencyPanel = function() end
 LibTimsUtilities.Messages.UserWarning = function(_, message) error(message) end
 LibTimsUtilities.Messages.UserMessage = function() end
 LibTimsUtilities.Messages.UserError = function(_, message) this.groupEditorError = message end

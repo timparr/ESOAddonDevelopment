@@ -773,6 +773,7 @@ function this.GetAutoCategoryIntegrationTests()
                 PrepareActive({ alpha = { autoCategoryEnabled = true } })
                 assert(integration.ProjectAutoCategory())
                 this.UpdateEventRegistry, this.RefreshItemTrackerPanel = function() end, function() end
+                this.RefreshCurrencyPanel = function() end
                 local baseline = this.CaptureEditorState("groups")
                 for _, context in ipairs(contexts) do
                     for _, row in ipairs(AutoCategory.saved.bags[context.bag].rules) do

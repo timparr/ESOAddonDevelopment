@@ -8,7 +8,7 @@ Mode: quiet build
 ## Subtasks
 
 - [x] 1. Upgrade comparison, before any code changes. A new `Tests/Compare-Upgrade.py BEFORE AFTER` upgrades the same made-up data with the code of two commits and compares every field. It covers versions 1 to 11, 14, 15, 16 and 17, with account and character profiles, used and unused lists, old panel positions, FCO test groups, renamed built-in groups and damaged data. It also checks that versions 12, 13 and 18 are refused with the same message and unchanged data. Tested by: comparing 9d5d68b4 with itself, and with a deliberately broken copy, which must fail. Done: 306 cases, no difference, and each of four broken copies was caught.
-- [ ] 2. The offline tests run as version 17. The five set-ups that start at 16 change to 17, against the unchanged addon code. Tests that only prove a branch for version 16 go. Tested by: the whole suite.
+- [x] 2. The offline tests run as version 17. The five set-ups that start at 16 change to 17, against the unchanged addon code. Tests that only prove a branch for version 16 go. Tested by: the whole suite. Done: 613 of 613 pass on the unchanged addon code. The version checks in the in-game tests went here too, not in subtask 8.
 - [ ] 3. Version checks outside `ItemDatabase.lua` go, with the code that only an older version reached. Tested by: the whole suite.
 - [ ] 4. Version checks in `ItemDatabase.lua` go. The upgrade code loses only conditions that are always true. Tested by: the whole suite, the comparison, and `Test-RealFileMigration.py` on copies of old saved settings, before and after.
 - [ ] 5. Functions that nothing calls go, in two commits: those that no test uses, then those that only tests use. Tested by: the search run again until it finds nothing new, and the whole suite.
@@ -147,7 +147,12 @@ About 1,200 of the addon's 22,763 lines go, roughly half of them in `CurrencyPan
 
 ## Tests that went
 
-None yet.
+| Test | Why |
+|---|---|
+| In-game currency resource diagnostic uses schema 16 ordering and restores settings | It ran the same check as the one for version 17, with the older way of ordering. The one for 17 stays, without the number in its name. |
+| Fresh installations initialize schema version 16 when explicitly requested | No player can get version 16 from this addon. What it checked beyond the test for version 17 moved into that one. |
+
+The upgrade tests that stopped at version 16 now go on to 17. They check the same data, except that the retired list backup is gone afterwards, as it is for players.
 
 ## Found on the way, not part of this
 

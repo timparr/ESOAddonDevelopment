@@ -2,8 +2,9 @@ local GetActivePlace = LibTimsUtilities.Interactions.GetActive
 
 local function Load()
     InventoryCompanion = {
-        SettingsVersion = 16, state = {}, Utils = {}, accountWide = { hideAllPanels = false }, SetVisibilityTickerNeeded = function() end,
-        StartTrackerMarkerPolling = function() end,
+        SettingsVersion = 17, state = {}, Utils = {}, accountWide = { hideAllPanels = false }, SetVisibilityTickerNeeded = function() end,
+        StartTrackerMarkerPolling = function() end, HasVisibleSummaryGroups = function() return false end,
+        TrackingSnapshot = { UpdateConsumers = function() end },
     }
     IsShiftKeyDown = function() return true end
     assert(loadstring(PanelLayoutSource))()

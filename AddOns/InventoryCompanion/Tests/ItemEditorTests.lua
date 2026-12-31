@@ -489,10 +489,12 @@ function this.GetItemEditorTests()
         end
         Equal(Detail(1, "Grouping").text, "Grouped", "Grouped rule is shown in its own column")
         Handler(1, "Grouping")()
+        SetOption(2)
         local display = this.ResolveItemDisplay(this.GetRuntimeRules().default.display)
         assert(not display.group and not display.showBackpack and not display.showBank)
         Equal(Detail(1, "Grouping").text, "Not grouped", "Ungrouped rule is shown in its own column")
         Handler(1, "Grouping")()
+        SetOption(1)
         assert(this.ResolveItemDisplay(this.GetRuntimeRules().default.display).group)
         for index, choice in ipairs({
             { "HUD", false, true }, { "Chat", true, false },
