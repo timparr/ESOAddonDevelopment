@@ -1,13 +1,13 @@
 # InventoryCompanion code clean-up: implementation plan
 
-Status: written, waiting for the coordinator's check (31/12/26)
+Status: checked by the coordinator on 31/12/26, and being built
 Issue: timparr/Issues#203, which is the spec
 Code: branch `feature/cleanup`, from `main` at 9d5d68b4 (1.11.3). All line numbers below are from there.
 Mode: quiet build
 
 ## Subtasks
 
-- [ ] 1. Upgrade comparison, before any code changes. A new `Tests/Compare-Upgrade.py BEFORE AFTER` upgrades the same made-up data with the code of two commits and compares every field. It covers versions 1 to 11, 14, 15, 16 and 17, with account and character profiles, used and unused lists, old panel positions, FCO test groups, renamed built-in groups and damaged data. It also checks that versions 12, 13 and 18 are refused with the same message and unchanged data. Tested by: comparing 9d5d68b4 with itself, and with a deliberately broken copy, which must fail.
+- [x] 1. Upgrade comparison, before any code changes. A new `Tests/Compare-Upgrade.py BEFORE AFTER` upgrades the same made-up data with the code of two commits and compares every field. It covers versions 1 to 11, 14, 15, 16 and 17, with account and character profiles, used and unused lists, old panel positions, FCO test groups, renamed built-in groups and damaged data. It also checks that versions 12, 13 and 18 are refused with the same message and unchanged data. Tested by: comparing 9d5d68b4 with itself, and with a deliberately broken copy, which must fail. Done: 306 cases, no difference, and each of four broken copies was caught.
 - [ ] 2. The offline tests run as version 17. The five set-ups that start at 16 change to 17, against the unchanged addon code. Tests that only prove a branch for version 16 go. Tested by: the whole suite.
 - [ ] 3. Version checks outside `ItemDatabase.lua` go, with the code that only an older version reached. Tested by: the whole suite.
 - [ ] 4. Version checks in `ItemDatabase.lua` go. The upgrade code loses only conditions that are always true. Tested by: the whole suite, the comparison, and `Test-RealFileMigration.py` on copies of old saved settings, before and after.
@@ -89,7 +89,7 @@ No chat command uses any of them. The search runs again after subtasks 3 and 4, 
 | `CurrencyPanel.lua` | `SimulateCurrencyNotificationDemo` with `RunCurrencyNotificationDemo`. The old list in the settings: `ResetCurrencyPanelPreferences`, `RefreshResourceSettingsList`, `CreateResourceSettingsList`, `CreateResourceSettingsRow`, `ReorderResourceSettingsRows`, `HighlightResourceSettingsRow`, `CreateSettingsCheckbox`, `GetSettingsCheckboxWidth`, `MoveResource`, `SetCurrencyLocationVisibility`, `SetSettingsRowVisibility`. Their constants go too. |
 | `ItemDatabase.lua` | `CheckAutoCategoryPlacement` |
 
-**Go, used only by tests.** Players never reach them, so their tests prove nothing about the addon. Tests that use one as a tool change to what the addon itself uses:
+**Go, used only by tests.** Players never reach them, so their tests prove nothing about the addon. Tests that use one as a tool change to what the addon itself uses, and must still prove the same behaviour. Every test that goes completely is listed under [Tests that went](#tests-that-went):
 
 | Function | What its tests do instead |
 |---|---|
@@ -125,8 +125,8 @@ These go: the command, `CleanAutoCategorySavedData`, `NormalizeAccountName`, `Pr
 | Three checks that a game event exists, `Events.lua` 178, 183, 188 | They go. All three events are in the game's documentation. The entries move into the table above them. |
 | Eight `or` after `GetItemLinkName` and `GetItemCreatorName` | They go. The documentation gives a text as the result of both, and Lua counts an empty text as true, so the second half never applies. |
 | `pcall` in `AutoCategoryIntegration.lua`, 20 | One goes with `RestoreArchivedAssignments`. The others stay: they call AutoCategory or read its data, put things back after a failure, or build the report about a failure. |
-| `pcall` in `ScanPerformance.lua`, 11 | 471, 493 and 511 go, as the calls at 456 and 549 already catch the same failures and end the measurement. The other eight stay: without them a failure would leave a measurement marked as running. |
-| `pcall` in `Tests.lua`, 9 | 142 and 154 go: they hide faults of our own in `/icclean`. The other seven stay, as they turn a failure into a FAIL line or put a replaced function back. |
+| `pcall` in `ScanPerformance.lua`, 11 | 471, 493 and 511 go, as the calls at 456 and 549 already catch the same failures and end the measurement. First a test for each proves that a failure there still ends the measurement, reports it, and removes its listeners and running mark. One that can't be proved stays. The other eight stay: without them a failure would leave a measurement marked as running. |
+| `pcall` in `Tests.lua`, 9 | 142 and 154 go if `/icclean` can't stop halfway in ordinary use because of data it meets, such as damaged diagnostics. Otherwise they stay. The other seven stay, as they turn a failure into a FAIL line or put a replaced function back. |
 | `pcall` in `DiagnosticLog.lua` (3) and `ItemDatabase.lua` 462 | They stay: they read saved data, which can be damaged. |
 | `pcall` in `ItemDatabase.lua` 697 and `ItemFilters.lua` 112 | They stay: they put state back after a test. |
 | `pcall` in `FCOItemSaver.lua` and `TamrielTradeCentre.lua`, 1 each | They stay: they call another addon. |
@@ -142,9 +142,13 @@ About 1,200 of the addon's 22,763 lines go, roughly half of them in `CurrencyPan
 
 ## Not in the spec
 
-- `Compare-Upgrade.py` stays in the test folder, as the next change to the saved settings needs the same proof.
+- `Compare-Upgrade.py` stays in the test folder, as the next change to the saved settings needs the same proof. It holds only made-up data, and prints none of a real player's.
 - The functions that only tests use. The issue asks to check "any tests that use it", and this plan reads that as leave to remove both.
+
+## Tests that went
+
+None yet.
 
 ## Found on the way, not part of this
 
-The offline tests read two old commits, `46a00148` and `383644c`, that a fresh clone from GitHub doesn't get. I copied them from the installed repo into my clone. If git tidies them away in the installed repo, the tests stop working there too.
+The offline tests read two old commits, `46a00148` and `383644c`, that a fresh clone from GitHub doesn't get. I copied them from the installed repo into my clone. If git tidies them away in the installed repo, the tests stop working there too. That is timparr/Issues#238.
