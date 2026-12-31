@@ -2,7 +2,7 @@
 
 Status: ACCEPTED by Tim on 30/12/26, and changed in agreement with Tim on 31/12/26: direct calls, and the detection. Replaces the draft of 17/12/26, whose text is in git.
 Issue: timparr/Issues#2
-Implementation plan: [002](<002 LibUtilities - Implementation Plan.md>), still the old draft: to be rewritten from this specification.
+Implementation plan: [002](<002 LibUtilities - Implementation Plan.md>), accepted on 31/12/26
 The library's contracts: [LIB002 specification](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>)
 
 ## What it does
@@ -28,7 +28,7 @@ InventoryCompanion uses the published LibTimsUtilities instead of its own copies
 
 - Large numbers are right, such as "1.5m" instead of "1.50m". This comes with the library's fix.
 - The limit on repeated messages counts all addons that use the library together (agreed on 17/12/26).
-- The icon picker keeps its title "Select Group Icon", its layout and its position over the Groups window. It probably also closes when the player goes back to moving the camera, as the library's version does. To be checked in the game.
+- The icon picker keeps its title "Select Group Icon", its layout and its position over the Groups window. Escape, the cursor key and walking close it together with the Groups window, as they do now. For the two keys that needs a small change in the library (decided on 31/12/26). To be checked in the game.
 
 ## Releases
 

@@ -1,283 +1,200 @@
-# InventoryCompanion LibTimsUtilities migration: implementation plan
+# InventoryCompanion on LibTimsUtilities: implementation plan
 
-Status: PROVISIONAL - LIB002 published; not approved; coding not authorized
-TODO item: [IC039, InventoryCompanion library migration](../../../../Tasks/TODO.md)
-Spec: [feature specification](<001 LibUtilities - Specification.md>)
-Spec review: PENDING
+Status: ACCEPTED by Tim on 31/12/26, being built. Replaces the draft of 17/12/26, whose text is in git.
+Issue: timparr/Issues#2
+Spec: [001](<001 LibUtilities - Specification.md>), accepted on 30/12/26 and changed on 31/12/26
+Kind of build: quiet, decided by Tim on 31/12/26: existing code moves, and nothing changes in what it does
 Owner: @Tim-P
-Updated: 2026-12-17
-Library prerequisite: [LIB002 specification](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/001 UtilityLibrary - Specification.md>)
-Library plan: [LIB002 implementation plan](<../../../LibTimsUtilities/Archived Plans/UtilityLibrary/002 UtilityLibrary - Implementation Plan.md>)
+Updated: 31/12/26
 
-Follow the [feature development process](../../../../Processes/FeatureDevelopment.md).
+## Subtasks
 
-## IC-owned interaction helpers
+Every subtask leaves the addon working with the library's branch `feature/shared-helpers`. Subtask 1 can start at once. The others wait for that branch to have the groups. The details are under [Implementation tasks](#implementation-tasks).
 
-`Enums.Interaction`, `GetActiveInteraction`, and `IsItemInteractionActive`
-remain in InventoryCompanion; they are not supplied by LIB002. When adapting
-IC, retain these helpers and their existing behavior and update their callers
-and manifest load order as needed. Decide whether to retain or relocate them
-when this migration is planned; do not delete the whole local utility file
-without preserving them. Add focused regressions for their behavior.
+- [ ] 1. The offline tests load the library's real source, and stop with a clear error without it. Tested by: runs with and without the library, on the installed addon and on the clone. Author tries it: no.
+- [ ] 2. The manifest requires the library, and `Core/Init.lua` registers with it. Tested by: offline tests of the registration and the load order. Author tries it: no.
+- [ ] 3. The overlap and clamp calculations and the escaping of "|" come from the library. Tested by: offline tests, old and new results compared. Author tries it: no.
+- [ ] 4. The icon picker comes from the library, and the addon's four picker files go. Tested by: offline tests with the library's real picker. Author tries it: the one check in the game, below.
+- [ ] 5. About 90 calls for messages, alerts and numbers go straight to the library, by the names in its groups. Only the interaction helpers are left in `Core/Utils.lua`. Tested by: offline tests, old and new messages compared, and a search that finds no other use of the old name. Author tries it: no.
+- [ ] 6. The changelog and the ESOUI description name the new requirement. The old generator of the texture bounds goes, and its guide moves to the library's `DevDocs` **(the generator and its guide are not in the spec)**. Tested by: the library's own generator tests, and reading. Author tries it: no.
+- [ ] 7. After the branch has joined `main`: the parts of the tests that only served the old code go. Tested by: offline tests on the installed addon. Author tries it: no.
 
-The factory/instance binding described below predates the library's agreed
-registration-token API and must be reconciled with the final LIB002 contract
-before this plan is approved or implemented.
+**The second part,** once the library has the function from timparr/Issues#28: `Tracking/PanelLayout.lua` asks the library which place is open and keeps its own list of the four places, and `Core/Utils.lua` is deleted. It is planned, built and reviewed separately.
 
-LIB002 now also includes selected geometry and markup helpers, the shared
-icon/colour picker and catalogue, and timing primitives. During IC039, plan
-migration of their callers and removal of duplicate shared picker code/data
-while retaining IC-owned scene, panel-state and placement policy, timing
-snapshots, thresholds and reports. Diagnostic logging remains in IC until the
-later debug-panel work. Preserve the IC picker and timing experiences against
-the agreed library contracts. The file inventory, tasks, asset handling and
-tests below predate this expanded scope and need reconciliation after LIB002's
-APIs and picker behavior are settled.
+## What must stay true
 
-## Review-testing integration boundary
-
-IC's opt-in to the review-testing contract is tracked separately under
-[IC041](../ReviewTestingIntegration/001 ReviewTestingIntegration - Specification.md)
-and its [implementation plan](../ReviewTestingIntegration/002 ReviewTestingIntegration - Implementation Plan.md).
-Do not include tester integration in IC039 or block IC039 on IC041. If IC041
-chooses to use shared helpers from LibTimsUtilities, it can depend on IC039's
-published and verified API.
-
-## Open questions
-
-| ID | Question | What is needed to resolve it |
-|---|---|---|
-| Q1 | What published LibTimsUtilities version/API is the verified minimum dependency? | **Investigation:** record the accepted library package/version and verify its public factory/API before editing IC. |
-| Q2 | Does any external IC integration depend on `InventoryCompanion.Utils.addon`? | **Investigation:** repository search found no internal reader; confirm whether to preserve the field as a compatibility alias in `Core/LibraryBinding.lua`. |
+- **Players notice nothing beyond the spec's list.** Messages, numbers and positions are compared between the old and the new code. Escape and the cursor key keep closing the icon picker, through a small change in the library.
+- **Saved settings keep their fields, format and version.** `Constants.lua` doesn't change. In `Init.lua` and `ItemDatabase.lua` only the registration and the message and number calls change. The library gets a function that returns a yes or no, never the settings.
+- **The addon is never released before the library version it requires is on ESOUI.** That is the next version, as 1.1.0 doesn't have the groups. Until then it is built and tested against the library's branch.
+- **Only the new names are used,** the ones in the library's groups.
+- **There is no fallback copy.** Without the library the game doesn't load the addon.
+- **The timing code stays in the addon,** unchanged. So do the interaction helpers, until the second part.
+- **The library isn't changed here,** and nothing is written to the installed addon's folder.
+- **The offline tests pass for the installed addon too,** until the branch joins `main`.
 
 ## Scope Creep Check
+
+Paths of the addon's code are in its own repo, InventoryCompanion.
 
 ### Changed scope
 
 | File | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
 |---|---|---|---|---|
-| `InventoryCompanion/Core/Utils.lua` | Implements utility methods, item-focused interaction helpers, and helper-local message state. | Remove shared utility implementations after binding to Lib; retain interaction helpers here or relocate them within IC. | Transfers shared utilities to Lib; interaction detection remains IC-owned. | Yes: shared utility ownership transfers. |
-| `InventoryCompanion/InventoryCompanion.txt` | Defines addon identity, dependencies, and runtime load order. | Add the tested LibTimsUtilities minimum; replace the local Utils source entry with the binding. | Adds a required shared-library dependency. | Yes: runtime dependency/load order changes. |
-| `InventoryCompanion/Core/LibraryBinding.lua` | New binding module. | Create and assign the IC-specific utility instance. | Establishes the library boundary for existing call sites. | Yes: new adapter responsibility. |
-| `AddOns/InventoryCompanion/Tests/Run-RuleTests.py` | Resolves IC checkout sources and executes isolated Lua 5.1 test groups. | Resolve the library checkout from its MAS profile and load library sources explicitly for relevant tests. | Adds cross-checkout test source resolution. | Yes: test runner gains a required library source. |
+| `Core/Utils.lua` | Messages, alerts, capture, formatting, interaction helpers | Everything but the interaction helpers is deleted | The shared code goes to the library | Yes: only the interaction helpers are left, until the second part |
+| `Core/Init.lua` | Name, version, start-up, slash commands | Register with the library | Holds the addon's registration | Yes: one new responsibility |
+| `InventoryCompanion.txt` | Identity, dependencies, load order | Require the library; remove the four picker files | A new required library | Yes: new dependency |
+| `Tests/Run-RuleTests.py` | Runs the offline tests | Find and load the library | Reads a second addon's source | Yes: needs the library |
 
 ### No change in scope
 
-| File | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
-|---|---|---|---|---|
-| IC utility call sites in `Core`, `Banking`, and `Tracking` modules | Consume `this.Utils` methods. | Keep these calls unchanged. | None | No |
-| `InventoryCompanion/Core/Constants.lua` | Owns defaults, including `debugEnabled`. | No saved setting or schema changes. | None | No |
-| `InventoryCompanion/Core/Settings.lua` | Owns the existing debug setting UI and persistence. | No setting UI changes; the library getter reads the existing field. | None | No |
-| `Release Profiles/InventoryCompanion.psd1` | Defines IC release identity and publishing capability. | Keep identity; confirm dependency/package validation with the new manifest. | None | No |
+| File | Planned changes |
+|---|---|
+| `Tracking/PanelLayout.lua` | Use the library's `Geometry.Intersects` and `Geometry.Clamp` and delete its own |
+| `Banking/BankTransfers.lua`, `Banking/ItemTransfersPanel.lua`, `Core/FCOItemSaver.lua`, `Core/ScanPerformance.lua`, `Core/Settings.lua`, `Core/TamrielTradeCentre.lua`, `Core/Tests.lua`, `Tracking/EditPanelTabManager.lua`, `Tracking/ItemDatabase.lua`, `Tracking/ItemFilters.lua`, `Tracking/ItemTrackerPanel.lua`, `Tracking/TrackingSnapshot.lua` | Message, alert and number calls go to the library |
+| `Tracking/AutoCategoryIntegration.lua`, `Tracking/EditPanelAutoCategoryTab.lua` | Use the library's `Text.EscapeEsoMarkup` |
+| `Tracking/EditPanelGroupsTab.lua` | The same, with its message calls, and open and cancel the library's picker |
+| `Tracking/CurrencyPanel.lua` | Use the library's `SetSummaryTexture`, and its message and number calls |
+| `Project/Publishing/Source Documents/Changelog.bbcode`, `ReadMe-Header.bbcode`, and `ReadMe.bbcode` made from it | Name the new requirement |
+| 18 files in `Tests`, `Tests/InGame` and `Tests/InFile` | Their stand-ins for messages and numbers replace the library's functions instead of the old ones |
+| `Tests/Test-RealFileMigration.py` | Loads the library first |
 
-### New source files
+### New and deleted source files
 
-| File | Origin | Intended responsibilities |
+| File | What happens |
+|---|---|
+| `Tests/LibraryTests.lua` | New: registration, load order, messages, and the real picker opened as the addon opens it |
+| `Tracking/IconPicker.lua`, `IconPicker.xml`, `IconPickerCatalog.lua`, `IconTextureBounds.lua` | Deleted: the library has them |
+| `DevDocs/GenerateIconTextureBounds.py`, `Tests/IconTextureBoundsGeneratorTests.py` | Deleted: LibTimsUtilities has newer versions of both |
+| `DevDocs/README.md` | Moved to LibTimsUtilities' `DevDocs`, with its paths corrected |
+| `Tests/IconPickerTests.lua` | Kept for the installed addon until subtask 7, then deleted: LibTimsUtilities has the same tests |
+
+### Shared-library reuse and extraction assessment
+
+| Method/process | Library | Disposition |
 |---|---|---|
-| `InventoryCompanion/Core/LibraryBinding.lua` | New | Create an IC utility instance from the published library and assign `InventoryCompanion.Utils` before dependent modules run. |
-| `AddOns/InventoryCompanion/Tests/LibraryBindingTests.lua` | New | Verify load-order, method availability, debug getter behavior, instance isolation, and no saved-data mutation. |
-| `AddOns/InventoryCompanion/Tests/Evidence/LibUtilities-<date>.txt` | New test evidence | Retain actual focused offline and approved in-game results; use an actual date at execution. |
-
-## Specification review boundary
-
-This plan depends on LIB002's accepted factory/API and a published library
-version. Do not re-review unrelated feature documents. If LIB002 changes the
-utility API or consumer contract, update this plan and review only the affected
-requirements before implementation.
+| Messages, alerts, capture, `FormatBigNumber` | The same code, with the addon's registration first for messages | Reuse |
+| `Intersects`, `Clamp` | The same sums, and they check their arguments | Reuse |
+| Escaping "\|" | `EscapeEsoMarkup`, the same code | Reuse |
+| Icon picker | The same code, apart from names, the arguments of `Open`, and a lock on the cursor | Reuse |
+| Bank, store, fence and inventory detection | Not yet: timparr/Issues#28 adds it | Keep now, reuse in the second part |
+| Timing | None that fits | Keep, as the spec says |
 
 ## Current implementation and prior art
 
-- `InventoryCompanion/Core/Init.lua` establishes the `InventoryCompanion`
-  namespace and registers the AddOnLoaded initializer. The manifest currently
-  loads `Core/Utils.lua` immediately afterward.
-- `Core/Utils.lua` sets `addon.Utils.addon = addon` and defines the current API.
-  Search found no IC code reading `Utils.addon`; Q2 covers possible external
-  integrations.
-- IC's utility call sites already use `this.Utils`, so the binding can preserve
-  call sites without a bulk rewrite.
-- The account-wide debug flag is loaded by the normal IC initializer. The
-  library factory must retain the getter and query it when debug behavior is
-  requested, not capture the current value at module-load time.
-- `AddOns/InventoryCompanion/Tests/Run-RuleTests.py` has a `source_path`
-  function for IC checkout and `@Tests\\` paths. Add an explicit
-  `@Library\\` source route resolved from the LibTimsUtilities profile; do not
-  copy library source into IC's tests.
+Checked in the source on 30/12/26:
+
+- The installed library doesn't have the groups yet. They come in its branch `feature/shared-helpers`, which has no commit of its own yet. The list of names is in the [library's specification](<../../../LibTimsUtilities/Current Plans/SharedHelpers/001 SharedHelpers - Specification.md>).
+- The library's messages, formatting, geometry and picker files are the same in 1.1.0 as in the installed library.
+- The addon uses `this.Utils` in 96 places in 16 files, 54 of them in `BankTransfers.lua`. The tests use it in 18 files.
+- The picker's catalogue and texture bounds are identical. The two generators differ only in names and paths, and the library's version also fixes a fault when no output path is given.
+- No other installed addon uses InventoryCompanion's utilities or picker.
+- `FormatTime`, `DebugMessage`, the large and medium alerts and `Utils.addon` have no callers.
+- Offline tests: 611 of 611 pass on the clone, before any change.
+
+### The icon picker and the cursor
+
+This comes from reading the game's code (`ingamescenemanager.lua`). It hasn't been tried in the game.
+
+- **Today:** Escape, the cursor key and walking each close the editor, and the picker with it.
+- **With the library's picker:** it shows an invisible window that locks the cursor on. While that is shown, the game ignores Escape and the cursor key. Walking still closes both. The picker's own buttons work as before.
+- **After the picker closes,** the cursor stays, because the Groups editor is a screen of its own and not the normal game view. InventoryCompanion's own `SetGameCameraUIMode` calls need no change.
+- The spec expected the opposite: that the picker would close when the player goes back to moving the camera.
+- **Decided by Tim on 31/12/26:** both keys keep working as they do today, through a change in the library's next version. The likely change is to register that window without the lock. By the game's code the cursor should still survive the colour window, which is why the lock was added. The library's build makes the change, and the check in the game covers both.
 
 ## Technical options and decisions
 
-| ID | Alternatives and trade-offs | Recommendation | Agreed choice and evidence |
-|---|---|---|---|
-| D1 | Load the old local file as a fallback, or fail when the required library is unavailable. Fallback conceals a broken dependency and risks running a stale copy. | Require the manifest dependency and assert the published factory/API in the binding; no local fallback. | Proposed; plan review pending. |
-| D2 | Pass `InventoryCompanion` to the library, or provide only identity/display name and a getter closure. Passing the namespace exposes all consumer state. | Use the minimum API agreed in LIB002; capture the IC debug field only inside an IC-owned closure. | Proposed; plan review pending. |
-| D3 | Keep `Utils.addon` inside library implementation, drop it, or set it in the IC adapter. | If compatibility review requires it, set `this.Utils.addon = this` in the IC adapter; the library never reads it. | Proposed; Q2 pending. |
+| ID | Alternatives and trade-offs | Choice and why |
+|---|---|---|
+| D1 | Call the library directly, or keep `this.Utils` as a thin layer that adds the registration | Directly, by the names in the library's groups, decided by Tim on 31/12/26. Only the interaction helpers stay under `this.Utils`, until the second part. |
+| D2 | How the tests serve the old and the new code until the branch joins `main` | The tests replace the library's functions only. For an addon that still has the old `Core/Utils.lua`, `Run-RuleTests.py` puts a stand-in there that passes calls on to the library. It is one small piece, and subtask 7 deletes it. |
+| D3 | How the debug setting is read | `this.accountWide.debugEnabled == true`, when the library asks. The library insists on a yes or no, and this gives one even if the saved file was edited by hand. The AutoCategory code reads it the same way. |
+| D4 | Speed of the library's `Intersects` | Accept. It took 0.56 instead of 0.10 microseconds per call on this PC, outside the game. It runs when a panel or window has moved or changed size, not on every update. |
 
 ## SavedVariables changes and migration
 
-No IC SavedVariables fields or schema values change. Existing account-wide and
-character settings remain owned by IC. No migration or downgrade guard is
-needed for this code-only dependency change. Tests must prove that initializing
-the library binding does not mutate IC settings.
+None. No field, format or version changes, so nothing is migrated.
 
 ## Data, compatibility, and failure contracts
 
-- `InventoryCompanion.txt` declares the exact published minimum dependency
-  established by LIB002. ESO load order must place the library before IC files.
-- `Core/LibraryBinding.lua` requires the library namespace and factory directly,
-  asserts the returned instance and utility methods expected by IC, then assigns
-  `this.Utils`. It does not guard missing addon-owned methods with fallback
-  behavior.
-- The debug getter reads `InventoryCompanion.accountWide.debugEnabled` when
-  called. IC initializes and validates its SavedVariables before any utility
-  output occurs.
-- Remove the local shared utility implementations only in the same change
-  that adds and tests the required dependency and binding. Preserve the
-  IC-owned interaction helpers even if the remaining file is relocated.
-- No assets are required.
-
-## New assets
-
-| Asset | Source / rights | Registration / packaging | Verification |
-|---|---|---|---|
-| N/A | N/A | N/A | N/A |
+- A missing or too old library: the game doesn't load InventoryCompanion, and shows the missing dependency in its addon list.
+- A function missing from the library: an error at the first use, with no guard, as `AGENTS.md` asks.
 
 ## Implementation tasks
 
-### Task 1: Bind IC to the published library and retire the local utility file
+### Task 1: The offline tests load the library
 
-- Depends on: LIB002 is accepted, published, and its tested minimum version is
-  available; IC spec/plan approved and separate GO to code.
-- Spec coverage: AC1-AC3, AC5.
-- Files/methods and affected callers: `InventoryCompanion.txt`,
-  `Core/LibraryBinding.lua`, and `Core/Utils.lua`; all existing modules using
-  `this.Utils`.
-- Changes: Add the tested `LibTimsUtilities` dependency and its binding.
-  Preserve the IC-owned interaction helpers and update their manifest ordering
-  and callers as needed. Remove only the local implementations now supplied by
-  Lib; decide during planning whether the remaining IC helpers stay in
-  `Core/Utils.lua` or move to an IC-owned module.
-- Method contracts:
-  - Create `InventoryCompanion.BindLibraryUtilities()` in
-    `Core/LibraryBinding.lua`: require the published public API, call its
-    factory with IC's display identity and a getter for
-    `accountWide.debugEnabled`, assert the returned `Utils` API, and assign
-    `InventoryCompanion.Utils`.
-  - If Q2 resolves in favor of retaining the alias, assign
-    `InventoryCompanion.Utils.addon = InventoryCompanion` in the IC binding
-    only; library code does not inspect it.
-- Caller wiring and execution order: ESO resolves the manifest dependency,
-  loads the LibTimsUtilities manifest, then `Core/Init.lua`, then
-  `Core/LibraryBinding.lua`, followed by the existing IC modules. The normal
-  AddOnLoaded initializer loads and validates IC settings before invoking any
-  utility that reads the debug flag.
-- State and data flow: IC retains ownership of debug settings. Its getter
-  closure reads the current boolean on each request; all utility-local mutable
-  state resides in the IC library instance.
-- Preservation/error handling: Missing/incompatible library or missing
-  required utility fails visibly; no fallback implementation or silent success.
-  Existing messages, formatting, capture, and interaction results remain the
-  same.
-- Verification: Targeted binding tests exercise required exports and changed
-  debug values; IC suite verifies all existing call sites still function.
+- Depends on: nothing. Spec: AC5.
+- `Run-RuleTests.py`: a new option `--library-root`. By default the folder comes from the LibTimsUtilities release profile, as the addon's own does. Until the library's branch is installed, the runs name its clone, `C:\git\LibTimsUtilities-helpers`. A folder without the library's manifest or files stops the run with an error that names it.
+- A helper makes each Lua runtime and loads the library's real source. It takes the files and their order from the library's manifest, so that new files are found without a change here. The library's start-up file, its own tests and the picker's files load only where there are stand-ins for what they need.
+- `Test-RealFileMigration.py` loads the same files before the addon's files.
+- Verification: 611 of 611 on the installed addon and on the clone; a run with an empty folder fails with the error.
 
-### Task 2: Extend offline test source resolution and verify integration
+### Task 2: Registration
 
-- Depends on: Task 1.
-- Spec coverage: AC1-AC5.
-- Files/methods and affected callers: `AddOns/InventoryCompanion/Tests/Run-RuleTests.py`,
-  new `LibraryBindingTests.lua`, and test files exercising utility behavior.
-- Changes: Resolve LibTimsUtilities checkout from its release profile and load
-  the library source into isolated Lua 5.1 runtimes in manifest order. Add a
-  clear missing-checkout/manifest failure case. Do not copy sources into the IC
-  repository.
-- Method contracts:
-  - Extend `source_path` to recognize a dedicated `@Library\\` prefix and
-    resolve it through the validated Lib profile; preserve existing
-    `@Tests\\` and IC-root behavior.
-  - Add focused tests for instance binding, `Utils.addon` decision, debug
-    getter changes, and unchanged saved data.
-- Caller wiring and execution order: The Python runner loads the library
-  bootstrap and utility source before `Core/LibraryBinding.lua` and only then
-  loads IC callers in each relevant Lua runtime.
-- State and data flow: All SavedVariables and inventory fixtures remain
-  synthetic. No runtime code or saved data is copied into test folders.
-- Preservation/error handling: Missing library paths are explicit failures;
-  do not skip affected tests or silently use local source.
-- Verification: Run
-  `python .\\AddOns\\InventoryCompanion\\Tests\\Run-RuleTests.py` and focused
-  library-binding selectors under Lua 5.1.
+- Depends on: 1. Spec: AC1.
+- `InventoryCompanion.txt`: add LibTimsUtilities to `DependsOn`, with the number of its next version. The library's branch still carries the number of 1.1.1, which doesn't have the groups, so the coordinator gives the number before this subtask is committed.
+- `Core/Init.lua`: when the file loads, `InventoryCompanion.LibraryRegistration = LibTimsUtilities.RegisterAddon(InventoryCompanion.DisplayName, <debug function>)`. It is the first file to load, so the registration exists before anything uses it.
+- `Tests/LibraryTests.lua`: the registered name; the order in the manifest; the debug setting read at the moment it is needed; every interaction result.
 
-### Task 3: Accept and publish InventoryCompanion against the library
+### Task 3: Calculations and escaping
 
-- Depends on: Tasks 1-2, code review, approved IC UAT, and separate IC release
-  approval; LIB002 publication evidence is required.
-- Spec coverage: AC2, AC5-AC6.
-- Files/methods and affected callers: IC's existing publishing source
-  documents, release review, manifest/package, and release evidence.
-- Changes: Record actual behavior changes (expected to be none beyond
-  dependency ownership) in the authoritative changelog at release start. Run
-  the standard IC release process only after the library is published and
-  tested at the declared minimum version.
-- Method contracts: Use the existing InventoryCompanion release profile and
-  release tools; do not change release versions or publish without the release
-  gate's approvals.
-- Caller wiring and execution order: Publish/accept the library first; then
-  package and publish IC with the required dependency available to users.
-- State and data flow: Existing IC SavedVariables remain unchanged; follow
-  IC's normal backup and single-installed-checkout release safeguards.
-- Preservation/error handling: A missing, too-old, or unaccepted library
-  blocks the IC release. No fallback to a local utility copy is permitted.
-- Verification: Record focused test results, runtime identity, Tim's actual
-  functionality report, package checks, and ESOUI acceptance.
+- Depends on: 2. Spec: AC2, AC3.
+- `PanelLayout.lua`: local names `Intersects` and `Clamp` point at `LibTimsUtilities.Geometry`, so the 15 calls don't change.
+- The three files that escape "|" call `LibTimsUtilities.Text.EscapeEsoMarkup`. It returns a count as well, as the code does now. Each place that would pass the count on is checked.
+- Verification: the panel, group editor and AutoCategory tests; old and new results compared on made-up rectangles.
+
+### Task 4: Icon picker
+
+- Depends on: 2. Spec: AC3, AC7.
+- `EditPanelGroupsTab.lua`: `LibTimsUtilities.IconPicker.Open(InventoryCompanion_GroupsWindow, "Select Group Icon", ...)` with the same icon, colour and two callbacks; the two `Cancel` calls.
+- `CurrencyPanel.lua`: `LibTimsUtilities.IconPicker.SetSummaryTexture`.
+- Delete the four picker files and their manifest lines.
+- Tests: the stand-in picker checks the window and title it is given. `LibraryTests.lua` opens the library's real picker the way the addon does, and chooses, resets, cancels and closes the editor.
+
+### Task 5: Messages, alerts and numbers
+
+- Depends on: 2. Spec: AC2, AC3, AC4.
+- Only the calls change, not what they say or when:
+  - `UserMessage`, `UserError` and `UserWarning` become `LibTimsUtilities.Messages.<name>(this.LibraryRegistration, ...)`;
+  - `ShowAlertSmall` becomes `LibTimsUtilities.Messages.ShowAlertSmall(...)`;
+  - `FormatBigNumber` becomes `LibTimsUtilities.Text.FormatBigNumber(...)`;
+  - `this.Utils.DisplayName()` in `Settings.lua` becomes `this.DisplayName`, which is the same text.
+- `BankTransfers.lua` checks twice whether `this.Utils` and its function exist before a debug message. They always do, so only the check of the debug setting stays.
+- `Core/Utils.lua` keeps only `Enums.Interaction`, `GetActiveInteraction` and `IsItemInteractionActive`, unchanged. The unused code and the header that says to copy the file into other addons go.
+- The stand-ins in the tests change in the same subtask, as D2 says. The private in-game tests then need the new code, so until the branch joins `main` they no longer work with the installed addon.
+- Verification: the same series of messages through the old and the new code gives the same chat and alerts; numbers differ only as the library's number fix says; the full offline run on both; a search for `Utils`, in any form, that finds only the library's own name, the interaction helpers and their one caller in `PanelLayout.lua`.
+
+### Task 6: Texts and the generator
+
+- Depends on: 4. Spec: AC3, and point 1 of "What it does".
+- The changelog, under `[current version]`: the new requirement. The ESOUI description: LibTimsUtilities in "Required libraries", with its link. The exact wording is shown with this subtask.
+- Move the guide and delete the generator and its tests, as listed above.
+
+### Task 7: Tidy the tests
+
+- Depends on: the branch having joined `main`.
+- Delete `Tests/IconPickerTests.lua`, the stand-in for the old `Core/Utils.lua`, and what else only served the old code.
+
+## The one check in the game
+
+After subtask 6, in one place, about five steps: the addon loads without an error; `/ictest` passes; choose an icon and a colour for a group; reset the colour and cancel; the cursor stays after choosing a colour; then Escape, the cursor key and walking with the picker open.
+
+The game runs the installed folders, so the new code of both InventoryCompanion and the library has to go there for this and come back out afterwards. How is a question to Tim at that point, and nothing goes in before the answer.
 
 ## Verification and acceptance mapping
 
-| Spec criterion | Implementation task | Test / command | Required evidence | Actual result |
+| Spec criterion | Task | Test | Expected result | Actual result |
 |---|---|---|---|---|
-| AC1 | 1-2 | Focused Lua 5.1 binding tests and approved in-game load | IC utility instance exists before all consumers. | PENDING |
-| AC2 | 1-2 | Full `Run-RuleTests.py` and approved in-game smoke checks | Existing IC messages, debug behavior and utility outputs are unchanged. | PENDING |
-| AC3 | 1 | Manifest/package/dependency and interaction regression checks | Published minimum required; no competing shared utilities are shipped; IC interaction helpers remain functional. | PENDING |
-| AC4 | 2 | `python .\\AddOns\\InventoryCompanion\\Tests\\Run-RuleTests.py` | Runner resolves library source explicitly and fails when absent. | PENDING |
-| AC5 | 2 | Synthetic saved-data comparison | IC saved data and schema are unchanged. | PENDING |
-| AC6 | 3 | Approved IC Release workflow | IC is accepted by ESOUI after the Lib release is available. | PENDING |
+| AC1 | 2 | `LibraryTests.lua`; loading in the game | Registered as "Inventory Companion" before any use | Not run yet |
+| AC2 | 3, 5 | Old and new compared; full offline run; the game | The same messages and positions, and numbers as the library's fix says | Not run yet |
+| AC3 | 3, 4, 5 | Search of the package; the manifest | No copy left; the library is required | Not run yet |
+| AC4 | 2 | `LibraryTests.lua` and the panel tests | With a gamepad, the tracker shows at the same places | Not run yet |
+| AC5 | 1 | A run with the library and one without | Passes; stops with a clear error | Not run yet |
+| AC6 | 2-5 | Both versions load the same made-up saved file, and the results are compared; reading the diff | No difference | Not run yet |
+| AC7 | 4 | `LibraryTests.lua`; the game | Choose, reset and cancel work; Escape, the cursor key and walking close the picker and the editor | Not run yet |
 
-Offline tests cannot establish actual ESO dependency loading, real message
-delivery, or package acceptance. In-game tests and both release processes
-remain pending. No schema migration UAT is required unless implementation
-discovers a saved-data contract change; any such discovery returns to review.
-
-## Independent plan review
-
-Reviewer: PENDING
-Reviewed plan/spec revision and source identity: PENDING
-
-| Finding | Evidence | Tim's decision (if needed) | Resolution / re-review |
-|---|---|---|---|
-| PENDING | Independent plan review not performed. | PENDING | PENDING |
-
-## Approvals
-
-- LIB002 published minimum and API identity verified: PENDING
-- Explicit spec approval and revision: PENDING
-- Explicit plan approval and revision: PENDING
-- Explicit GO to code: PENDING
-- Separate IC release approval: PENDING
+Offline tests can't prove that the game loads the library first, what the picker looks like, or how the cursor behaves.
 
 ## Implementation record and deviations
 
-No implementation started.
-
-## Independent code review and verification
-
-- Reviewer and reviewed diff/source identity: PENDING
-- Findings, corrections, decisions where needed, and re-review: PENDING
-- Actual test results and retained evidence: PENDING
-- Unavailable checks and remaining limitations: PENDING
-
-## Acceptance and handoff
-
-- Approved in-game test scope: PENDING
-- Actual Tim-reported results: PENDING
-- Explicit feature acceptance: PENDING
-- IC publication evidence: PENDING
-- Commit/merge authorization and outcome: PENDING
-- Release: separate process and approval; not authorized by feature approval.
+Nothing built yet.
