@@ -379,6 +379,34 @@ function GetInventoryCompanionHelperTests()
         assert(Fails(lib.Text.MatchesWildcards, "a") and Fails(lib.Text.MatchesWildcards, nil, {}))
     end)
 
+    Add("wildcards are right when texts take turns, and lower a repeated text once", function()
+        local rune, scroll = lib.Text.PrepareWildcards({ "*RUNE" }), lib.Text.PrepareWildcards({ "scroll" })
+        local texts = { { "Dragon Rune", true, false }, { "DRAGON RUNE", true, false }, { "dragon rune", true, false },
+            { "Dragon Scroll", false, true }, { "", false, false }, { "dragon SCROLL", false, true }, { "Potion", false, false } }
+        local function Check(case)
+            assert(lib.Text.MatchesWildcards(case[1], rune) == case[2], case[1])
+            assert(lib.Text.MatchesWildcards(case[1], scroll) == case[3], case[1])
+        end
+        for _, first in ipairs(texts) do
+            for _, second in ipairs(texts) do
+                Check(first)
+                Check(second)
+                Check(first)
+            end
+        end
+
+        local oldLower, count = string.lower, 0
+        string.lower = function(text) count = count + 1; return oldLower(text) end
+        local ok, failure = pcall(function()
+            lib.Text.MatchesWildcards("A Text Not Seen Before", rune)
+            assert(count == 1, "the stand-in for lower isn't used")
+            for _ = 1, 10 do lib.Text.MatchesWildcards("A Text Not Seen Before", scroll) end
+            assert(count == 1, "lowered " .. count .. " times")
+        end)
+        string.lower = oldLower
+        if not ok then error(failure, 0) end
+    end)
+
     Add("wildcards give the same as InventoryCompanion's matching", function()
         seed = 7
         local pieces = { "a", "A", "b", "B", " ", "*", "*", ".", "%", "-", "+", "?", "[", "]", "^", "$", "(", ")", "|", "\195\169", "\195\137" }

@@ -85,7 +85,7 @@ The addon opens the confirmation window with the game's own call, as it does now
 | D12 | Who sets the waiting time? | The queue, once. InventoryCompanion can give one with each request, but always gives 500. |
 | D13 | What if a refresh raises an error? | As now: the error shows, and the rest of that round doesn't run. Later requests work. |
 | D14 | One pattern or a list? | A list, as an addon checks an item against all patterns of a group. Exclusions are a second list, which the addon checks itself. |
-| D15 | Who takes care of capitals? | The library, for the pattern and the text. InventoryCompanion passes names that are lower case already. Doing it again costs about 0.15 microseconds per call, measured offline. |
+| D15 | Who takes care of capitals? | The library, for the pattern and the text. InventoryCompanion passes names that are lower case already. Doing that on every call made a scan of 600 names and 30 groups take 21 ms instead of 9, as the coordinator measured offline. So the function remembers the last text and its lower-case form, which gives 11 ms with the same results. |
 | D16 | By how many places can entries move? | Any whole number but 0. InventoryCompanion allows only 1, 5 and 10. More places than the list has gives the same as "top" or "bottom", and takes no longer than the length of the list needs. |
 | D17 | What about a selected entry that isn't in the list? | An error, as now. |
 | D18 | What does snapping return? | The position only. The addon sees by comparing whether the panel has to move. |
@@ -208,7 +208,7 @@ What must stay true for them: each new function has only its new name; loading t
 | AC5 | 1 | Offline tests, QuestBlocker's included | Passed: 3 new tests, and QuestBlocker 87 of 87 |
 | AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Offline: passed; the key cases fail with the old lock. In the game: not yet |
 | AC8 | 8 to 11 | Offline tests against InventoryCompanion's present code | Passed, with 1,000 made-up rows of requests, 20,000 of patterns, 5,000 lists and 20,000 dropped panels |
-| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 64 of 64 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with the clone |
+| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 65 of 65 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with the clone |
 
 Offline tests can't prove what the window looks like, how its keys and a gamepad work, or that the game sends the two fence events as its code suggests. If the check in the game shows that it doesn't, store and fence become one answer, as the spec says.
 
