@@ -39,12 +39,12 @@ entries = [
     if line.strip() and not line.lstrip().startswith(("#", "--", ";"))
 ]
 expected = [
-    "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua", "OldNames.lua",
+    "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua", "OldNames.lua", "Tables.lua",
     "Timing.lua", "IconPickerCatalog.lua", "IconTextureBounds.lua", "IconPicker.xml",
     "IconPicker.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua", "Bindings.xml",
 ]
 # The installed library stays at 1.1.1 until the groups and shared helpers join main. Then this goes.
-new_files = {"OldNames.lua"}
+new_files = {"OldNames.lua", "Tables.lua"}
 has_shared_helpers = entries != [entry for entry in expected if entry not in new_files]
 if not has_shared_helpers:
     print("This library is from before the groups and shared helpers: their tests are left out.")

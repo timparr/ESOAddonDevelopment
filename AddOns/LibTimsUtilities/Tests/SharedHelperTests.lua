@@ -10,7 +10,7 @@ function GetSharedHelperTests()
         Text = { "FormatTime", "FormatBigNumber", "EscapeEsoMarkup", "UnCamelCase" },
         Geometry = { "Intersects", "Clamp" },
     }
-    local ungrouped = { "RegisterAddon", "DisplayName", "CreateTimer" }
+    local ungrouped = { "RegisterAddon", "DisplayName", "CreateTimer", "ValuesEqual" }
     local testFunctions = { "InitializeReviewTestData", "GetObservedTestDefinitions", "RunObservedTest",
         "CancelObservedTest", "RunReleaseUnitTests" }
 
@@ -47,6 +47,125 @@ function GetSharedHelperTests()
         local newChat, newAlert, newCategory = Send(LibTimsUtilities.Messages.UserWarning)
         assert(oldChat == "|cFFEB3BQuestBlocker: |rRefused a quest" and oldAlert == "|cFFEB3BRefused a quest|r")
         assert(oldChat == newChat and oldAlert == newAlert and oldCategory == newCategory)
+    end)
+
+    -- InventoryCompanion's own functions as they were on 31/12/26, before it moved onto the library.
+    local function SanitizeGroupName(name)
+        name = name:match("^%s*(.-)%s*$")
+        name = name:gsub("[%z\1-\31\127]", "")
+        name = name:gsub("|", "||")
+        return name
+    end
+    local function GetUtf8Prefix(value, characterCount)
+        local byteIndex, count = 1, 0
+        while byteIndex <= #value and count < characterCount do
+            local firstByte = value:byte(byteIndex)
+            local byteCount = firstByte >= 0xF0 and 4
+                or firstByte >= 0xE0 and 3
+                or firstByte >= 0xC0 and 2
+                or 1
+            byteIndex = byteIndex + byteCount
+            count = count + 1
+        end
+        return value:sub(1, math.min(byteIndex - 1, #value))
+    end
+    local function SavedValuesEqual(left, right)
+        if type(left) ~= type(right) then return false end
+        if type(left) ~= "table" then return left == right end
+        for key, value in pairs(left) do
+            if not SavedValuesEqual(value, right[key]) then return false end
+        end
+        for key in pairs(right) do if left[key] == nil then return false end end
+        return true
+    end
+
+    -- Made-up values that are the same in every run.
+    local seed
+    local function Random(limit)
+        seed = (seed * 16807) % 2147483647
+        return seed % limit + 1
+    end
+    local pieces = { " ", "\t", "\n", "\r", "\0", "\1", "\31", "\127", "|", "||", "|cFF0000", "a", "Z", "9", "%", "'",
+        "\195\169", "\226\130\172", "\240\159\152\128", "\194\160", "\195", "\169", "\240\159" }
+    local function RandomText()
+        local parts = {}
+        for index = 1, Random(13) - 1 do parts[index] = pieces[Random(#pieces)] end
+        return table.concat(parts)
+    end
+
+    Add("cleaning removes outer spaces and control characters and leaves markup", function()
+        for _, case in ipairs({
+            { "", "" }, { "   ", "" }, { "\t\r\n", "" }, { "  two  words ", "two  words" }, { "a\0b\1c\31d\127e", "abcde" },
+            { "\1", "" }, { " a|b ", "a|b" }, { " caf\195\169 ", "caf\195\169" }, { "a\tb\nc", "abc" },
+            { "\1 a", " a" },
+        }) do
+            assert(lib.Text.Clean(case[1]) == case[2], string.format("%q", case[1]))
+        end
+        assert(select("#", lib.Text.Clean("a\1")) == 1)
+        assert(not pcall(lib.Text.Clean) and not pcall(lib.Text.Clean, 5))
+    end)
+
+    Add("cleaning and escaping together equal InventoryCompanion's group names", function()
+        seed = 28
+        for _ = 1, 5000 do
+            local text = RandomText()
+            local escaped = lib.Text.EscapeEsoMarkup(lib.Text.Clean(text))
+            assert(escaped == SanitizeGroupName(text), string.format("%q", text))
+        end
+    end)
+
+    Add("shortening counts characters and equals InventoryCompanion's prefix", function()
+        local text = "a\195\169\226\130\172\240\159\152\128z"
+        for count, expected in pairs({ [0] = "", "a", "a\195\169", "a\195\169\226\130\172",
+            "a\195\169\226\130\172\240\159\152\128", text, text }) do
+            assert(lib.Text.Shorten(text, count) == expected, "count " .. count)
+        end
+        assert(lib.Text.Shorten("", 3) == "" and lib.Text.Shorten("abc", -1) == "")
+        assert(not pcall(lib.Text.Shorten, "abc") and not pcall(lib.Text.Shorten, nil, 1))
+        seed = 200
+        for _ = 1, 5000 do
+            local value, count = RandomText(), Random(16) - 2
+            assert(lib.Text.Shorten(value, count) == GetUtf8Prefix(value, count), string.format("%q", value))
+        end
+    end)
+
+    Add("comparing looks inside tables and equals InventoryCompanion's comparison", function()
+        local shared = {}
+        for index, case in ipairs({
+            { true, nil, nil }, { false, nil, false }, { true, 1, 1 }, { false, 1, "1" }, { true, "a", "a" },
+            { true, {}, {} }, { false, {}, { false } }, { false, { a = false }, {} }, { false, {}, { a = false } },
+            { true, { a = { b = { 1, 2 } } }, { a = { b = { 1, 2 } } } }, { false, { a = { b = { 1, 2 } } }, { a = { b = { 1, 3 } } } },
+            { false, { a = {} }, { a = 1 } }, { false, { 1, 2 }, { 1, 2, 3 } }, { true, shared, shared },
+        }) do
+            assert(lib.ValuesEqual(case[2], case[3]) == case[1], "case " .. index)
+            assert(lib.ValuesEqual(case[3], case[2]) == case[1], "case " .. index .. " turned round")
+        end
+        seed = 1
+        local function RandomValue(depth)
+            local kind = Random(depth > 0 and 6 or 4)
+            if kind == 1 then return Random(2) end
+            if kind == 2 then return Random(2) == 1 end
+            if kind == 3 then return tostring(Random(2)) end
+            if kind == 4 then return nil end
+            local value = {}
+            for _ = 1, Random(3) - 1 do value[Random(2) == 1 and "a" or Random(2)] = RandomValue(depth - 1) end
+            return value
+        end
+        local function Copy(value)
+            if type(value) ~= "table" then return value end
+            local copy = {}
+            for key, entry in pairs(value) do copy[key] = Copy(entry) end
+            return copy
+        end
+        local equal = 0
+        for index = 1, 20000 do
+            local left, right = RandomValue(3), RandomValue(3)
+            if index % 4 == 0 then right = Copy(left) end
+            local expected = SavedValuesEqual(left, right)
+            assert(lib.ValuesEqual(left, right) == expected)
+            if expected and type(left) == "table" and next(left) ~= nil then equal = equal + 1 end
+        end
+        assert(equal > 500, "Too few equal tables to prove anything: " .. equal)
     end)
 
     return tests
