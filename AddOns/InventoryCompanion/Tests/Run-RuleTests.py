@@ -749,6 +749,20 @@ for relative in (
     "Tracking\\ItemTrackerPanel.lua", "@Tests\\FeatureAcceptanceTests.lua",
 ):
     acceptance_lua.execute(runtime_source(relative), name=relative)
+# Until the move onto LibTimsUtilities is in main, the installed addon still has its own copies of the library's code.
+uses_library = "LibTimsUtilities" in manifest
+library_tests = ()
+if uses_library:
+    library_lua = new_runtime()
+    library_lua.execute("SLASH_COMMANDS = {}; EVENT_MANAGER = { RegisterForEvent = function() end }")
+    for field, relative in (("OldUtilsSource", "Core/Utils.lua"), ("OldPanelLayoutSource", "Tracking/PanelLayout.lua")):
+        library_lua.globals()[field] = subprocess.check_output(
+            ["git", "--no-pager", "show", f"fb2b08b:{relative}"], cwd=root
+        ).decode("utf-8-sig").replace("\r\n", "\n")
+    library_lua.globals().ManifestSource = manifest
+    for relative in ("Core\\Init.lua", "Core\\Utils.lua", "@Tests\\LibraryTests.lua"):
+        library_lua.execute(source_path(relative).read_text(encoding="utf-8-sig"), name=relative)
+    library_tests = (library_lua.globals().GetLibraryTests(),)
 suites = (item_editor_lua.globals().InventoryCompanion.GetItemEditorTests(),)
 if not args.item_editor_only:
     notification_lua = new_runtime()
@@ -779,7 +793,7 @@ if not args.item_editor_only:
         tracker_lua.globals().InventoryCompanion.GetTrackerPanelTests(),
         autocategory_lua.globals().InventoryCompanion.GetAutoCategoryIntegrationTests(),
         autocategory_lua.globals().InventoryCompanion.GetAutoCategoryEditorTests(),
-    )
+    ) + library_tests
 for suite in suites:
     tests.extend(suite[index] for index in range(1, len(suite) + 1))
 if args.test_filter:
