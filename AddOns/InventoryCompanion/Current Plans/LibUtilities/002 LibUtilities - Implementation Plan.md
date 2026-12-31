@@ -1,6 +1,6 @@
 # InventoryCompanion on LibTimsUtilities: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26, built except subtask 7, and waiting for the final review and the check in the game. Replaces the draft of 17/12/26, whose text is in git.
+Status: ACCEPTED by Tim on 31/12/26, built except subtask 7, reviewed without anything serious, and waiting for the check in the game. Replaces the draft of 17/12/26, whose text is in git.
 Issue: timparr/Issues#2
 Spec: [001](<001 LibUtilities - Specification.md>), accepted on 30/12/26 and changed on 31/12/26
 Kind of build: quiet, decided by Tim on 31/12/26: existing code moves, and nothing changes in what it does
@@ -19,7 +19,7 @@ Every subtask leaves the addon working with the library's branch `feature/shared
 - [x] 6. The changelog and the ESOUI description name the new requirement. The old generator of the texture bounds goes, and its guide moves to the library's `DevDocs` **(the generator and its guide are not in the spec)**. Tested by: the library's own generator tests, and reading. Author tries it: no.
 - [ ] 7. After the branch has joined `main`: the parts of the tests that only served the old code go. Tested by: offline tests on the installed addon. Author tries it: no.
 
-**The second part,** once the library has the function from timparr/Issues#28: `Tracking/PanelLayout.lua` asks the library which place is open and keeps its own list of the four places, and `Core/Utils.lua` is deleted. It is planned, built and reviewed separately.
+**The second part,** once the library has the function from timparr/Issues#28: `Tracking/PanelLayout.lua` asks the library which place is open and keeps its own list of the four places, and `Core/Utils.lua` is deleted. It is planned, built and reviewed separately: [004](<004 LibUtilities Second Part - Implementation Plan.md>).
 
 ## What must stay true
 
@@ -132,7 +132,7 @@ None. No field, format or version changes, so nothing is migrated.
 ### Task 2: Registration
 
 - Depends on: 1. Spec: AC1.
-- `InventoryCompanion.txt`: add `LibTimsUtilities>=10200` to `DependsOn`, for version 1.2.0. The number is provisional: Tim agrees it at the library's release. It stands only in the manifest. The library's branch still says 1.1.1, so its manifest has to change before the check in the game.
+- `InventoryCompanion.txt`: add `LibTimsUtilities>=10200` to `DependsOn`, for version 1.2.0. Tim settled that number on 31/12/26. It stands only in the manifest. The library's branch still says 1.1.1, so its manifest has to change before the check in the game.
 - `Core/Init.lua`: when the file loads, `InventoryCompanion.LibraryRegistration = LibTimsUtilities.RegisterAddon(InventoryCompanion.DisplayName, <debug function>)`. It is the first file to load, so the registration exists before anything uses it.
 - `Tests/LibraryTests.lua`: the registered name; the order in the manifest; the debug setting read at the moment it is needed; every interaction result.
 
@@ -179,7 +179,7 @@ None. No field, format or version changes, so nothing is migrated.
 
 After subtask 6, in one place, about five steps: the addon loads without an error; `/ictest` passes; choose an icon and a colour for a group; reset the colour and cancel; the cursor stays after choosing a colour; then Escape, the cursor key and walking with the picker open. When walking, look at when the cursor goes: by the game's code that is now probably when the editor has finished fading out, not when it starts.
 
-The game runs the installed folders, so the new code of both InventoryCompanion and the library has to go there for this and come back out afterwards. How is a question to Tim at that point, and nothing goes in before the answer.
+The game runs the installed folders, so the new code of both InventoryCompanion and the library has to go there for this and come back out afterwards. Decided by Tim on 31/12/26: the coordinator switches both installed folders to their branches together, after Tim's go for that moment. If the check is fine, both branches join `main`.
 
 ## Verification and acceptance mapping
 
@@ -198,7 +198,7 @@ Offline tests can't prove that the game loads the library first, what the picker
 ## Implementation record and deviations
 
 - **Subtask 1:** the library's part is in a file of its own, `Tests/library_source.py`, which both test scripts use. It leaves out the library's `OldNames.lua`, so a test fails when the addon uses an old name. 611 of 611 pass on the installed addon and on the clone, with the installed library and with its branch. An empty and an incomplete library folder each stop the run with an error that names the folder.
-- **Subtask 2:** the number 10200 in the manifest is provisional, as Task 2 says.
+- **Subtask 2:** the number 10200 in the manifest is final: Tim decided on 31/12/26 that the library's next version is 1.2.0.
 - **Subtask 4:** closing the Groups window now cancels the picker only when InventoryCompanion opened it. The picker is shared, so the old code would have closed another addon's too. The check of the settings version went with it: only InventoryCompanion's own picker sets that mark.
 - **Subtask 5:** 91 calls changed. Undoing the edits by script gives back the old code exactly, apart from the two checks in `BankTransfers.lua` and the name in `Settings.lua`. `Core/Utils.lua` holds only the detection. The old Utils table of the installed addon is replaced in the tests by `OldUtils()` in `Run-RuleTests.py`, until subtask 7.
 - **Subtask 6:** the changelog and the description aren't written yet. The proposed wording went to the coordinator, who shows it to Tim: those texts change only when Tim saves them. The guide and the generator are done.
