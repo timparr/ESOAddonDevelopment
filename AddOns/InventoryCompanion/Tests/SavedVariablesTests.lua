@@ -1726,67 +1726,6 @@ function GetSavedVariablesTests()
             end,
         },
         {
-            name = "AutoCategory cleanup command is account-restricted and removes only integration data",
-            run = function()
-                    local function LegacyProfile(version)
-                        return {
-                            version = version,
-                            trackedRules = {
-                                custom = {
-                                    autoCategoryEnabled = true,
-                                    autoCategoryAnchor = "top",
-                                    autoCategoryRank = 100,
-                                    autoCategoryOverrides = { bank = { rank = 200 } },
-                                    displayName = "Keep this group",
-                                },
-                            },
-                            autoCategoryIntegrationEnabled = true,
-                            autoCategoryInitialized = true,
-                            autoCategoryOrder = { legacy = true },
-                            unrelated = { keep = true },
-                        }
-                    end
-                    local accountProfile = LegacyProfile(4)
-                    local inactiveProfile = LegacyProfile(4)
-                    local otherAccountProfile = {
-                        version = 5,
-                        trackedRules = { custom = { displayName = "Other account" } },
-                        unrelated = { keep = true },
-                    }
-                    local saved = { Default = {
-                        ["@Tim-P"] = { ["$AccountWide"] = accountProfile, inactive = inactiveProfile },
-                        ["@Other"] = { ["$AccountWide"] = otherAccountProfile },
-                    } }
-                    local addon = LoadAddon(saved)
-                    local command = SLASH_COMMANDS["/iccleanautocategory"]
-                    GetDisplayName = function() return "@Other" end
-                    command()
-                    assert(accountProfile.autoCategoryOrder.legacy and accountProfile.trackedRules.custom.autoCategoryEnabled,
-                        "A different ESO account must not be changed")
-
-                    GetDisplayName = function() return "@TIM-P" end
-                    command()
-                    for _, profile in ipairs({ accountProfile, inactiveProfile }) do
-                        assert(profile.autoCategoryIntegrationEnabled == nil and profile.autoCategoryOrder == nil
-                            and profile.autoCategoryInitialized == nil)
-                        local rule = profile.trackedRules.custom
-                        assert(rule.autoCategoryEnabled == nil and rule.autoCategoryAnchor == nil
-                            and rule.autoCategoryRank == nil and rule.autoCategoryOverrides == nil)
-                        assert(rule.displayName == "Keep this group" and profile.unrelated.keep)
-                        assert(profile.version == 4, "Cleanup must leave normal schema migration to startup")
-                    end
-                    assert(otherAccountProfile.trackedRules.custom.displayName == "Other account"
-                        and otherAccountProfile.unrelated.keep,
-                        "Other saved-variable account buckets must be preserved")
-
-                    addon.PrepareSavedVariables()
-                    assert(accountProfile.version == 17 and inactiveProfile.version == 17,
-                        "Cleaned schema-4 profiles should migrate normally on restart")
-                    assert(accountProfile.autoCategoryOrder.contexts.backpack
-                        and not accountProfile.trackedRules.custom.autoCategoryEnabled)
-            end,
-        },
-        {
             name = "The upgrade isolates malformed AutoCategory fields across profiles",
             run = function()
                 local malformedProfiles = {

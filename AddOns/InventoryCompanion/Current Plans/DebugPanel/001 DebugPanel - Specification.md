@@ -347,10 +347,8 @@ No new slash command is invented for a function-only tool.
 | `/icactest remove` | Remove AutoCategory Test Setup | WARNING: Removes reserved InventoryCompanion test assignments from the active AutoCategory profile and may retry synchronization. Other assignments are preserved. Confirmation required. |
 | `/icbankinvestigation` | Bank Transfer Investigation | WARNING: Transfers a marked backpack item to the personal bank to investigate integration events. Requires active AutoCategory synchronization, an available FCO deconstruction marker, a suitable unlocked single item and bank space. Confirmation required. |
 | `/icttcguide start` / `/icttcguide cancel` | TTC Guided Walkthrough | WARNING: Guided TTC checks use temporary settings and may move Craft Bag items. Requires TTC and AutoCategory. Use the panel's Start/Next/Cancel controls; verification fixes and acceptance remain pending. Confirmation required before test mutations. |
-| None; existing `RunWritInvestigation()` | Inspect Master Writ Candidates | Records sealed master writs and possible same-item-ID candidates from available inventory/storage. Candidates are not proof that a matching finished item is ready. Does not move items. |
 | `/icclean` | Diagnostic Cleanup | WARNING: Removes known diagnostic saved-data entries and audits currency names. Changes saved settings; review the results and reload/logout to persist them. Confirmation required. |
 | `/icclearoverrides` | Clear Rule Overrides | WARNING: Clears current shared or character profile rule data and returns rules to baseline defaults. Existing customizations will be lost. Back up settings first; confirmation required. |
-| `/iccleanautocategory` | Clean AutoCategory Integration Data | WARNING: Removes owned AutoCategory integration data and assignments, preserving unrelated settings. Available only to the account permitted by this command. Back up settings first; confirmation required, then reload UI. |
 
 Existing `/ictest` options (`verbose`, `veryverbose`, `copy`, `autocategory`,
 `trackerperf`) remain available through the slash command; they are not five

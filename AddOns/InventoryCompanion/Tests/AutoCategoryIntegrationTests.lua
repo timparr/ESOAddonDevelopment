@@ -2356,36 +2356,6 @@ function this.GetAutoCategoryIntegrationTests()
             end,
         },
         {
-            name = "Saved-data cleanup removes only explicitly IC-owned assignments in both AC profiles",
-            run = function()
-                PrepareActive({})
-                for _, profileName in ipairs({ "acctSaved", "charSaved" }) do
-                    local profile = AutoCategory[profileName]
-                    for _, context in ipairs(contexts) do
-                        profile.bags[context.bag] = { rules = {
-                            Assignment("IC-owned", 100, 100, { icOwned = true, icRuleKey = "alpha" }),
-                            Assignment("Native", 90, 90, { custom = "preserved" }),
-                        } }
-                        profile.bags[context.bag].icAssignmentTemplates = {
-                            alpha = { icOwned = true, icRuleKey = "alpha", name = "IC-owned", custom = "saved" },
-                        }
-                        profile.bags[context.bag].unrelatedTemplates = { keep = true }
-                    end
-                end
-                local removals = integration.PreflightSavedDataCleanup()
-                assert(#removals == 14)
-                assert(integration.ApplySavedDataCleanup(removals) == 14)
-                for _, profileName in ipairs({ "acctSaved", "charSaved" }) do
-                    for _, context in ipairs(contexts) do
-                        local rules = AutoCategory[profileName].bags[context.bag].rules
-                        assert(#rules == 1 and rules[1].name == "Native" and rules[1].custom == "preserved")
-                        assert(AutoCategory[profileName].bags[context.bag].icAssignmentTemplates == nil
-                            and AutoCategory[profileName].bags[context.bag].unrelatedTemplates.keep)
-                    end
-                end
-            end,
-        },
-        {
             name = "Reconciliation removes deleted native rows and imports newly assigned categories",
             run = function()
                 PrepareActive({})

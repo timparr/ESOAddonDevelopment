@@ -87,7 +87,7 @@ filesystem settings were changed.
 
 | .lua file | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
 |---|---|---|---|---|
-| Core\Init.lua | Identity, saved-data loading, validation, initialization and debug routines. | Recover raw data before preparation; route the Debug Key; expose output-aware cleanup/writ routines. | None | No |
+| Core\Init.lua | Identity, saved-data loading, validation, initialization and debug routines. | Recover raw data before preparation; route the Debug Key; expose the output-aware rule clearing routine. | None | No |
 | Core\Constants.lua | Defaults/constants. | Add agreed panel-state defaults and documented message bound if needed. | None | No |
 | Core\DiagnosticLog.lua | Bounded persistent diagnostics and report storage. | Notify panel of new reports/clear results without duplicating store; preserve unavailable reason. | None | No |
 | Tracking\ItemDatabase.lua | Saved-profile preparation/validation and item/group data. | Extract raw-root candidate preparation and reuse it for validation/restore; notify guide context changes. | None | No |
@@ -282,7 +282,7 @@ dialog context remain transient and never enter snapshots.
 | Core\Tests.lua: `RunTests`, `FinishTestReport`, `RunBankItems`, `RunCleanup` | Export the two local tools for catalog use; pass callbacks through initial checks and final report/recording failure. Panel suite reports full lines irrespective of CLI verbosity; synthetic test messages remain in their existing capture path. |
 | Core\ScanPerformance.lua: the three existing exported runners | Add message callback alongside existing report-completion callback; route all start/finish lines. Panel completion records report lines through DiagnosticLog. CLI wrappers retain existing behavior, including deliberate report errors. |
 | Banking\ItemTransfersPanel.lua: `ReportItemTransferDiagnostics` | Accept the callback and publish `GetItemTransferDiagnosticLines()` read-only. Do not modify normal Quick Transfers warnings or transfer state. |
-| Core\Init.lua: `RunWritInvestigation` and new `RunClearRuleOverrides` / `RunAutoCategoryCleanup` | Existing slash closures call exports without callbacks; catalog calls with callbacks and consent. Writ results/recording failure are returned/displayed, not merely announced in chat. |
+| Core\Init.lua: new `RunClearRuleOverrides` | The existing slash closure calls the export without callbacks; catalog calls with callbacks and consent. |
 | Tracking\AutoCategoryIntegration.lua: `ShowTestMutation`, `InjectTestAssignment`, `RemoveTestAssignment`, `VerifyTestAssignment` | Thread callback through existing native dialog data; use `VerifyTestAssignment`'s returned report for the panel, not `ShowTestVerification`'s deliberate error. Keep product recovery output outside these test calls unchanged. |
 | Core\AutoCategoryInvestigation.lua: `Run`, `RunIfBankOpen`, `Start`, `Finish` | Carry callbacks in dialog data and active work, including prerequisite errors, event progress, return outcome and report recording failure. Existing bank consent remains a single dialog. |
 | Core\FCOItemSaver.lua and Core\Settings.lua: test-group helpers/dialog callbacks | Pass callback only for panel-initiated test-group actions. Existing settings callers without it retain their messages; dialog cancellation reports no mutation and releases action ownership. |

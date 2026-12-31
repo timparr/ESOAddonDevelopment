@@ -12,7 +12,7 @@ Mode: quiet build
 - [x] 3. Version checks outside `ItemDatabase.lua` go, with the code that only an older version reached. Tested by: the whole suite. Done: 613 of 613 pass. Only old branches asked `RefreshItemTrackerPanel` for an "inventory" refresh, so that part went too, and the tests that used it now call `TrackingSnapshot.RequestRefresh`, as the addon does. The sort of the currency entries lost its branches for a missing order, as every entry has one.
 - [x] 4. Version checks in `ItemDatabase.lua` go. The upgrade code loses only conditions that are always true. Tested by: the whole suite, the comparison, and `Test-RealFileMigration.py` on copies of old saved settings, before and after. Done: 613 of 613 pass, the comparison shows no difference in 306 cases and 32 old files, and the real-file test gives the same result before and after for 7 of them. `if migration.candidate` went as well, as every migration now has one.
 - [x] 5. Functions that nothing calls go, in two commits: those that no test uses, then those that only tests use. Tested by: the search run again until it finds nothing new, and the whole suite. Done: 610 of 610 pass, and the search finds only the ways in for tests and `RunWritInvestigation`. The coordinator agreed that `Banking/BankDatabase.lua` goes too, with its line in `InventoryCompanion.txt`: it held only two local tables that nothing read. A search for more of the same took out two unused locals, a variable that was set but never read, and the three `TRACKING_MODE_...` constants.
-- [ ] 6. `RunWritInvestigation` and `/iccleanautocategory` go, with what only they use. Tested by: the whole suite and the search.
+- [x] 6. `RunWritInvestigation` and `/iccleanautocategory` go, with what only they use. Tested by: the whole suite and the search. Done: 607 of 607 pass, and the search finds only the ways in for tests.
 - [ ] 7. Those of Baertram's suggestions that make sense. Tested by: the whole suite.
 - [ ] 8. The release check, a last comparison, and the private in-game tests brought up to date. Tested by: a syntax check here. Only the game can run them.
 
@@ -155,6 +155,10 @@ About 1,200 of the addon's 22,763 lines go, roughly half of them in `CurrencyPan
 | Area summaries honor precedence exact rendered width prefix and word fallback for every inclusion mask | It tested only `GetAreaSummary`, which no window shows any more. |
 | Missing AutoCategory preserves editable source participation without projecting or faulting IC | It tested only the part of `SetAutoCategoryParticipation` for when AutoCategory is missing. Nothing in the addon can change participation then. |
 | FCO removal clears only owned current-profile groups and references | It tested only `RemoveTestGroups`. The two tests of turning FCO off prove that its groups and references go, and that other groups and their order stay. |
+
+| AutoCategory cleanup command is account-restricted and removes only integration data | The command goes. |
+| Saved-data cleanup removes only explicitly IC-owned assignments in both AC profiles | It tested the two functions that only the command used. |
+| Writ investigation records its read-only report directly | `RunWritInvestigation` goes. |
 
 Parts of other tests that went, as they checked only a function that goes: resetting a panel's position (two panel layout tests, one saved settings test), using the other order (two AutoCategory tests), the record of the first use of the groups (one), and currency totals and near-cap (one in-game test).
 
