@@ -884,14 +884,7 @@ function GetSavedVariablesTests()
                 assert(not pcall(addon.GetPanelLayout, "Tracker", "Layout_BankScene", ""))
                 assert(not pcall(addon.SavePanelLayout, "Tracker", "Layout_BankScene", "characterC", 1, nil))
 
-                addon.ResetPanelLayouts("Tracker")
-                assert(addon.GetPanelLayout("Tracker", "Layout_NoScene").offsetX == 50
-                    and addon.GetPanelLayout("Tracker", "Layout_NoScene").offsetY == 50
-                    and addon.GetPanelLayout("Tracker", "Layout_BankScene", "characterA") == nil
-                    and addon.GetPanelLayout("Tracker", "Layout_BankScene", "characterB") == nil
-                    and addon.GetPanelLayout("Tracker", "Layout_FurnitureVaultScene", "characterA") == nil
-                    and addon.GetPanelLayout("Currency", "Layout_FurnitureVaultScene", "characterB").offsetX == 650
-                    and profile.PanelSettings.Tracker.Layout_Custom.retain)
+                assert(profile.PanelSettings.Tracker.Layout_Custom.retain)
             end,
         },
         {

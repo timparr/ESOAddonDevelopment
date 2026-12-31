@@ -3879,7 +3879,8 @@ function this.GetTrackerPanelTests()
         assert(not registrations[timerName] and unregistrations[timerName] == 1)
         adapter.Resume()
         assert(registrations[timerName])
-        assert(adapter.RemoveTestGroups())
+        this.GetPanelSettings("Currency").summaryOrder = {}
+        for _, group in ipairs(adapter.GetGroups()) do this.DeleteCustomRule(group.key) end
         assert(registrations[timerName] and unregistrations[timerName] == 1)
 
         this.character.itemListInitialized = true

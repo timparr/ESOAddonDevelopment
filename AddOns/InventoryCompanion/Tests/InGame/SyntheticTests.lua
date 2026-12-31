@@ -20,6 +20,13 @@ local function CountEntries(values)
     return count
 end
 
+-- Matches an item against patterns with the matcher that groups use.
+local function Matches(itemLink, patterns)
+    return this.ItemMatchesRuntimeRule(itemLink, {
+        compiledPatterns = LibTimsUtilities.Text.PrepareWildcards(patterns), compiledExcludedPatterns = {},
+    })
+end
+
 local function BigText(value)
     return (LibTimsUtilities.Text.FormatBigNumber(value))
 end
@@ -277,7 +284,7 @@ local function RunCurrencyMessageScenario(scenario, verbose)
 
     local ok, err = pcall(function()
         this.GetPanelSettings("Currency").currencyPreferences = {}
-        this.SetCurrencyNotificationEnabled(currencyType, true)
+        this.SetCurrencyNotificationDestinations(currencyType, true, true)
         this.BeginCurrencyNotificationSuppression(0)
         if scenario.baselines then
             for location, amount in pairs(scenario.baselines) do
@@ -401,7 +408,7 @@ local function RunCapacityMessageScenario(scenario, verbose)
         this.GetPanelSettings("Currency").capacityPreferences = {}
         for _, kind in ipairs({ "bag", "bank" }) do
             local enabled = scenario.enabled == nil or scenario.enabled[kind] == true
-            this.SetCapacityNotificationEnabled(kind, enabled)
+            this.SetCapacityNotificationDestinations(kind, enabled, enabled)
         end
         this.BeginCurrencyNotificationSuppression(scenario.suppressed and clock or 0)
         local baselines = scenario.baselines or {}
@@ -623,7 +630,7 @@ local function RunSyntheticTests(results, options)
                         CheckEqual(this.GetProgressBarSettings(bag.key).offsetY, 90, "Backpack default vertical position should be stable")
                         CheckEqual(this.GetProgressBarSettings(bank.key).offsetX, 50, "Bank default horizontal position should be stable")
                         CheckEqual(this.GetProgressBarSettings(bank.key).offsetY, 130, "Bank default vertical position should be stable")
-                        this.SetProgressBarPosition(bag.key, 25, 35)
+                        this.SavePanelLayout(bag.key, "Layout_NoScene", nil, 25, 35)
                         CheckEqual(this.GetProgressBarSettings(bag.key).offsetX, 25, "Backpack position should persist independently")
                         CheckEqual(this.GetProgressBarSettings(bag.key).offsetY, 35, "Backpack position should persist independently")
                         CheckEqual(this.GetProgressBarSettings(bank.key).offsetY, 130, "Moving backpack should not move bank")
@@ -704,7 +711,7 @@ local function RunSyntheticTests(results, options)
                             table.insert(notifications, { chat = chat, hud = hud })
                         end
 
-                        this.SetCurrencyNotificationEnabled(currencyType, true)
+                        this.SetCurrencyNotificationDestinations(currencyType, true, true)
                         Check(this.IsCurrencyNotificationEnabled(currencyType), "Currency notification preference should turn on")
                         Check(this.HasCurrencyNotifications(), "Enabled currency notification should request an event listener")
 
@@ -840,7 +847,7 @@ local function RunSyntheticTests(results, options)
                         CheckEqual(#notifications, 6, "A change after the load window should notify")
                         this.SetCurrencyNotificationBaseline(currencyType, location, 20)
 
-                        this.SetCurrencyNotificationEnabled(currencyType, false)
+                        this.SetCurrencyNotificationDestinations(currencyType, false, false)
                         Check(not this.HasCurrencyNotifications(), "Disabled currency notifications should release the event listener")
                         this.SetCurrencyNotificationBaseline(currencyType, location, 20)
                         Check(
@@ -980,26 +987,6 @@ local function RunSyntheticTests(results, options)
                         Check(type(info.name) == "string" and info.name ~= "", "Currency name should be available")
                         Check(type(info.amount) == "number", "Currency amount should be numeric")
                         Check(type(info.locationName) == "string", "Currency location name should be available")
-
-                        local characterAmount, totalAmount = this.GetTotalInfo(currencyType)
-                        Check(type(totalAmount) == "number", "Currency total should be numeric")
-                        if info.isAccountWide then
-                            Check(characterAmount == nil, "Account-wide currency should not have a character total")
-                            CheckEqual(totalAmount, info.amount, "Account-wide total should match current amount")
-                        else
-                            Check(type(characterAmount) == "number", "Character currency amount should be numeric")
-                            Check(totalAmount >= characterAmount, "Currency total should include character amount")
-                        end
-
-                        local capInfo = this.GetCapInfo(currencyType)
-                        if info.cap ~= nil then
-                            Check(capInfo ~= nil, "Capped currency should return cap information")
-                            CheckEqual(capInfo.amount, info.amount, "Cap amount should match current amount")
-                            CheckEqual(capInfo.cap, info.cap, "Cap information should match currency information")
-                            Check(type(this.IsCurrencyNearCap(currencyType)) == "boolean", "Near-cap query should return a boolean")
-                        else
-                            Check(capInfo == nil, "Uncapped currency should not return cap information")
-                        end
                     end
 
                     for currencyType = CURT_ITERATION_BEGIN, CURT_ITERATION_END do
@@ -1136,31 +1123,30 @@ local function RunSyntheticTests(results, options)
             {
                 name = "Case-insensitive substring matching",
                 run = function()
-                    Check(this.ItemMatchesRule("item-exact", "mundane rune"), "Expected case-insensitive exact match")
-                    Check(this.ItemMatchesRule("item-exact", "mundane"), "Expected plain text patterns to match substrings")
+                    Check(Matches("item-exact", { "mundane rune" }), "Expected case-insensitive exact match")
+                    Check(Matches("item-exact", { "mundane" }), "Expected plain text patterns to match substrings")
                 end,
             },
             {
                 name = "Wildcard matching",
                 run = function()
-                    Check(this.ItemMatchesRule("item-wildcard", "Treasure Map:*"), "Expected wildcard match")
-                    Check(not this.ItemMatchesRule("item-wildcard", "Treasure * Grahtwood"), "Unexpected wildcard match")
+                    Check(Matches("item-wildcard", { "Treasure Map:*" }), "Expected wildcard match")
+                    Check(not Matches("item-wildcard", { "Treasure * Grahtwood" }), "Unexpected wildcard match")
                 end,
             },
             {
                 name = "Literal punctuation and missing names",
                 run = function()
-                    Check(this.ItemMatchesRule("item-special", "Wayfinder's Kit +1"), "Expected punctuation to be matched literally")
-                    Check(not this.ItemMatchesRule("item-special", "Wayfinder's Kit 1"), "Expected plus sign to be significant")
-                    Check(not this.ItemMatchesRule("missing-item", "Anything"), "Missing item name should not match")
+                    Check(Matches("item-special", { "Wayfinder's Kit +1" }), "Expected punctuation to be matched literally")
+                    Check(not Matches("item-special", { "Wayfinder's Kit 1" }), "Expected plus sign to be significant")
+                    Check(not Matches("missing-item", { "Anything" }), "Missing item name should not match")
                 end,
             },
             {
                 name = "Any-pattern matching",
                 run = function()
-                    Check(this.ItemMatchesAnyRule("item-wildcard", { "No Match", "Treasure Map:*" }), "Expected one matching pattern")
-                    Check(not this.ItemMatchesAnyRule("item-wildcard", { "No Match", "Still No Match" }), "Unexpected any-pattern match")
-                    Check(not this.ItemMatchesAnyRule("item-wildcard", nil), "Nil pattern list should not match")
+                    Check(Matches("item-wildcard", { "No Match", "Treasure Map:*" }), "Expected one matching pattern")
+                    Check(not Matches("item-wildcard", { "No Match", "Still No Match" }), "Unexpected any-pattern match")
                 end,
             },
             {
@@ -1254,7 +1240,7 @@ local function RunSyntheticTests(results, options)
                     local startedAt = GetGameTimeMilliseconds()
                     for index = 1, 100 do
                         Check(
-                            this.ItemMatchesAnyRule("synthetic-item-" .. index, { "Synthetic Item *" }),
+                            Matches("synthetic-item-" .. index, { "Synthetic Item *" }),
                             "Synthetic slot update should match its tracked rule"
                         )
                     end
@@ -1956,11 +1942,11 @@ local function RunSyntheticTests(results, options)
                 local ok, err = pcall(function()
                     this.GetPanelSettings("Currency").capacityPreferences = {}
                     Check(not this.HasCapacityNotifications(), "Capacity notifications should default to off")
-                    this.SetCapacityNotificationEnabled("bank", true)
+                    this.SetCapacityNotificationDestinations("bank", true, true)
                     Check(this.IsCapacityNotificationEnabled("bank"), "Bank notifications should turn on")
                     Check(not this.IsCapacityNotificationEnabled("bag"), "Bag notifications should stay off")
                     Check(this.HasCapacityNotifications(), "Any enabled capacity notification should be reported")
-                    this.SetCapacityNotificationEnabled("bank", false)
+                    this.SetCapacityNotificationDestinations("bank", false, false)
                     Check(not this.HasCapacityNotifications(), "Turning the last notification off should be reported")
                     local chat, hud = this.GetCapacityNotificationDestinations("bank")
                     Check(not chat and not hud, "Disabled capacity destinations should both remain off")

@@ -72,7 +72,7 @@ function GetFCOItemSaverTests()
         assert(this.preLoadedRulesets.__ic_fco_sell_guild.isFCOGroup)
     end)
 
-    Add("FCO enable creates no groups while Suspend and removal do not require the dependency", function()
+    Add("FCO enable creates no groups while Suspend and turning off do not require the dependency", function()
         Setup()
         local adapter = this.FCOItemSaver
         adapter.Enable()
@@ -84,7 +84,8 @@ function GetFCOItemSaverTests()
         assert(this.accountWide.fcoIntegrationState == "suspended",
             "Suspend instead must be harmless when already suspended and FCO is absent")
         assert(adapter.GetInactiveReason("__ic_fco_deconstruct") == "FCO suspended")
-        assert(adapter.RemoveTestGroups())
+        adapter.TurnOff()
+        assert(this.accountWide.fcoIntegrationState == "off", "Turning off must not need FCO")
     end)
 
     Add("FCO test groups preserve repeat edits and prepend all seven AutoCategory contexts", function()
@@ -140,20 +141,6 @@ function GetFCOItemSaverTests()
             and profile.trackedRules.__ic_fco_deconstruct == nil
             and profile.trackedRules.__ic_fco_sell_vendor.markerConditions.include[1] == 2)
         assert(this.lastFCOTestError:find("Deconstruct", 1, true))
-    end)
-
-    Add("FCO removal clears only owned current-profile groups and references", function()
-        Setup()
-        local profile = this.GetAutoCategoryProfile()
-        this.accountWide.fcoIntegrationState = "enabled"
-        this.FCOItemSaver.AddTestGroups()
-        profile.trackedRules.custom = { display = { show = true } }
-        profile.autoCategoryOrder.contexts.backpack.display[#profile.autoCategoryOrder.contexts.backpack.display + 1] =
-            "ic:custom"
-        this.FCOItemSaver.RemoveTestGroups()
-        assert(profile.fcoTestGroupsCreated == false and profile.trackedRules.custom)
-        assert(profile.trackedRules.__ic_fco_deconstruct == nil)
-        assert(table.concat(profile.autoCategoryOrder.contexts.backpack.display, ",") == "ic:custom")
     end)
 
     Add("FCO turn-off clears groups and references from every profile", function()

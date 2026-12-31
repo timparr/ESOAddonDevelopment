@@ -858,7 +858,6 @@ function this.GetRuleTests()
         assert(not this.ItemMatchesRuntimeRule("item", rule), "An empty saved pattern must not match items")
         Equal(#rule.compiledPatterns, 0, "Empty include compiles to no matcher")
         Equal(#rule.compiledExcludedPatterns, 0, "Empty exclusion compiles to no matcher")
-        assert(not this.ItemMatchesRule("item", ""), "An empty standalone pattern must not match items")
     end)
 
     Add("Group lifecycle mutations invalidate and clear only the active profile", function()

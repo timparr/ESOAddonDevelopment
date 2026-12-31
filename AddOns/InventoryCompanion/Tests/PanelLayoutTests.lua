@@ -74,9 +74,6 @@ local function Fixture(scene)
             panel[name][character] = { offsetX = x, offsetY = y }
         end
     end
-    addon.ResetPanelLayouts = function(key)
-        state.profile[key].Layout_NoScene = { offsetX = 50, offsetY = 50 }
-    end
     addon.IsEditorWindowOpen = function() return false end
     LibTimsUtilities.Interactions.GetActive = function()
         state.placeAsked = (state.placeAsked or 0) + 1
@@ -342,8 +339,6 @@ function GetPanelLayoutTests()
                 layout.OnMoveStop("Currency")
                 local saved = state.profile.Currency.Layout_NoScene
                 assert(state.saves == 1 and saved.offsetX == 600 and saved.offsetY == 500, "It saves its normal position")
-                layout.ResetPanelPosition("Currency")
-                AssertAt(state.currency, 50, 50, "reset")
                 -- Between a change to the keyboard and the next update, nothing shows that wouldn't there.
                 IsInGamepadPreferredMode = function() return false end
                 layout.UpdateVisibility()
@@ -1177,9 +1172,6 @@ function GetPanelLayoutTests()
                 state.scene = "gameMenuInGame"; LAMAddonSettingsWindow.hidden = true
                 layout.UpdateContext()
                 assert(tracker.x == 700, "A new visit starts from saved rather than temporary coordinates")
-                LAMAddonSettingsWindow.hidden = false
-                layout.ResetPanelPosition("Tracker")
-                assert(tracker.x == 813, "Position reset must also leave room beside settings")
             end,
         },
         {

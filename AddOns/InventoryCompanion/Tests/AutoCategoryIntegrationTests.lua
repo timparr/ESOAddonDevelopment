@@ -16,6 +16,20 @@ local icCategoryNameMarkupSuffix = "|cFFFFFF|r"
 local originalOnRuleMutation = integration.OnRuleMutation
 local originalOnEnablementChanged = integration.OnEnablementChanged
 
+local function IsIncluded(reference, contextKey)
+    return this.accountWide.autoCategoryOrder.contexts[contextKey].hidden[reference] ~= true
+end
+
+local function SetIncludedEverywhere(reference, included)
+    for _, context in ipairs(contexts) do
+        assert(integration.SetEntryIncluded(reference, context.key, included))
+    end
+end
+
+local function ApplyOrder(backpackOrder)
+    return integration.ProjectAutoCategory(assert(integration.PreflightAutoCategory({ backpack = backpackOrder })))
+end
+
 AC_BAG_TYPE_BACKPACK, AC_BAG_TYPE_BANK, AC_BAG_TYPE_GUILDBANK = 1, 2, 3
 AC_BAG_TYPE_HOUSEBANK, AC_BAG_TYPE_CRAFTSTATION, AC_BAG_TYPE_CRAFTBAG = 4, 5, 6
 AC_BAG_TYPE_FURNVAULT = 7
@@ -810,7 +824,7 @@ function this.GetAutoCategoryIntegrationTests()
                 assert(LibTimsUtilities.ValuesEqual(this.CaptureEditorState("autocategory", "backpack", "display"), baseline))
                 integration.SetEntryIncluded("ic:alpha", "backpack", false)
                 assert(this.RestoreEditorState("autocategory", baseline, "backpack", "display"))
-                assert(integration.IsEntryIncluded("ic:alpha", "backpack"))
+                assert(IsIncluded("ic:alpha", "backpack"))
             end,
         },
         {
@@ -845,10 +859,10 @@ function this.GetAutoCategoryIntegrationTests()
                 ConfirmSetup()
                 ConfirmSetup()
                 assert(not integration.NeedsRecovery())
-                assert(not integration.IsEntryIncluded("ic:alpha", "bank")
-                    and integration.IsEntryIncluded("ic:alpha", "craft_bag")
-                    and integration.IsEntryIncluded("ic:beta", "craft_bag")
-                    and not integration.IsEntryIncluded("ic:beta", "bank"))
+                assert(not IsIncluded("ic:alpha", "bank")
+                    and IsIncluded("ic:alpha", "craft_bag")
+                    and IsIncluded("ic:beta", "craft_bag")
+                    and not IsIncluded("ic:beta", "bank"))
                 local bank = this.accountWide.autoCategoryOrder.contexts.bank
                 assert(not bank.hidden["ac:Selling"] and next(bank.displayPositions) == nil)
             end,
@@ -862,8 +876,8 @@ function this.GetAutoCategoryIntegrationTests()
                 local bankAssignment = FindAssignment("bank", "Alpha" .. icCategoryNameMarkupSuffix)
                 bankAssignment.custom = { keep = true }
                 assert(integration.SetEntryIncluded("ic:alpha", "bank", false))
-                assert(not integration.IsEntryIncluded("ic:alpha", "bank")
-                    and integration.IsEntryIncluded("ic:alpha", "craft_bag"))
+                assert(not IsIncluded("ic:alpha", "bank")
+                    and IsIncluded("ic:alpha", "craft_bag"))
                 assert(this.accountWide.trackedRules.alpha == rule and rule.autoCategoryEnabled == true)
                 assert(FindAssignment("bank", bankAssignment.name) == bankAssignment and bankAssignment.custom.keep)
                 local function Classify(context)
@@ -925,12 +939,9 @@ function this.GetAutoCategoryIntegrationTests()
                     local priority = integration.GetIncludedSequence(context.key, "matching")
                     assert(priority[#priority] == "ic:new_group")
                 end
-                assert(integration.UseOtherOrder("bank", "matching"))
                 for _, value in ipairs(this.accountWide.autoCategoryOrder.contexts.bank.matching) do
                     assert(value ~= reference)
                 end
-                assert(integration.UseOtherOrder("bank", "display"))
-                assert(this.accountWide.autoCategoryOrder.contexts.bank.display[2] == reference)
                 assert(integration.MoveEntries({ [reference] = true, ["ic:new_group"] = true },
                     "bank", "display", "bottom"))
                 assert(integration.CopyBothOrders("bank", "craft_bag"))
@@ -939,47 +950,6 @@ function this.GetAutoCategoryIntegrationTests()
                 assert(table.concat(source, ",") == table.concat(destination, ","))
                 local prepared = integration.PreflightAutoCategory({ bank = { matching = { reference } } })
                 assert(prepared == nil and integration.NeedsRecovery())
-            end,
-        },
-        {
-            name = "Area summaries honor precedence exact rendered width prefix and word fallback for every inclusion mask",
-            run = function()
-                PrepareActive({ alpha = { autoCategoryEnabled = true } })
-                local reference = "ic:alpha"
-                local titles = integration.GetContexts()
-                for mask = 0, 127 do
-                    local enabled, disabled = {}, {}
-                    for index, context in ipairs(titles) do
-                        local included = math.floor(mask / 2 ^ (index - 1)) % 2 == 1
-                        this.accountWide.autoCategoryOrder.contexts[context.key].hidden[reference] = not included or nil
-                        local names = included and enabled or disabled
-                        names[#names + 1] = context.title
-                    end
-                    local expected = #enabled == 7 and "All" or #enabled == 0 and "None"
-                        or #enabled == 1 and enabled[1] or #disabled == 1 and "Not: " .. disabled[1]
-                    local enabledText, disabledText = table.concat(enabled, ", "), "Not: " .. table.concat(disabled, ", ")
-                    if expected then
-                        assert(integration.GetAreaSummary(reference, function() error("Single-area precedence must not measure") end)
-                            == expected)
-                    else
-                        local calls = {}
-                        local function Fits(width)
-                            return function(text)
-                                calls[#calls + 1] = text
-                                return #text * 7 <= width
-                            end
-                        end
-                        assert(integration.GetAreaSummary(reference, Fits(#enabledText * 7)) == enabledText)
-                        assert(calls[1] == enabledText and #calls == 1)
-                        local fallback = ({ [2] = "Two Areas", [3] = "Three Areas",
-                            [4] = "Four Areas", [5] = "Five Areas" })[#enabled]
-                        assert(integration.GetAreaSummary(reference, Fits(0)) == fallback)
-                        if #disabledText < #enabledText then
-                            assert(integration.GetAreaSummary(reference, Fits(#disabledText * 7)) == disabledText)
-                            assert(integration.GetAreaSummary(reference, Fits(#disabledText * 7 - 1)) == fallback)
-                        end
-                    end
-                end
             end,
         },
         {
@@ -1648,7 +1618,7 @@ function this.GetAutoCategoryIntegrationTests()
                 assert(integration.IsPanelAvailable() and not integration.IsEditorActive())
                 assert(integration.ProjectAutoCategory(prepared) == false and #bag == count,
                     "A prepared plan must not bypass failure gating")
-                assert(not pcall(this.SetAutoCategoryParticipation, "alpha", false))
+                assert(integration.SetEntryIncluded("ic:alpha", "backpack", false) == false)
                 assert(profile.trackedRules.alpha.autoCategoryEnabled == true)
                 assert(integration.RetrySynchronization(), this.autoCategoryFailure)
                 state = this.GetAutoCategoryState()
@@ -1944,7 +1914,7 @@ function this.GetAutoCategoryIntegrationTests()
                             == "New,alpha,backpack,beta,gamma,Selling,Low level,dormant")
                     end
                 end
-                this.SetAutoCategoryParticipation("alpha", false)
+                SetIncludedEverywhere("ic:alpha", false)
                 local order = profile.autoCategoryOrder
                 this.SetAutoCategoryIntegrationEnabled(false)
                 shownSetup = nil
@@ -2171,14 +2141,14 @@ function this.GetAutoCategoryIntegrationTests()
                 for _, assignment in ipairs(AutoCategory.saved.bags[1].rules) do
                     oldRun[assignment.name] = assignment.runpriority
                 end
-                assert(integration.MoveEntry("ic:alpha", "backpack", "display", -1))
+                assert(integration.MoveEntries({ ["ic:alpha"] = true }, "backpack", "display", -1))
                 contextOrder = this.accountWide.autoCategoryOrder.contexts.backpack
                 assert(Names(contextOrder.matching) == oldMatching)
                 for name, priority in pairs(oldRun) do
                     assert(FindAssignment("backpack", name).runpriority == priority)
                 end
                 local oldDisplay = Names(contextOrder.display)
-                assert(integration.MoveEntry("ic:alpha", "backpack", "matching", -1))
+                assert(integration.MoveEntries({ ["ic:alpha"] = true }, "backpack", "matching", -1))
                 contextOrder = this.accountWide.autoCategoryOrder.contexts.backpack
                 assert(Names(contextOrder.display) == oldDisplay)
                 assert(Names(contextOrder.matching) ~= oldMatching)
@@ -2204,7 +2174,7 @@ function this.GetAutoCategoryIntegrationTests()
                 assert(integration.MoveEntries({ ["ic:alpha"] = true }, "backpack", "display", "top"))
                 assert(table.concat(cacheInits, ",") == "1" and table.concat(refreshes, ",") == "11",
                     "A backpack display move must rebuild and refresh only the backpack")
-                assert(integration.MoveEntry("ic:alpha", "backpack", "matching", -1))
+                assert(integration.MoveEntries({ ["ic:alpha"] = true }, "backpack", "matching", -1))
                 assert(integration.CopyBothOrders("backpack", "bank"))
                 assert(table.concat(cacheInits, ",") == "1,1,2" and table.concat(refreshes, ",") == "11,11,12",
                     "Each move must refresh exactly its own changed bag: "
@@ -2241,7 +2211,7 @@ function this.GetAutoCategoryIntegrationTests()
                 AutoCategory.saved.bags[2].rules[#AutoCategory.saved.bags[2].rules + 1] =
                     Assignment("Bank only", 50, 50)
                 integration.ProjectAutoCategory()
-                integration.MoveEntry("ac:New", "backpack", "display", 1)
+                integration.MoveEntries({ ["ac:New"] = true }, "backpack", "display", 1)
                 local sourceBefore = Names(this.accountWide.autoCategoryOrder.contexts.backpack.display)
                 local alphaParticipation = this.accountWide.trackedRules.alpha.autoCategoryEnabled
                 assert(integration.CopyBothOrders("backpack", "bank"))
@@ -2249,9 +2219,6 @@ function this.GetAutoCategoryIntegrationTests()
                 assert(Names(bankOrder.display) == "Selling,New,Low level,Bank only,alpha,beta,gamma", Names(bankOrder.display))
                 assert(this.accountWide.trackedRules.alpha.autoCategoryEnabled == alphaParticipation)
                 assert(Names(this.accountWide.autoCategoryOrder.contexts.backpack.display) == sourceBefore)
-                local matching = Names(bankOrder.matching)
-                assert(integration.UseOtherOrder("bank", "display"))
-                assert(Names(this.accountWide.autoCategoryOrder.contexts.bank.display) == matching)
                 assert(integration.CopyBothOrders("bank", "bank") == false)
             end,
         },
@@ -2260,7 +2227,7 @@ function this.GetAutoCategoryIntegrationTests()
             run = function()
                 PrepareActive({})
                 integration.OnRuleMutation = originalOnRuleMutation
-                this.SetAutoCategoryParticipation("alpha", true)
+                SetIncludedEverywhere("ic:alpha", true)
                 local reference = "ic:alpha"
                 for _, context in ipairs(contexts) do
                     local order = this.accountWide.autoCategoryOrder.contexts[context.key]
@@ -2269,7 +2236,7 @@ function this.GetAutoCategoryIntegrationTests()
                 end
                 local managed = FindAssignment("backpack", "Alpha" .. icCategoryNameMarkupSuffix)
                 assert(managed and managed.icRuleKey == "alpha")
-                this.SetAutoCategoryParticipation("alpha", false)
+                SetIncludedEverywhere("ic:alpha", false)
                 local savedAlpha = this.accountWide.trackedRules.alpha or {}
                 assert(savedAlpha.autoCategoryAnchor == nil and savedAlpha.autoCategoryRank == nil)
                 assert(FindAssignment("backpack", managed.name) == managed
@@ -2600,9 +2567,6 @@ function this.GetAutoCategoryIntegrationTests()
                 local savedRules = profile.trackedRules
                 local previousState = this.state
                 this.state = { isLoaded = false }
-                local passiveSnapshot = this.GetRuntimeRuleDiagnostics("custom_missing")
-                assert(passiveSnapshot.cacheInvalid,
-                    "Passive diagnostics must not build the lazy runtime-rule cache")
                 local orphan = Assignment("Orphan", 42, 43, { icOwned = true, icRuleKey = "custom_missing" })
                 local backpack = AutoCategory.saved.bags[1].rules
                 backpack[#backpack + 1] = orphan
@@ -2617,18 +2581,6 @@ function this.GetAutoCategoryIntegrationTests()
                     "A profile mismatch must preserve IC saved rules, order, and enablement")
                 assert(#profile.debug.autoCategoryRemovedLines == 0,
                     "Do not archive or remove a mismatch that can be ignored without changing saved data")
-                local runtime = this.GetRuntimeRuleDiagnostics("custom_missing")
-                assert(runtime.firstAccess ~= nil and not runtime.cacheInvalid,
-                    "The natural rule-cache access should still be observable after preflight")
-                if passiveSnapshot.firstAccess == nil then
-                    assert(runtime.firstAccess.cachePath == "built",
-                        "The first natural access should build the invalid cache")
-                else
-                    for field, value in pairs(passiveSnapshot.firstAccess) do
-                        assert(runtime.firstAccess[field] == value,
-                            "An earlier session-first access must not be overwritten: " .. field)
-                    end
-                end
                 assert(integration.ProjectAutoCategory(prepared))
                 for _, row in ipairs(backpack) do assert(row ~= orphan) end
                 assert(AutoCategory.saved.bags[1].icAssignmentTemplates.custom_missing.icRuleKey == "custom_missing")
@@ -2746,7 +2698,7 @@ function this.GetAutoCategoryIntegrationTests()
                 local savedOrder = table.concat(this.accountWide.autoCategoryOrder.contexts.backpack.display, ",")
                 AutoCategory.cacheInitBag = function() error("synthetic refresh failure") end
 
-                assert(integration.MoveEntry("ic:alpha", "backpack", "display", "top") == false)
+                assert(integration.MoveEntries({ ["ic:alpha"] = true }, "backpack", "display", "top") == false)
                 assert(integration.IsFaulted())
                 assert(#backpack == #original, "A failed projection must not add or delete saved assignments")
                 for index, entry in ipairs(original) do
@@ -2965,8 +2917,8 @@ function this.GetAutoCategoryIntegrationTests()
                 this.ValidateSavedRuleProfiles()
                 this.InvalidateRuleCache()
                 assert(integration.ProjectAutoCategory())
-                assert(integration.MoveEntry("ac:Maps", "backpack", "display", -1))
-                assert(integration.MoveEntry("ac:Maps", "backpack", "display", -1))
+                assert(integration.MoveEntries({ ["ac:Maps"] = true }, "backpack", "display", -1))
+                assert(integration.MoveEntries({ ["ac:Maps"] = true }, "backpack", "display", -1))
                 assert(this.accountWide.autoCategoryOrder.contexts.backpack.display[1] == "ac:Maps")
                 local _, scheduled = InstallHooks()
                 local function Drain()
@@ -3062,8 +3014,8 @@ function this.GetAutoCategoryIntegrationTests()
                     display[#display + 1] = "ic:__ic_other"
                     local matching = CopyFixtureValue(remaining)
                     table.insert(matching, 1, reference)
-                    assert(this.SetAutoCategoryContextOrder("backpack", "display", display))
-                    assert(this.SetAutoCategoryContextOrder("backpack", "matching", matching))
+                    assert(ApplyOrder({ display = display }))
+                    assert(ApplyOrder({ matching = matching }))
                     assert(integration.SetEntryIncluded(reference, "backpack", false))
                     local order = this.accountWide.autoCategoryOrder.contexts.backpack
                     assert(order.displayPositions[reference] == 4)
@@ -3127,23 +3079,6 @@ function this.GetAutoCategoryIntegrationTests()
                     assert(bag.rules[4] == orphan and orphan.runpriority == 42 and orphan.showpriority == 43
                         and this.accountWide.autoCategoryOrder == order)
                 end
-            end,
-        },
-        {
-            name = "Missing AutoCategory preserves editable source participation without projecting or faulting IC",
-            run = function()
-                NewFixture()
-                AutoCategory = nil
-                integration.Initialize()
-                this.accountWide.autoCategoryIntegrationEnabled = true
-                this.accountWide.autoCategorySetupComplete = true
-                local order = this.accountWide.autoCategoryOrder
-                this.SetAutoCategoryParticipation("alpha", true)
-                assert(this.GetRuntimeRules().alpha.autoCategoryEnabled)
-                this.SetAutoCategoryParticipation("alpha", false)
-                assert(not this.GetRuntimeRules().alpha.autoCategoryEnabled)
-                assert(not integration.IsFaulted() and this.accountWide.autoCategoryOrder == order)
-                assert(select(1, integration.GetStatus()) == "absent")
             end,
         },
         {

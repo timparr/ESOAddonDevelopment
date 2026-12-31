@@ -176,7 +176,6 @@ local function Setup(rules)
     this.InvalidateRuleCache()
     this.ValidateSavedRuleProfiles()
     assert(integration.ProjectAutoCategory())
-    this.AutoCategoryIntegration.GetHeadingDetails = function(name) return { rule = "filter(" .. name .. ")" } end
     this.AutoCategoryIntegration.MoveEntries = function(selection, context, mode, movement)
         local selected = {}
         for reference in pairs(selection) do selected[reference] = true end
@@ -185,10 +184,6 @@ local function Setup(rules)
         local sequence, changed = LibTimsUtilities.MoveSelected(orders[mode], selection, movement)
         orders[mode] = sequence
         return changed
-    end
-    this.AutoCategoryIntegration.UseOtherOrder = function(context, mode)
-        this.AutoCategoryIntegration.lastCopyMode = { context, mode }
-        return true
     end
     this.AutoCategoryIntegration.CopyBothOrders = function(source, destination)
         this.AutoCategoryIntegration.lastCrossCopy = { source, destination }
@@ -629,7 +624,7 @@ function this.GetAutoCategoryEditorTests()
 
                 local participation = GetControl(RowByText("Gamma"), "Participation")
                 participation.handlers.OnClicked()
-                assert(integration.IsEntryIncluded("ic:gamma", "backpack"))
+                assert(not this.accountWide.autoCategoryOrder.contexts.backpack.hidden["ic:gamma"])
                 assert(integration.lastCrossCopy == nil)
             end),
         },
