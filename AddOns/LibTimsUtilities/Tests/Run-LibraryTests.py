@@ -78,6 +78,7 @@ if has_shared_helpers:
     lua.execute((tests_root / "SharedHelperTests.lua").read_text(encoding="utf-8-sig"))
 
 picker_lua = LuaRuntime(unpack_returned_tuples=True)
+picker_lua.globals().HasSharedHelpers = has_shared_helpers
 for variable, entry in (
     ("IconPickerCatalogSource", "IconPickerCatalog.lua"),
     ("IconTextureBoundsSource", "IconTextureBounds.lua"),
