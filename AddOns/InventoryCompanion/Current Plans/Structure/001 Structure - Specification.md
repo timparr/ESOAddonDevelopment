@@ -1,6 +1,6 @@
 # InventoryCompanion structure: specification
 
-Status: planned on 31/12/26, nothing built, awaiting its review
+Status: planned, reviewed and accepted by Tim on 31/12/26, nothing built
 Issues: timparr/Issues#32, with the steps in #204, #205 and #240
 Owner: @Tim-P
 Updated: 31/12/26
@@ -17,7 +17,7 @@ In scope:
 
 - Dividing `ItemDatabase.lua`, `CurrencyPanel.lua`, `BankTransfers.lua`, `AutoCategoryIntegration.lua` and `EditPanelGroupsTab.lua`.
 - Making one of jobs that exist twice.
-- Ending the calls from data and background work to panels and windows.
+- Ending the calls with which data and background work tell panels and windows to redraw.
 
 Out of scope:
 
@@ -33,23 +33,30 @@ Out of scope:
 
 | No. | Part | Responsible for | Must not | Comes from |
 |---|---|---|---|---|
-| 1 | Settings checks | Knowing what valid saved settings look like, and how a group is stored compared with its defaults. | Touch any panel or window. | `ItemDatabase` |
-| 2 | Settings upgrade | Loading settings at login, first-run defaults, and upgrading old versions. | Do anything after login, except re-check settings when AutoCategory recovers from an error. | `ItemDatabase`, and the setting checks in `Init` |
+| 1 | Settings checks | Knowing what valid saved settings look like, and how a group is stored compared with its defaults. This includes the checks that also run after login: `LoadSavedRules`, `PrepareProfilePreferences` and `ValidateTrackerSettings`. | Touch any panel or window. | `ItemDatabase`, `Init` |
+| 2 | Settings upgrade | Loading settings at login, first-run defaults, and upgrading old versions. | Do anything after login, except re-check settings when AutoCategory recovers from an error. | `ItemDatabase`, and the other setting checks in `Init` |
 | 3 | Current settings | Saying which profile is in use, and reading and saving panel settings and positions. | Know about groups. | `ItemDatabase` |
 | 4 | Groups | Working out each group from the defaults and the player's changes, and remembering the result. | Edit a group. | `ItemDatabase` |
-| 5 | Group editing | Every change to a group, telling AutoCategory where that happens today. | Draw anything. | `ItemDatabase` |
-| 6 | Lists and undo | Copying profiles, switching between the account and character lists, and undoing edits. | Edit single groups. | `ItemDatabase` |
+| 5 | Group editing | Changes to a group, telling AutoCategory where that happens today. Three exceptions are below. | Draw anything. | `ItemDatabase` |
+| 6 | Lists and undo | Copying profiles, switching between the account and character lists, and undoing edits. Until step 8 it also starts the redrawing after those, `RefreshProfileSettings` included. | Edit single groups. | `ItemDatabase` |
 | 7 | Item matching | Deciding which items belong to which group, and counting them. | Show or announce anything. | `ItemDatabase` |
 | 8 | Notifications | Announcing gained items, currency and bag space. | Draw a panel. | `ItemDatabase`, `CurrencyPanel` |
 | 9 | Currency choices | Keeping what the player chose to show, and in which order. | Draw anything. | `CurrencyPanel` |
 | 10 | Summary panel | Drawing the panel. | Decide anything about notifications. | `CurrencyPanel` |
-| 11 | Transfers, five files | One each for the guild bank, chest merging, the item menu and group transfers, and a small shared one that lets only one run at a time. | Draw the Quick Transfers window. | `BankTransfers` |
-| 12 | AutoCategory, six files | One each for its groups, order, syncing, state and errors, set-up and repair windows, and reports with test tools. | Let any other part change AutoCategory's data. | `AutoCategoryIntegration` |
+| 11 | Transfers, five files | One each for the guild bank, chest merging, the item menu and group transfers, and a small shared one that lets only one run at a time. `OnBankOpened` goes with chest merging. | Draw the Quick Transfers window. | `BankTransfers` |
+| 12 | AutoCategory, six files | One each for its groups, order, syncing, state and errors, set-up and repair windows, and reports with test tools. The groups of the TTC view go with its groups, switching that view with syncing, and the timing code with state and errors. `GetAutoCategoryState` and `SetAutoCategoryIntegrationEnabled` come here too. | Let any other part change AutoCategory's data. | `AutoCategoryIntegration`, `ItemDatabase` |
 | 13 | Groups tab, two files | One for the list and the group's own settings, one for its patterns, markers and filters. | Save other than through part 5. | `EditPanelGroupsTab` |
 
-The other 25 files keep their jobs. That makes about 48 files. File names and folders are settled in the implementation plan.
+The other 24 files keep their jobs. That makes about 47 files. File names and folders are settled in the implementation plan.
 
-**Which way calls may go:** panels and windows call the parts that make changes (5, 6 and the choices in 9). Those call AutoCategory and the parts that hold data (1 to 4 and 7). Data and background work never call a panel or window. During steps 1 to 7 the calls that exist today stay. Step 8 ends them. New code follows the rule from the start.
+**Three places change saved groups without part 5,** and go on doing so: the clean-up of FCO ItemSaver groups (`RemoveProfileGroupData`), the command `/icclearoverrides`, and the AutoCategory set-up (`CompleteInitialSetup`).
+
+**Which way calls may go:** panels and windows call the parts that make changes (5, 6 and the choices in 9). Those call AutoCategory and the parts that hold data (1 to 4 and 7). Data and background work never tell a panel or window to redraw. Two things are allowed:
+
+- `Events` and `PanelLayout` may call panels and ask what they show. Directing the panels is their job.
+- Chest merging opens the Quick Transfers window first (`ShowAutomaticItemTransfers`), and doesn't start if that fails. This is the only exception for background work.
+
+During steps 1 to 7 the calls that exist today stay. Step 8 ends them. New code follows the rule from the start.
 
 ## The steps
 
@@ -64,14 +71,16 @@ Each step leaves the whole addon working, and is built, reviewed and committed b
 | 5 | `AutoCategoryIntegration`: part 12 | #205 |
 | 6 | `EditPanelGroupsTab`: part 13. `PopulateSingleGroupPane` (309 lines) is divided into functions in a commit of its own. | #205 |
 | 7 | Jobs that exist twice become one | #205 |
-| 8 | Panels and windows sign up to be told about changes, so that data and background work no longer call them | #240 |
+| 8 | Panels and windows sign up to be told about changes, so that data and background work no longer tell them to redraw | #240 |
 
-Steps 1 to 6 only move code. Moving code and changing what it does are never in the same commit.
+Steps 1 to 6 only move code. Moving code and changing what it does are never in the same commit. The one exception is dividing `PopulateSingleGroupPane` in step 6. That commit holds nothing else, the review reads the old and new code side by side, and the tests of the Groups tab must pass unchanged.
+
+In step 8 every panel finishes redrawing before `Events` decides which game events to follow, as those answers come from what was drawn.
 
 ## Preservation and compatibility
 
 - Saved settings keep their fields, format and version 17. Old versions upgrade as before, and newer ones are refused as before.
-- Panels redraw at the same moments as today, step 8 included.
+- Panels redraw when they do today, and no more often, step 8 included.
 - Chat commands, key bindings and dialogs keep their names and behaviour.
 - What LibTimsUtilities already has is used, not written again.
 
@@ -79,13 +88,13 @@ Steps 1 to 6 only move code. Moving code and changing what it does are never in 
 
 | ID | Required result | How it is proved |
 |---|---|---|
-| AC1 | In steps 1 to 6 every moved function is the same as before, apart from what the move itself needs, such as how it reaches a variable that was local to the old file. | A script compares the text of every function before and after, and lists each difference. The review checks that list. |
+| AC1 | In steps 1 to 6 every moved function is the same as before, apart from what the move itself needs, such as how it reaches a variable that was local to the old file. `PopulateSingleGroupPane` is the exception. | A script compares the text of every function before and after, and lists each difference. The review checks that list. |
 | AC2 | All offline tests pass after every step, and none is dropped because of a move. | The whole suite, with the count of tests before and after. |
 | AC3 | Upgrading old settings gives the same result, field by field. | `Compare-Upgrade.py` from #203 and `Test-RealFileMigration.py`, for steps 1, 2 and 7, and any other step that touches parts 1 to 4. |
 | AC4 | Each part does only its own job. | The review checks the parts table against the files. |
-| AC5 | After step 8 no data or background part calls a panel or window. Pairs within the same panel or window may remain, such as an editor tab and the window that holds it. | A count of the calls between files, before and after. Each pair that remains is listed with its reason. |
-| AC6 | After step 8 every panel and window still redraws when it should, once. | An offline test for each pair that changed, written against the old code first, and a short check in the game. |
-| AC7 | The addon loads and works after every step. | The existing in-game autotests before the release. |
+| AC5 | After step 8 no data or background part calls a panel or window, apart from what "Which way calls may go" allows. Pairs within the same panel or window may remain, such as an editor tab and the window that holds it. | A count of the calls between files, before and after. Each pair that remains is listed with its reason. |
+| AC6 | After step 8 every panel and window still redraws when it should, and no more often than today. Some redraw twice today, such as the progress bars when a currency limit changes. | An offline test for each pair that changed, written against the old code first, and a short check in the game. |
+| AC7 | The addon loads and works after every step. | At every step an offline check loads all files in the order of the manifest. The existing in-game autotests run before the release. |
 
 ## Product decisions
 
@@ -108,6 +117,7 @@ Chosen by Claude, and shown to Tim: `ItemTrackerPanel.lua` stays whole. Chosen b
 - Count the calls between files again, as #203 removes some.
 - Look for other work under way in the same five files. It would clash with a move.
 - If the code no longer fits this spec, it goes back to Tim.
+- Tim accepted this spec on 31/12/26, which is the go for steps 1 to 8. D4 says when he is asked again.
 
 ## Feasibility notes
 
@@ -119,11 +129,18 @@ Chosen by Claude, and shown to Tim: `ItemTrackerPanel.lua` stays whole. Chosen b
 
 **Know this first:**
 
-- Some variables are local to a file and written by code that will be in different files. In `ItemDatabase`: `itemCountsCache` and `trackerContextRevision`. In `BankTransfers`: the variables for the transfer in progress, such as `sharedTransferWork` and `groupTransfer`, and `lastItemTransferResult`. In `AutoCategoryIntegration`: `status`, `reconciling`, `pendingGeneration`, `contexts`, `resetProfile` and `ttcViewRules`. In `EditPanelGroupsTab`: the drafts and `selectedGroupName`.
+- Some variables are local to a file and written by code that will be in different files. In `ItemDatabase`: `itemCountsCache`, `trackerContextRevision`, `invalidAutoCategoryProfiles`, `validatedAutoCategoryProfiles` and `validatedSavedRules`. A second copy of one of the last three would make a profile that failed its check count as good. In `BankTransfers`: the variables for the transfer in progress, such as `sharedTransferWork` and `groupTransfer`, and `lastItemTransferResult`. In `AutoCategoryIntegration`: `status`, `reconciling`, `pendingGeneration`, `contexts`, `resetProfile`, `ttcViewRules`, and perhaps `projectedOrders` and `pendingFullReconcile`. In `EditPanelGroupsTab`: the drafts and `selectedGroupName`.
+- `RunWithIsolatedRuleState`, which tests use, replaces variables that will belong to parts 4, 7 and 8, so it needs a way into each.
+- `SetRuleFlag` and `PrepareProfilePreferences` are second names set while `ItemDatabase` loads. Each stays in the file of its function, or loads after it.
 - `SharedTransferIsActive` in `BankTransfers` can also end a transfer, so asking is not harmless.
 - `AutoCategoryIntegration` wraps a list of functions by name at the end of the file, for timing and error handling. A call that went to the local function before must not start going through the wrapper, or the other way round.
 - `ShowInitialSetup` and `InstallExternalHooks` are each defined twice in that file, the second time around the first. Step 7 makes each one function.
 - The offline tests load addon files by name, also from old commits that have the old files. Some test code in `Tests/InFile` is added to the end of an addon file to reach its locals: `DiagnosticLog`, `EditPanelGroupsTab` and `ItemTrackerPanel`. `Compare-Upgrade.py` has its own list of files too.
 - New files go into the addon's manifest, in an order where each file finds what it needs while it loads.
 
-**Jobs that exist twice (step 7):** `GetSettingsProfile` and `GetAutoCategoryProfile` have the same body. `CopySavedValue`, `CountEntries` and `WarnMalformedPreference` each exist in more than one file. Their bodies were not compared: they become one only where they do the same.
+**Jobs that exist twice (step 7):** three become one.
+
+- `GetSettingsProfile` and `GetAutoCategoryProfile` have the same body.
+- `ShowInitialSetup` and `InstallExternalHooks` are each defined twice, as above.
+
+`CopySavedValue` and `WarnMalformedPreference` look like doubles, but do different things, and stay.
