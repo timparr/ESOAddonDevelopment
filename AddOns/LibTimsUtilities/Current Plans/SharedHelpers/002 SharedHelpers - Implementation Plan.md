@@ -1,6 +1,6 @@
-# LibTimsUtilities, groups, five shared helpers and the number fix: implementation plan
+# LibTimsUtilities, groups, nine shared helpers and the number fix: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, waiting for the final review. Subtask 6, the icon picker, came later.
+Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, waiting for the final review. Subtask 6, the icon picker, came later. So did subtasks 8 to 12, the four helpers that Tim added on 31/12/26: the coordinator checks them before they are built.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 Spec: [001 SharedHelpers - Specification.md](<001 SharedHelpers - Specification.md>)
 Build: interactive up to subtask 1, and quiet from then on, as Tim decided on 31/12/26. Code in the library's repo, branch `feature/shared-helpers`; tests and this plan in this repo.
@@ -16,6 +16,11 @@ Updated: 31/12/26
 - [x] 5. Which place is open: `Interactions.GetActive`. Tested by: offline tests with a stand-in for the game's scenes and events. Author tries it: not now; a fence and a merchant, in the same check as the window.
 - [x] 6. Escape and the cursor key close the icon picker. Built next, as InventoryCompanion's move waits for it. Tested by: offline tests with a closer stand-in for the game. Author tries it: not now; in the same check as the window.
 - [x] 7. The changelog, and one line on the groups and new helpers in the readme **(the readme line is not in the spec)**. Tested by: reading. Author tries it: no.
+- [ ] 8. Combining delayed refreshes: `CreateRefreshQueue`. Tested by: offline tests against InventoryCompanion's queue, with a stand-in for the game's delays. Author tries it: no.
+- [ ] 9. Matching with wildcards: `Text.PrepareWildcards` and `Text.MatchesWildcards`. Tested by: offline tests against InventoryCompanion's matching. Author tries it: no.
+- [ ] 10. Moving selected entries: `MoveSelected`. Tested by: offline tests against InventoryCompanion's function. Author tries it: no.
+- [ ] 11. Snapping a panel: `Geometry.SnapPanel`. Tested by: offline tests against InventoryCompanion's function. Author tries it: no.
+- [ ] 12. The changelog and the readmes for these four. Tested by: reading. Tim saves the ESOUI texts.
 
 When subtask 1 is committed, and again after subtask 6, "InventoryCompanion library move build" and the coordinator hear which commit it is.
 
@@ -28,6 +33,13 @@ When subtask 1 is committed, and again after subtask 6, "InventoryCompanion libr
 | `ValuesEqual(left, right)` | Returns true or false; looks inside nested tables. |
 | `RegisterConfirmation(name, options)` | Registers a confirmation window with the game under that name. |
 | `Interactions.GetActive()` | Returns `Interactions.Bank`, `.Store`, `.Fence` or `.Inventory`, or nil. |
+| `CreateRefreshQueue(delayMs)` | Returns a queue that waits that long before it runs what was asked for. |
+| `queue.Request(name, run, stillNeeded)` | Asks for a refresh. `run` does it, and `stillNeeded` returns whether it is still needed when the time is up. |
+| `queue.DropUnneeded()` | Drops what is no longer needed, and stops the wait when nothing is left. |
+| `Text.PrepareWildcards(patterns)` | Prepares a list of patterns, and leaves out the empty ones. What comes back is only for the next function. |
+| `Text.MatchesWildcards(text, prepared)` | Returns whether the text fits at least one of the prepared patterns. |
+| `MoveSelected(entries, selected, movement)` | Returns a new list, and whether anything changed. `selected` holds `[entry] = true`. `movement` is "top", "bottom" or a whole number: below zero is up. |
+| `Geometry.SnapPanel(dropped, options)` | Returns `x, y`, where the panel should land. Both are those of `dropped` when it should stay. |
 
 The groups for the present functions are in the spec, under "The groups". New helpers have no old name.
 
@@ -42,7 +54,9 @@ The options of `RegisterConfirmation`:
 | `declineText` | no | The other button's name. Without it, the game's own "Cancel". |
 | `onDecline` | no | A function that gets the data. Without it, the button only closes the window. |
 
-The addon opens the window with the game's own call, as it does now: `ZO_Dialogs_ShowDialog(name, data)`, or `ZO_Dialogs_ShowPlatformDialog(name, data)`.
+The options of `Geometry.SnapPanel`, all needed: `panels` and `keepFree`, two lists of rectangles that may be empty; `screenWidth` and `screenHeight`; `distance`, within which it snaps; `gap`, which it leaves between panels. The panel that is dropped is in neither list. Rectangles have `x`, `y`, `width` and `height`, as in the rest of `Geometry`.
+
+The addon opens the confirmation window with the game's own call, as it does now: `ZO_Dialogs_ShowDialog(name, data)`, or `ZO_Dialogs_ShowPlatformDialog(name, data)`.
 
 ## What must stay true
 
@@ -68,6 +82,15 @@ The addon opens the window with the game's own call, as it does now: `ZO_Dialogs
 | D10 | Does the library use its own old names? | No. Its own code and in-game tests use the new names, so `OldNames.lua` can go one day without touching anything else. |
 | D11 | How do Escape and the cursor key work again in the picker? | Its invisible window stays, but no longer locks the cursor. The game keeps the cursor on as long as such a window is counted as open, with or without the lock. |
 
+| D12 | Who sets the waiting time? | The queue, once. InventoryCompanion can give one with each request, but always gives 500. |
+| D13 | What if a refresh raises an error? | As now: the error shows, and the rest of that round doesn't run. Later requests work. |
+| D14 | One pattern or a list? | A list, as an addon checks an item against all patterns of a group. Exclusions are a second list, which the addon checks itself. |
+| D15 | Who takes care of capitals? | The library, for the pattern and the text. InventoryCompanion passes names that are lower case already. Doing it again costs about 0.15 microseconds per call, measured offline. |
+| D16 | By how many places can entries move? | Any whole number but 0. InventoryCompanion allows only 1, 5 and 10. More places than the list has gives the same as "top" or "bottom", and takes no longer than the length of the list needs. |
+| D17 | What about a selected entry that isn't in the list? | An error, as now. |
+| D18 | What does snapping return? | The position only. The addon sees by comparing whether the panel has to move. |
+| D19 | Where does the code go? | The queue in a new `RefreshQueue.lua`; the wildcards in `Formatting.lua`; moving in `Tables.lua`; snapping in `Geometry.lua`. |
+
 Two of InventoryCompanion's windows don't fit and stay as they are: stowing in the craft bag, which can wait in the game's queue, and the AutoCategory set-up, which has choices to tick.
 
 ## The tests until the branch joins `main`
@@ -82,7 +105,8 @@ The installed library has neither the functions nor the new files. `Run-LibraryT
 | Library: `Formatting.lua` | Its functions move into `Text`; `FormatBigNumber`; new `Text.Clean` and `Text.Shorten` |
 | Library: `IconPicker.lua` | Registers its invisible window without the lock |
 | Library: `OldNames.lua`, `Tables.lua`, `Dialogs.lua`, `Interactions.lua` | New |
-| Library: `LibTimsUtilities.txt` | Lists the four new files; `OldNames.lua` comes after the files with the groups; the version stays |
+| Library: `RefreshQueue.lua` | New, for subtask 8; the manifest lists it after `Interactions.lua` |
+| Library: `LibTimsUtilities.txt` | Lists the new files; `OldNames.lua` comes after the files with the groups; the version stays |
 | Library: `LibTimsUtilities_ObservedTests.lua` | Calls the new names |
 | Library: `LibTimsUtilities_UnitTests.lua` | Calls the new names; the numbers in "formatting and geometry", and a few cases for the two text functions **(the text cases are not in the spec)**. It stays at five tests |
 | Library: changelog and readme sources | What is new |
@@ -161,6 +185,17 @@ The first rule that fits gives the answer:
 
 - `[current version]` in the changelog gets the groups, the five helpers, the number fix and the picker's keys. The readme's line on formatting helpers gets the new ones.
 
+### Tasks 8 to 11: the four helpers from InventoryCompanion
+
+Each takes over InventoryCompanion's code, without what belongs to that addon. The tests hold a copy of the present code, compared once with the source in `C:\git\InventoryCompanion-library`, and compare the results over thousands of made-up cases with a fixed seed. Around the copy of `SnapDrop` stand simple stand-ins for its panels, windows and screen, so that its own lines stay as they are. Besides those:
+
+- **8, the queue:** the first request starts the wait and later ones don't lengthen it; the same name replaces; what is no longer needed doesn't run; a request during a run starts a new wait; dropping some leaves the wait, and dropping all stops it; a request after that starts a new one; two queues don't touch each other; an error in one refresh; wrong arguments. The made-up cases are rows of requests, drops and waits, played on both queues.
+- **9, the wildcards:** each character that Lua's own patterns treat specially stands for itself; "*" alone, at each end, in the middle and doubled; capitals in the pattern and in the text; empty text, an empty pattern and an empty list; accented letters. The library uses the same `lower` as InventoryCompanion, so capitals with accents behave as they do there.
+- **10, moving:** an empty list, one entry, all or none selected, selected entries at either end and side by side; the list and the selection that are passed in stay unchanged; 0, a fraction, an unknown word and a missing entry are errors. For 1, 5 and 10 the results are compared with InventoryCompanion's. For other numbers they are compared with that many single steps.
+- **11, snapping:** each side and corner of another panel; just within and just outside the distance; a drop that covers one panel or two; an area to keep free in the way; the edge of the screen; nothing that fits; no panels at all; a missing option. In the made-up cases the distance and the gap vary too.
+
+What must stay true for them: each new function has only its new name; loading the library starts nothing more than now; none of the four saves anything; InventoryCompanion isn't changed here.
+
 ## How each result is proved
 
 | Spec | Task | Proof | Result |
@@ -171,7 +206,8 @@ The first rule that fits gives the answer:
 | AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Offline: passed. In the game: not yet |
 | AC5 | 1 | Offline tests, QuestBlocker's included | Passed: 3 new tests, and QuestBlocker 87 of 87 |
 | AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Offline: passed; the key cases fail with the old lock. In the game: not yet |
-| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 51 of 51 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with the clone |
+| AC8 | 8 to 11 | Offline tests against InventoryCompanion's present code | Not built yet |
+| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 52 of 52 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with the clone |
 
 Offline tests can't prove what the window looks like, how its keys and a gamepad work, or that the game sends the two fence events as its code suggests. If the check in the game shows that it doesn't, store and fence become one answer, as the spec says.
 
