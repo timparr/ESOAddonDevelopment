@@ -21,7 +21,7 @@ Each leaves the addon working with the library's branch. Each is tested offline 
 - [x] 4. Moving selected entries. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Tracking/EditPanelAutoCategoryTab.lua`, `Tracking/EditPanelCurrenciesTab.lua`.
 - [x] 5. Snapping a panel. File: `Tracking/PanelLayout.lua`.
 - [x] 6. The refresh queue. File: `Core/Events.lua`.
-- [ ] 7. The confirmation windows. Files: `Core/Settings.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/AutoCategoryIntegration.lua`.
+- [x] 7. The confirmation windows. Files: `Core/Settings.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/AutoCategoryIntegration.lua`.
 - [ ] 8. The release check's findings. Files: `Tracking/AutoCategoryIntegration.lua`, `Tracking/ItemDatabase.lua`, `Core/ScanPerformance.lua`.
 - [ ] 9. The proposed wording for the changelog and the ESOUI description, with a line about the gamepad. It goes to the coordinator, and no file changes until Tim saves it.
 
@@ -176,6 +176,7 @@ Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on 
 - **Subtask 5:** built as planned. With the moved panel left in the list, the new test at a bank fails, and so does the present one for shared snapping. The obstacles are still collected first, because that can move Quick Transfers.
 - **Subtask 6:** built as planned.
 - **Subtask 3:** matching with the library's functions alone made a whole scan of 600 made-up items 16 to 74% slower. Three things mend that. The library now remembers the last name (aa0b35f). The addon skips the call when a group has no patterns. And `TrackingSnapshot.lua`, which isn't in the subtask's list, now checks one item against every group, instead of one group against every item. The scan is now faster than before the move: 4.0 instead of 4.5 ms with 10 groups of 3 patterns, 10.75 instead of 13.0 with 30 groups of 3, 18.75 instead of 21.75 with 30 groups of 8, and 5.0 instead of 12.5 with 60 groups without patterns. Both found the same matches. Measured outside the game.
+- **Subtask 7:** built as planned. All 19 windows, before and after, were built with the same stand-in for the game and compared: titles, texts, buttons, and what each button calls with three sets of made-up data. No difference.
 
 ## Review rounds
 

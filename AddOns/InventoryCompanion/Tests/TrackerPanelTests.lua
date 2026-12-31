@@ -4666,21 +4666,21 @@ function this.GetTrackerPanelTests()
         assert(shownDialog == "InventoryCompanion_CONFIRM_FCO_ENABLE" and enableCount == 0,
             "Opening the confirmation must not enable the integration")
         assert(dialogs[shownDialog].mainText.text:find("add marker conditions to your groups", 1, true))
-        dialogs[shownDialog].buttons[1].callback()
+        dialogs[shownDialog].buttons[1].callback({})
         assert(enableCount == 1 and this.accountWide.fcoIntegrationState == "enabled")
         CheckActions("Suspend", "Turn Off")
         isReady = false
         CheckActions("Suspend", "Turn Off")
         row.fcoButtons[1].handlers.OnClicked()
         assert(suspendCount == 0 and shownDialog == "InventoryCompanion_CONFIRM_FCO_SUSPEND")
-        dialogs[shownDialog].buttons[1].callback()
+        dialogs[shownDialog].buttons[1].callback({})
         assert(suspendCount == 1 and this.accountWide.fcoIntegrationState == "suspended")
         CheckActions("Turn Off", nil, "FCO unavailable")
         isReady = true
         CheckActions("Resume", "Turn Off")
         row.fcoButtons[1].handlers.OnClicked()
         assert(shownDialog == "InventoryCompanion_CONFIRM_FCO_RESUME")
-        dialogs[shownDialog].buttons[1].callback()
+        dialogs[shownDialog].buttons[1].callback({})
         assert(this.accountWide.fcoIntegrationState == "enabled")
         this.accountWide.fcoIntegrationState = "suspended"
         isReady = false
@@ -4694,7 +4694,7 @@ function this.GetTrackerPanelTests()
         assert(turnOffDialog.mainText.text:find("suspend the integration instead", 1, true))
         assert(turnOffDialog.buttons[1].text == "Yes, delete my groups"
             and turnOffDialog.buttons[2].text == "No")
-        turnOffDialog.buttons[1].callback()
+        turnOffDialog.buttons[1].callback({})
         assert(this.accountWide.fcoIntegrationState == "off",
             "Only explicit deletion confirmation must turn integration off")
         assert(debugControls["Add overlapping FCO test groups"].disabled(),
