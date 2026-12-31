@@ -9,35 +9,26 @@ from time import perf_counter
 
 from lupa.lua51 import LuaRuntime
 
+from library_source import LibrarySource, addon_folder
+
 
 tests_root = Path(__file__).resolve().parent
 mas_root = tests_root.parents[2]
 parser = argparse.ArgumentParser()
 parser.add_argument("--addon-root", type=Path, help="InventoryCompanion checkout (defaults to the MAS addon profile).")
+parser.add_argument("--library-root", type=Path, help="LibTimsUtilities checkout (defaults to the MAS addon profile).")
 parser.add_argument("--item-editor-only", action="store_true", help="Run only item-editor regression tests.")
 parser.add_argument("--test-filter", help="Run tests whose names match this regular expression.")
 args = parser.parse_args()
-if args.addon_root is None:
-    profile_script = mas_root / "Release Tools" / "AddonProfile.ps1"
-    command = (
-        "$ErrorActionPreference = 'Stop'; "
-        f". '{profile_script}'; "
-        "$p = Get-AddonProfile -Name InventoryCompanion; "
-        "[Console]::Write($p.CheckoutPath)"
-    )
-    try:
-        configured_root = subprocess.check_output(
-            ["pwsh", "-NoProfile", "-Command", command], cwd=mas_root, text=True
-        ).strip()
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise SystemExit(f"Could not resolve InventoryCompanion checkout from the MAS profile: {error}") from error
-    root = Path(configured_root)
-else:
-    root = args.addon_root.expanduser()
-root = root.resolve()
-manifest_path = root / "InventoryCompanion.txt"
-if not root.is_dir() or not manifest_path.is_file():
-    raise SystemExit(f"InventoryCompanion checkout or manifest was not found: {root}")
+root = addon_folder("InventoryCompanion", args.addon_root)
+library = LibrarySource(addon_folder("LibTimsUtilities", args.library_root))
+
+
+def new_runtime() -> LuaRuntime:
+    """A Lua runtime with the shared library loaded, as the game loads it before the addon."""
+    runtime = LuaRuntime(unpack_returned_tuples=True)
+    library.load(runtime)
+    return runtime
 
 
 def source_path(relative: str) -> Path:
@@ -310,7 +301,7 @@ for name in set(lookups) - template_children:
     assert f'name="$(parent){name}"' in autocategory_tab_xml, f"AutoCategory tab Lua looks up missing XML child {name}"
 for relative in ("Tracking/EditPanelAutoCategoryTab.xml", "Tracking/EditPanelAutoCategoryTab.lua"):
     assert relative in manifest, f"Manifest must load {relative}"
-lua = LuaRuntime(unpack_returned_tuples=True)
+lua = new_runtime()
 lua.execute('InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_RuleTests" }')
 lua.execute('function GetDisplayName() return "account" end')
 lua.globals().GetGameTimeMilliseconds = lambda: int(perf_counter() * 1000)
@@ -355,7 +346,7 @@ for relative in (
     lua.execute(test_path.read_text(encoding="utf-8-sig"), name=relative)
 lua.execute("InventoryCompanion.StartTrackerMarkerPolling = function() end")
 
-persistence_lua = LuaRuntime(unpack_returned_tuples=True)
+persistence_lua = new_runtime()
 persistence_lua.execute("""
 function GetDisplayName() return "account" end
 SLASH_COMMANDS = {}
@@ -388,7 +379,7 @@ persistence_lua.execute(
 )
 persistence_lua.globals().RuleDatabaseSource = (root / "Tracking\\ItemDatabase.lua").read_text(encoding="utf-8-sig")
 persistence_lua.globals().RuleConstantsSource = (root / "Core\\Constants.lua").read_text(encoding="utf-8-sig")
-saved_variables_lua = LuaRuntime(unpack_returned_tuples=True)
+saved_variables_lua = new_runtime()
 saved_variables_lua.globals().SavedVariablesInitSource = (root / "Core\\Init.lua").read_text(encoding="utf-8-sig")
 release_identity_command = (
     "$ErrorActionPreference = 'Stop'; "
@@ -502,7 +493,7 @@ saved_variables_lua.execute((tests_root / "SavedVariablesTests.lua").read_text(e
 saved_variables_lua.execute(
     (tests_root / "ScenePlacementInvestigationTests.lua").read_text(encoding="utf-8-sig")
 )
-diagnostic_log_lua = LuaRuntime(unpack_returned_tuples=True)
+diagnostic_log_lua = new_runtime()
 diagnostic_log_lua.globals().DiagnosticLogSource = runtime_source("Core\\DiagnosticLog.lua")
 diagnostic_log_lua.globals().DiagnosticManifestSource = manifest
 diagnostic_log_lua.globals().TestReportSource = (
@@ -578,14 +569,14 @@ for field, relative in (
     saved_variables_lua.globals()[field] = subprocess.check_output(
         ["git", "--no-pager", "show", f"{schema10_release_commit}:{relative}"], cwd=root
     ).decode("utf-8-sig")
-currency_discovery_lua = LuaRuntime(unpack_returned_tuples=True)
+currency_discovery_lua = new_runtime()
 currency_discovery_lua.globals().CurrencyDiscoveryHelperSource = (
     root / "Banking\\CurrencyHelper.lua"
 ).read_text(encoding="utf-8-sig")
 currency_discovery_lua.execute(
     (tests_root / "CurrencyDiscoveryInvestigationTests.lua").read_text(encoding="utf-8-sig")
 )
-storage_transfer_lua = LuaRuntime(unpack_returned_tuples=True)
+storage_transfer_lua = new_runtime()
 storage_transfer_lua.globals().ContextMenusSource = (
     root / "Core\\ContextMenus.lua"
 ).read_text(encoding="utf-8-sig")
@@ -595,21 +586,21 @@ storage_transfer_lua.globals().BankTransfersSource = (
 storage_transfer_lua.execute(
     (tests_root / "CraftBagAndFurnitureVaultWithdrawalTests.lua").read_text(encoding="utf-8-sig")
 )
-group_transfer_lua = LuaRuntime(unpack_returned_tuples=True)
+group_transfer_lua = new_runtime()
 group_transfer_lua.globals().BankTransfersSource = (
     root / "Banking\\BankTransfers.lua"
 ).read_text(encoding="utf-8-sig")
 group_transfer_lua.execute(
     (tests_root / "GroupTransferTests.lua").read_text(encoding="utf-8-sig")
 )
-transfer_panel_lua = LuaRuntime(unpack_returned_tuples=True)
+transfer_panel_lua = new_runtime()
 transfer_panel_lua.globals().ItemTransfersPanelSource = (
     root / "Banking\\ItemTransfersPanel.lua"
 ).read_text(encoding="utf-8-sig")
 transfer_panel_lua.execute(
     (tests_root / "ItemTransferPanelTests.lua").read_text(encoding="utf-8-sig")
 )
-tracker_lua = LuaRuntime(unpack_returned_tuples=True)
+tracker_lua = new_runtime()
 tracker_lua.execute("SLASH_COMMANDS = {}; EVENT_MANAGER = { RegisterForEvent = function() end }")
 tracker_lua.execute("function IsBankOpen() return false end; function IsESOPlusSubscriber() return false end")
 tracker_lua.execute("function zo_callLater(callback) callback() end; function zo_removeCallLater() end")
@@ -640,7 +631,7 @@ for relative in (
         }
         """)
     tracker_lua.execute(runtime_source(relative), name=relative)
-item_editor_lua = LuaRuntime(unpack_returned_tuples=True)
+item_editor_lua = new_runtime()
 item_editor_lua.execute('InventoryCompanion = { SettingsVersion = 16, Name = "InventoryCompanion", SettingsName = "InventoryCompanion_ItemEditorTests", StartTrackerMarkerPolling = function() end }')
 for relative in (
     "Core\\Constants.lua",
@@ -654,7 +645,7 @@ for relative in (
     "Tracking\\EditPanelItemsTab.lua",
 ):
     item_editor_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
-autocategory_lua = LuaRuntime(unpack_returned_tuples=True)
+autocategory_lua = new_runtime()
 autocategory_lua.execute(
     'InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_AutoCategoryTests" }'
 )
@@ -677,20 +668,20 @@ for relative in (
     "Tracking\\EditPanelAutoCategoryTab.lua",
 ):
     autocategory_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
-fco_lua = LuaRuntime(unpack_returned_tuples=True)
+fco_lua = new_runtime()
 fco_lua.execute('InventoryCompanion = {}')
 for relative in ("Core\\Constants.lua", "Core\\FCOItemSaver.lua", "@Tests\\FCOItemSaverTests.lua"):
     fco_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
-ttc_lua = LuaRuntime(unpack_returned_tuples=True)
+ttc_lua = new_runtime()
 ttc_lua.execute("InventoryCompanion = {}")
 for relative in ("Core\\Constants.lua", "Core\\TamrielTradeCentre.lua", "@Tests\\TamrielTradeCentreTests.lua"):
     ttc_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
-ttc_keybind_lua = LuaRuntime(unpack_returned_tuples=True)
+ttc_keybind_lua = new_runtime()
 ttc_keybind_lua.globals().TTCViewKeybindSource = (
     root / "Tracking\\TTCViewKeybind.lua"
 ).read_text(encoding="utf-8-sig")
 ttc_keybind_lua.execute((tests_root / "TTCViewKeybindTests.lua").read_text(encoding="utf-8-sig"))
-prepared_scanning_lua = LuaRuntime(unpack_returned_tuples=True)
+prepared_scanning_lua = new_runtime()
 prepared_scanning_lua.execute('InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_PreparedScanTests" }')
 prepared_scanning_lua.execute((root / "Core\\Constants.lua").read_text(encoding="utf-8-sig"), name="Core\\Constants.lua")
 prepared_scanning_lua.execute((root / "Core\\TamrielTradeCentre.lua").read_text(encoding="utf-8-sig"), name="Core\\TamrielTradeCentre.lua")
@@ -706,21 +697,21 @@ InventoryCompanion.DiagnosticLog = { Sample = function() end }
 for relative in ("Tracking\\ItemFilters.lua", "Tracking\\ItemDatabase.lua", "Tracking\\TrackingSnapshot.lua",
     "@Tests\\PreparedScanningTests.lua"):
     prepared_scanning_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
-panel_layout_lua = LuaRuntime(unpack_returned_tuples=True)
+panel_layout_lua = new_runtime()
 panel_layout_lua.globals().PanelLayoutSource = (root / "Tracking\\PanelLayout.lua").read_text(encoding="utf-8-sig")
 panel_layout_lua.globals().ProgressBarSource = (root / "Banking\\ProgressBarResources.lua").read_text(encoding="utf-8-sig")
 panel_layout_lua.globals().ResourceBarSource = (root / "Banking\\ResourceProgressBars.lua").read_text(encoding="utf-8-sig")
 panel_layout_lua.execute((tests_root / "PanelLayoutTests.lua").read_text(encoding="utf-8-sig"))
-scan_performance_lua = LuaRuntime(unpack_returned_tuples=True)
+scan_performance_lua = new_runtime()
 scan_performance_lua.globals().ScanPerformanceSource = (root / "Core\\ScanPerformance.lua").read_text(encoding="utf-8-sig")
 scan_performance_lua.execute((tests_root / "ScanPerformanceTests.lua").read_text(encoding="utf-8-sig"))
-currency_grid_lua = LuaRuntime(unpack_returned_tuples=True)
+currency_grid_lua = new_runtime()
 currency_grid_lua.globals().CurrencyGridSource = (root / "Tracking\\CurrencyPanel.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyInGameTestSource = (tests_root / "InGame" / "SyntheticTests.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorSource = (root / "Tracking\\EditPanelCurrenciesTab.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorDatabaseSource = (root / "Tracking\\ItemDatabase.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.execute((tests_root / "CurrencyGridColumnsTests.lua").read_text(encoding="utf-8-sig"))
-icon_picker_lua = LuaRuntime(unpack_returned_tuples=True)
+icon_picker_lua = new_runtime()
 icon_picker_lua.globals().IconPickerCatalogSource = (
     root / "Tracking\\IconPickerCatalog.lua"
 ).read_text(encoding="utf-8-sig")
@@ -733,7 +724,7 @@ icon_picker_lua.globals().IconPickerSource = (
 icon_picker_lua.execute((tests_root / "IconPickerTests.lua").read_text(encoding="utf-8-sig"))
 icon_picker_suite = icon_picker_lua.globals().GetIconPickerTests()
 tests = []
-acceptance_lua = LuaRuntime(unpack_returned_tuples=True)
+acceptance_lua = new_runtime()
 acceptance_lua.execute("""
 SLASH_COMMANDS = {}; EVENT_MANAGER = { RegisterForEvent = function() end }
 function d() end
@@ -760,7 +751,7 @@ for relative in (
     acceptance_lua.execute(runtime_source(relative), name=relative)
 suites = (item_editor_lua.globals().InventoryCompanion.GetItemEditorTests(),)
 if not args.item_editor_only:
-    notification_lua = LuaRuntime(unpack_returned_tuples=True)
+    notification_lua = new_runtime()
     notification_lua.execute('InventoryCompanion = { Name = "InventoryCompanion_NotificationTests" }')
     for relative in ("Core\\Utils.lua", "@Tests\\ItemNotificationTests.lua"):
         notification_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)

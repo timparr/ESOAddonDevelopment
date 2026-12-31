@@ -11,7 +11,7 @@ Updated: 31/12/26
 
 Every subtask leaves the addon working with the library's branch `feature/shared-helpers`. Subtask 1 can start at once. The others wait for that branch to have the groups. The details are under [Implementation tasks](#implementation-tasks).
 
-- [ ] 1. The offline tests load the library's real source, and stop with a clear error without it. Tested by: runs with and without the library, on the installed addon and on the clone. Author tries it: no.
+- [x] 1. The offline tests load the library's real source, and stop with a clear error without it. Tested by: runs with and without the library, on the installed addon and on the clone. Author tries it: no.
 - [ ] 2. The manifest requires the library, and `Core/Init.lua` registers with it. Tested by: offline tests of the registration and the load order. Author tries it: no.
 - [ ] 3. The overlap and clamp calculations and the escaping of "|" come from the library. Tested by: offline tests, old and new results compared. Author tries it: no.
 - [ ] 4. The icon picker comes from the library, and the addon's four picker files go. Tested by: offline tests with the library's real picker. Author tries it: the one check in the game, below.
@@ -132,7 +132,7 @@ None. No field, format or version changes, so nothing is migrated.
 ### Task 2: Registration
 
 - Depends on: 1. Spec: AC1.
-- `InventoryCompanion.txt`: add LibTimsUtilities to `DependsOn`, with the number of its next version. The library's branch still carries the number of 1.1.1, which doesn't have the groups, so the coordinator gives the number before this subtask is committed.
+- `InventoryCompanion.txt`: add `LibTimsUtilities>=10200` to `DependsOn`, for version 1.2.0. The number is provisional: Tim agrees it at the library's release. It stands only in the manifest. The library's branch still says 1.1.1, so its manifest has to change before the check in the game.
 - `Core/Init.lua`: when the file loads, `InventoryCompanion.LibraryRegistration = LibTimsUtilities.RegisterAddon(InventoryCompanion.DisplayName, <debug function>)`. It is the first file to load, so the registration exists before anything uses it.
 - `Tests/LibraryTests.lua`: the registered name; the order in the manifest; the debug setting read at the moment it is needed; every interaction result.
 
@@ -197,4 +197,4 @@ Offline tests can't prove that the game loads the library first, what the picker
 
 ## Implementation record and deviations
 
-Nothing built yet.
+- **Subtask 1:** the library's part is in a file of its own, `Tests/library_source.py`, which both test scripts use. It leaves out the library's `OldNames.lua`, so a test fails when the addon uses an old name. 611 of 611 pass on the installed addon and on the clone, with the installed library and with its branch. An empty and an incomplete library folder each stop the run with an error that names the folder.

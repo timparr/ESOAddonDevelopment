@@ -2,3 +2,4 @@
 /AddOns/*/Publish/Current release/
 /AddOns/*/Saved Variable Backups/
 /generated-eso-api/
+__pycache__/

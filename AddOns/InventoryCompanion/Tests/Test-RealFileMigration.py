@@ -1,17 +1,25 @@
 """Convert a real older SavedVariables file with the current code, and check the last release refuses the result.
 
-python Test-RealFileMigration.py ADDON_ROOT OLD_FILE [RELEASE_TAG] [NEWER_FILE]
+python Test-RealFileMigration.py ADDON_ROOT OLD_FILE [RELEASE_TAG] [NEWER_FILE] [--library-root FOLDER]
 Every file is read only: the conversion happens in memory.
 """
+import argparse
 import subprocess
-import sys
 from pathlib import Path
 
 from lupa.lua51 import LuaRuntime
 
-root, old_file = Path(sys.argv[1]), Path(sys.argv[2])
-tag = sys.argv[3] if len(sys.argv) > 3 else "v1.10.0"
-newer_file = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+from library_source import LibrarySource, addon_folder
+
+parser = argparse.ArgumentParser()
+parser.add_argument("addon_root", type=Path)
+parser.add_argument("old_file", type=Path)
+parser.add_argument("release_tag", nargs="?", default="v1.10.0")
+parser.add_argument("newer_file", type=Path, nargs="?")
+parser.add_argument("--library-root", type=Path, help="LibTimsUtilities checkout (defaults to the MAS addon profile).")
+args = parser.parse_args()
+root, old_file, tag, newer_file = args.addon_root, args.old_file, args.release_tag, args.newer_file
+library = LibrarySource(addon_folder("LibTimsUtilities", args.library_root))
 
 BEFORE_DATABASE = ["Core/Init.lua", "Core/Utils.lua", "Core/DiagnosticLog.lua", "Core/Constants.lua",
     "Core/InventoryScanner.lua", "Core/FCOItemSaver.lua", "Core/TamrielTradeCentre.lua"]
@@ -68,6 +76,7 @@ end
 def runtime(read, data_text):
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(STUBS)
+    library.load(lua)
     lua.execute(data_text)
     for name in MODULES:
         source = read(name)
