@@ -1421,7 +1421,7 @@ function this.GetTrackerPanelTests()
         WithTrackerRefreshClock(function(advance, pending)
             Setup({ 1 }, 20, true)
             this.RefreshItemTrackerPanel()
-            this.RefreshItemTrackerPanel("inventory")
+            this.TrackingSnapshot.RequestRefresh()
             local key, timer = next(pending)
             assert(key and timer, "Expected a pending live tracker timer")
             local clock, later, remove, log, account = GetGameTimeMilliseconds, zo_callLater,
@@ -1488,7 +1488,7 @@ function this.GetTrackerPanelTests()
         Equal(#VisibleRows(), 4)
         AddItem("group2")
         this.accountWide.PanelSettings.Tracker.trackerMaxRows = 10
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         assert(not Expanded("group1") and Expanded("group2"))
         this.SetRuleFlag("group1", "bank", true)
         this.RefreshItemTrackerPanel()
@@ -1497,9 +1497,9 @@ function this.GetTrackerPanelTests()
         assert(not Expanded("group1") and Expanded("group2"))
         local ids = fixture.index.group1
         fixture.index.group1 = {}
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         fixture.index.group1 = ids
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         assert(not Expanded("group1") and Expanded("group2"))
         local writes = counters.writes
         for _, row in ipairs(pooled) do row:SetHidden(true) end
@@ -1600,7 +1600,7 @@ function this.GetTrackerPanelTests()
                 end
             end
         end
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         units = 0
         for _, row in ipairs(VisibleRows()) do units = units + row.height / 22 end
         Equal(units, 7)
@@ -1656,7 +1656,7 @@ function this.GetTrackerPanelTests()
         Setup({ 2, 2 }, 6, true)
         this.RefreshItemTrackerPanel()
         AddItem("group1")
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         assert(Expanded("group1") and not Expanded("group2"))
         Equal(#VisibleRows(), 5)
         assert(SavedExpanded("group1") and SavedExpanded("group2"))
@@ -1664,7 +1664,7 @@ function this.GetTrackerPanelTests()
         this.RefreshItemTrackerPanel()
         assert(Expanded("group1") and not Expanded("group2"))
         fixture.items[fixture.index.group1[3]].bagCount = 0
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         assert(Expanded("group1") and Expanded("group2"))
         Equal(counters.writes, 0)
     end)
@@ -1674,7 +1674,7 @@ function this.GetTrackerPanelTests()
         this.RefreshItemTrackerPanel()
         AddItem("group1")
         AddItem("group2")
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         assert(not Expanded("group1") and not Expanded("group2"),
             "Incremental overflow did not collapse both newly growing groups ("
                 .. tostring(Expanded("group1")) .. "/" .. tostring(Expanded("group2")) .. ")")
@@ -1704,7 +1704,7 @@ function this.GetTrackerPanelTests()
         this.RefreshItemTrackerPanel()
         Click("group1")
         AddItem("group2")
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         assert(Expanded("group1") and not Expanded("group2"))
         Equal(#VisibleRows(), 6)
     end)
@@ -1824,7 +1824,7 @@ function this.GetTrackerPanelTests()
         Equal(#VisibleRows(), 2)
         local creations = counters.creations
         started = GetGameTimeMilliseconds()
-        for _ = 1, 5 do this.RefreshItemTrackerPanel("inventory") end
+        for _ = 1, 5 do this.TrackingSnapshot.RequestRefresh() end
         local refreshElapsed = GetGameTimeMilliseconds() - started
         assert(refreshElapsed <= 1500, "Large-group refresh timing limit exceeded: " .. refreshElapsed)
         Equal(counters.creations, creations)
@@ -1844,7 +1844,7 @@ function this.GetTrackerPanelTests()
         Equal(table.concat(GetControl(VisibleRows()[1], "Name").color, ","), "1,0.25,0.25,1")
         Click("group1")
         fixture.items[10201].bagCount = 0
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         if not Expanded("group1") then Click("group1") end
         Equal(#VisibleRows(), 201)
         Equal(table.concat(GetControl(VisibleRows()[1], "Name").color, ","), "0.2,0.4,0.8,1")
@@ -1855,7 +1855,7 @@ function this.GetTrackerPanelTests()
         Equal(table.concat(GetControl(VisibleRows()[2], "Icon").color, ","), "1,1,1,1")
         Equal(table.concat(GetControl(VisibleRows()[2], "Name").color, ","), "0.2,0.4,0.8,1")
         fixture.items[10201].bagCount = 1
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         if not Expanded("group1") then Click("group1") end
         Equal(#VisibleRows(), 2)
         Equal(GetControl(VisibleRows()[2], "Name").text,
@@ -1919,7 +1919,7 @@ function this.GetTrackerPanelTests()
         Equal(#VisibleRows(), 3)
         assert(Expanded("miscellaneous"))
         for _, item in pairs(fixture.items) do item.bagCount = 0 end
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         Equal(#VisibleRows(), 1)
         assert(GetControl(VisibleRows()[1], "Name").text:find("No tracked items", 1, true))
     end)
@@ -1932,7 +1932,7 @@ function this.GetTrackerPanelTests()
 
         local singletonId = fixture.index.group1[1]
         fixture.items[singletonId].bagCount = 0
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         Equal(#VisibleRows(), 1)
         assert(GetControl(VisibleRows()[1], "Name").text:find("No tracked items", 1, true))
         this.accountWide.PanelSettings.Tracker.showEmptyTrackedItems = true
@@ -2034,7 +2034,7 @@ function this.GetTrackerPanelTests()
             "Source-name truncation preserves UTF-8 character boundaries: " .. unicodeLabel)
 
         fixture.extraSources[1].count, fixture.extraSources[2].count = 2, 10
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         visible = VisibleRows()
         Equal(#visible, 1)
         local deduplicatedName = GetControl(visible[1], "Name").text
@@ -2203,7 +2203,7 @@ function this.GetTrackerPanelTests()
         ZO_Scroll_OnMouseWheel(rows, -5)
         assert(scroll.offset > 0)
         this.SetUseCharacterItemList(true)
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         Equal(scroll.offset, 0)
     end)
 
@@ -2736,6 +2736,8 @@ function this.GetTrackerPanelTests()
                     this.SetUseCharacterItemList(true)
                 elseif refreshReason == "index" then
                     this.GetTrackerDisplayList()
+                elseif refreshReason == "inventory" then
+                    this.TrackingSnapshot.RequestRefresh()
                 else
                     this.RefreshItemTrackerPanel(refreshReason)
                 end
@@ -3354,7 +3356,7 @@ function this.GetTrackerPanelTests()
             samples[name] = sample
         end
         local rowsBefore = counters.rowLayouts
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         local function RunOne()
             local key
             for candidate in pairs(pending) do
@@ -3479,7 +3481,7 @@ function this.GetTrackerPanelTests()
             return serial
         end
         function zo_removeCallLater(handle) pending[handle] = nil end
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         fixture.items[itemId].bagCount = 4
         fixture.items[itemId].bankCount = 3
         this.QueueTrackerSlotUpdate(BAG_BACKPACK, 0)
@@ -3525,7 +3527,7 @@ function this.GetTrackerPanelTests()
         end
         function zo_removeCallLater(handle) pending[handle] = nil end
         local function DrainAfterSilentChange()
-            this.RefreshItemTrackerPanel("inventory")
+            this.TrackingSnapshot.RequestRefresh()
             fixture.items[itemId].bagCount = fixture.items[itemId].bagCount + 1
             fixture.items[itemId].bankCount = (fixture.items[itemId].bankCount or 0) + 1
             this.QueueTrackerSlotUpdate(BAG_BACKPACK, 0)
@@ -3571,7 +3573,7 @@ function this.GetTrackerPanelTests()
                 this.QueueTrackerSlotUpdate(BAG_BANK, 0)
                 Advance(0)
                 fixture.items[itemId].bankCount = 3
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 Advance(1000)
                 Equal(#mismatches, 1)
                 assert(#mismatches[1] <= 100, "Trace must fit the diagnostic detail limit")
@@ -3601,7 +3603,7 @@ function this.GetTrackerPanelTests()
                 SetLogging(true)
                 this.NoteTrackerInventoryEvent("new-session", BAG_BANK, 0)
                 fixture.items[fixture.index.group1[1]].bankCount = 3
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 Advance(1000)
                 Equal(#mismatches, 1)
                 local text = table.concat(mismatches[1], "\n")
@@ -3639,7 +3641,7 @@ function this.GetTrackerPanelTests()
                 this.QueueTrackerSlotUpdate(BAG_BACKPACK, 0)
                 Advance(1000)
                 fixture.items[itemId].bagCount = 4
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 Advance(2000)
                 Equal(#mismatches, 1)
                 Equal(#alerts, 1)
@@ -3685,7 +3687,7 @@ function this.GetTrackerPanelTests()
                 fixture.items[itemId].bagCount = 1
                 this.NoteTrackerFullInventoryUpdate()
                 this.CancelSlicedTrackerRefresh()
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 Advance(1000)
                 Equal(#mismatches, 0)
                 Equal(#alerts, 0)
@@ -3723,7 +3725,7 @@ function this.GetTrackerPanelTests()
                 this.QueueTrackerSlotUpdate(BAG_BACKPACK, 0)
                 Advance(1000)
                 fixture.items[itemId].bagCount = 4
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 Advance(2000)
                 Equal(#mismatches, 1)
                 Equal(#alerts, 1)
@@ -3749,7 +3751,7 @@ function this.GetTrackerPanelTests()
                     end
                     return contents(bags, selectFunc, checkpoint)
                 end
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 Advance(0)
                 assert(yielded)
                 fixture.items[itemId].bagCount = 1
@@ -3767,7 +3769,7 @@ function this.GetTrackerPanelTests()
                 this.QueueTrackerSlotUpdate(BAG_BACKPACK, 0)
                 Advance(1000)
                 fixture.items[itemId].bagCount = 4
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 Advance(2000)
                 Equal(#mismatches, 1)
                 Equal(#alerts, 1)
@@ -3794,7 +3796,7 @@ function this.GetTrackerPanelTests()
         end
         this.DiagnosticLog.Sample = function(name, sample) samples[name] = sample end
         local rowsBefore = counters.rowLayouts
-        this.RefreshItemTrackerPanel("inventory")
+        this.TrackingSnapshot.RequestRefresh()
         local function RunOne()
             local key
             for candidate in pairs(pending) do
@@ -4261,7 +4263,7 @@ function this.GetTrackerPanelTests()
         end
         function zo_removeCallLater(handle) pending[handle] = nil end
         local function RefreshAndDrain()
-            this.RefreshItemTrackerPanel("inventory")
+            this.TrackingSnapshot.RequestRefresh()
             while next(pending) do
                 local handle
                 for candidate in pairs(pending) do
@@ -4415,7 +4417,7 @@ function this.GetTrackerPanelTests()
                 local creations, scans, layouts = counters.creations, counters.scans, counters.rowLayouts
                 local started = GetGameTimeMilliseconds()
                 for _ = 1, workload[2] do
-                    this.RefreshItemTrackerPanel("inventory")
+                    this.TrackingSnapshot.RequestRefresh()
                     drain()
                 end
                 local elapsed = GetGameTimeMilliseconds() - started

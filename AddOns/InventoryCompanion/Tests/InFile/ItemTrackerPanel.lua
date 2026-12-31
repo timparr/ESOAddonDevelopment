@@ -76,12 +76,6 @@ function this.RunTrackerAcceptanceTests()
             this.accountWide = { fcoIntegrationState = "off" }
             LibTimsUtilities.Messages.UserError = function() alerts = alerts + 1 end
             RenderTrackerDisplayList = function() end
-            this.RefreshItemTrackerPanel = function(reason)
-                assert(reason == "inventory")
-                if snapshotState.slicedTrackerJob then return end
-                this.CancelSlicedTrackerRefresh()
-                StartSlicedTrackerRefresh(reason)
-            end
             local function drain(limit)
                 local steps = 0
                 while next(queue) do
@@ -117,7 +111,7 @@ function this.RunTrackerAcceptanceTests()
             local function drift()
                 update(3)
                 count = 4
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 drain()
                 assert(events[#events].kind == "trackerMismatch" and alerts == 1, "Genuine drift did not alert")
                 assert(snapshotState.trackerSlotIndex.bags[BAG_BACKPACK].slots[0].itemData.count == 4)
@@ -156,7 +150,7 @@ function this.RunTrackerAcceptanceTests()
             check("yielded bulk rerun rearms canary", function()
                 update(2)
                 yieldNext = true
-                this.RefreshItemTrackerPanel("inventory")
+                this.TrackingSnapshot.RequestRefresh()
                 drain(1)
                 assert(yielded and snapshotState.slicedTrackerJob and snapshotState.slicedTrackerJob.handle, "Scan did not yield")
                 count = 1
