@@ -10,11 +10,11 @@ Updated: 31/12/26
 ## Subtasks
 
 - [x] 1. The groups `Messages`, `Text` and `Geometry`, with the old names in one small file. The test runner learns to tell the new library from the installed one. Tested by: offline tests of the library, QuestBlocker and the Test Project. Author tries it: no.
-- [ ] 2. Cleaning, shortening and comparing: `Text.Clean`, `Text.Shorten` and `ValuesEqual`. Tested by: offline tests against InventoryCompanion's present functions. Author tries it: no.
-- [ ] 3. The number fix in `FormatBigNumber`, with the library's in-game test. Tested by: offline tests, old and new results compared. Author tries it: no.
-- [ ] 4. The confirmation window: `RegisterConfirmation`. Tested by: offline tests with a stand-in for the game's dialogs. Author tries it: not now; one look when InventoryCompanion uses it.
-- [ ] 5. Which place is open: `Interactions.GetActive`. Tested by: offline tests with a stand-in for the game's scenes and events. Author tries it: not now; a fence and a merchant, in the same check as the window.
-- [ ] 6. Escape and the cursor key close the icon picker. Built next, as InventoryCompanion's move waits for it. Tested by: offline tests with a closer stand-in for the game. Author tries it: not now; in the same check as the window.
+- [x] 2. Cleaning, shortening and comparing: `Text.Clean`, `Text.Shorten` and `ValuesEqual`. Tested by: offline tests against InventoryCompanion's present functions. Author tries it: no.
+- [x] 3. The number fix in `FormatBigNumber`, with the library's in-game test. Tested by: offline tests, old and new results compared. Author tries it: no.
+- [x] 4. The confirmation window: `RegisterConfirmation`. Tested by: offline tests with a stand-in for the game's dialogs. Author tries it: not now; one look when InventoryCompanion uses it.
+- [x] 5. Which place is open: `Interactions.GetActive`. Tested by: offline tests with a stand-in for the game's scenes and events. Author tries it: not now; a fence and a merchant, in the same check as the window.
+- [x] 6. Escape and the cursor key close the icon picker. Built next, as InventoryCompanion's move waits for it. Tested by: offline tests with a closer stand-in for the game. Author tries it: not now; in the same check as the window.
 - [ ] 7. The changelog, and one line on the groups and new helpers in the readme **(the readme line is not in the spec)**. Tested by: reading. Author tries it: no.
 
 When subtask 1 is committed, and again after subtask 6, "InventoryCompanion library move build" and the coordinator hear which commit it is.
@@ -165,16 +165,21 @@ The first rule that fits gives the answer:
 
 | Spec | Task | Proof | Result |
 |---|---|---|---|
-| AC1 | 4 | Offline tests; one look in the game, when InventoryCompanion uses the window | Not run yet |
-| AC2 | 2 | Offline tests against InventoryCompanion's present functions | Not run yet |
-| AC3 | 3 | Offline tests; the in-game tests run offline, and in the game before the release | Not run yet |
-| AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Not run yet |
+| AC1 | 4 | Offline tests; one look in the game, when InventoryCompanion uses the window | Offline: passed. In the game: not yet |
+| AC2 | 2 | Offline tests against InventoryCompanion's present functions | Passed, with 10,000 made-up texts and 20,000 pairs of made-up values |
+| AC3 | 3 | Offline tests; the in-game tests run offline, and in the game before the release | Offline: passed. In the game: not yet |
+| AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Offline: passed. In the game: not yet |
 | AC5 | 1 | Offline tests, QuestBlocker's included | Passed: 3 new tests, and QuestBlocker 87 of 87 |
-| AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Not run yet |
-| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Before the build: 31 of 31 on both, and 29 of 29 |
+| AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Offline: passed; the key cases fail with the old lock. In the game: not yet |
+| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 51 of 51 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with the clone |
 
 Offline tests can't prove what the window looks like, how its keys and a gamepad work, or that the game sends the two fence events as its code suggests. If the check in the game shows that it doesn't, store and fence become one answer, as the spec says.
 
 ## Implementation record and deviations
 
 - **1, the groups** (library commit b437e87): the new tests are in a file of their own, `SharedHelperTests.lua`, so that the runner can leave them out for the installed library. Passed: 34 of 34 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with each. Not proved yet: that the game loads the new file.
+- **2, text and values** (library commit fce2def): the copies of InventoryCompanion's functions in the tests are the same as in the installed addon on 31/12/26.
+- **3, numbers** (bca18bc): old and new were compared over about 190,000 numbers up to 300 million.
+- **4 and 5, the window and the open place** (cfb677b): one commit, as both add a line to the manifest. The file order there is `OldNames.lua`, `Tables.lua`, `Dialogs.lua`, `Interactions.lua`.
+- **6, the icon picker** (38a7070): the cases for the two keys run only with the new library, as 1.1.1 must fail them.
+- **7, changelog and readme:** the developer readme (`README.md`, 9f112b3) names the groups and the helpers. The changelog and the ESOUI readme text wait for Tim's Save.
