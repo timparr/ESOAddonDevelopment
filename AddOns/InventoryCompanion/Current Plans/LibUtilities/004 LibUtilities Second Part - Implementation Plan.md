@@ -18,7 +18,7 @@ Each leaves the addon working with the library's branch. Each is tested offline 
 - [x] 1. The open place comes from the library, and `Core/Utils.lua` goes. Files: `Tracking/PanelLayout.lua`, `Core/Utils.lua`, `InventoryCompanion.txt`.
 - [x] 2. Comparing, cleaning and shortening. Files: `Tracking/ItemDatabase.lua`, `Tracking/EditPanelTabManager.lua`, `Core/ScanPerformance.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/ItemTrackerPanel.lua`.
 - [ ] 3. Matching with wildcards. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Core/ScanPerformance.lua`.
-- [ ] 4. Moving selected entries. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Tracking/EditPanelAutoCategoryTab.lua`, `Tracking/EditPanelCurrenciesTab.lua`.
+- [x] 4. Moving selected entries. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Tracking/EditPanelAutoCategoryTab.lua`, `Tracking/EditPanelCurrenciesTab.lua`.
 - [ ] 5. Snapping a panel. File: `Tracking/PanelLayout.lua`.
 - [ ] 6. The refresh queue. File: `Core/Events.lua`.
 - [ ] 7. The confirmation windows. Files: `Core/Settings.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/AutoCategoryIntegration.lua`.
@@ -172,6 +172,7 @@ The library's own plan asks for a look at a fence and a merchant. With a gamepad
 Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on the clone.
 - **Subtask 1:** built. The two gamepad tests run only for the new code. The migration test leaves out the deleted file only for the present addon, as the releases that it compares with have it. Two new snapping tests pass with the code from before subtask 5 too. The library is at 1.2.0 (71142c6) from here on.
 - **Subtask 2:** built as planned.
+- **Subtask 4:** built as planned.
 
 ## Review rounds
 

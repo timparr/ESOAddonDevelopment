@@ -1715,19 +1715,19 @@ function this.GetAutoCategoryIntegrationTests()
             run = function()
                 local sequence = { "ac:A", "ic:alpha", "ic:beta", "ac:B", "ac:C" }
                 local block = { ["ic:alpha"] = true, ["ic:beta"] = true }
-                local moved, changed = integration.GetMovedSequence(sequence, block, -1)
+                local moved, changed = LibTimsUtilities.MoveSelected(sequence, block, -1)
                 assert(changed and Names(moved) == "alpha,beta,A,B,C", Names(moved))
-                moved = integration.GetMovedSequence(sequence, block, 1)
+                moved = LibTimsUtilities.MoveSelected(sequence, block, 1)
                 assert(Names(moved) == "A,B,alpha,beta,C", Names(moved))
                 local separated = { ["ic:alpha"] = true, ["ac:B"] = true }
-                moved = integration.GetMovedSequence(sequence, separated, -1)
+                moved = LibTimsUtilities.MoveSelected(sequence, separated, -1)
                 assert(Names(moved) == "alpha,A,B,beta,C", Names(moved))
-                moved = integration.GetMovedSequence(sequence, separated, "top")
+                moved = LibTimsUtilities.MoveSelected(sequence, separated, "top")
                 assert(Names(moved) == "alpha,B,A,beta,C")
-                moved = integration.GetMovedSequence(sequence, separated, "bottom")
+                moved = LibTimsUtilities.MoveSelected(sequence, separated, "bottom")
                 assert(Names(moved) == "A,beta,C,alpha,B")
                 assert(Names(sequence) == "A,alpha,beta,B,C", "Movement must not mutate its input")
-                local ok = pcall(integration.GetMovedSequence, sequence, { missing = true }, 1)
+                local ok = pcall(LibTimsUtilities.MoveSelected, sequence, { missing = true }, 1)
                 assert(not ok, "Missing selected references must fail")
             end,
         },
@@ -1741,7 +1741,7 @@ function this.GetAutoCategoryIntegrationTests()
                         if math.floor(mask / 2 ^ (index - 1)) % 2 == 1 then selection[reference] = true end
                     end
                     for _, movement in ipairs({ -10, -5, -1, 1, 5, 10, "top", "bottom" }) do
-                        local moved = integration.GetMovedSequence(sequence, selection, movement)
+                        local moved = LibTimsUtilities.MoveSelected(sequence, selection, movement)
                         local selectedBefore, otherBefore, selectedAfter, otherAfter = {}, {}, {}, {}
                         for _, reference in ipairs(sequence) do
                             local target = selection[reference] and selectedBefore or otherBefore
@@ -1756,13 +1756,13 @@ function this.GetAutoCategoryIntegrationTests()
                         if type(movement) == "number" then
                             local repeated = sequence
                             for _ = 1, math.abs(movement) do
-                                repeated = integration.GetMovedSequence(repeated, selection, movement < 0 and -1 or 1)
+                                repeated = LibTimsUtilities.MoveSelected(repeated, selection, movement < 0 and -1 or 1)
                             end
                             assert(Names(moved) == Names(repeated), "Jump differs from repeated steps")
                         end
                     end
                 end
-                local moved = integration.GetMovedSequence(sequence, { ["ac:1"] = true, ["ac:3"] = true }, -1)
+                local moved = LibTimsUtilities.MoveSelected(sequence, { ["ac:1"] = true, ["ac:3"] = true }, -1)
                 assert(Names(moved) == "1,3,2,4,5,6,7", "Only the boundary run should remain pinned")
             end,
         },

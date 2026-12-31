@@ -182,7 +182,7 @@ local function Setup(rules)
         for reference in pairs(selection) do selected[reference] = true end
         this.AutoCategoryIntegration.lastMove = { selected, context, mode, movement }
         local orders = this.accountWide.autoCategoryOrder.contexts[context]
-        local sequence, changed = integration.GetMovedSequence(orders[mode], selection, movement)
+        local sequence, changed = LibTimsUtilities.MoveSelected(orders[mode], selection, movement)
         orders[mode] = sequence
         return changed
     end
