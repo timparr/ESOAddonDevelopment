@@ -1,6 +1,6 @@
 # LibTimsUtilities, groups, five shared helpers and the number fix: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26. Being built. Subtask 6, the icon picker, came later, and is part of it.
+Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, waiting for the final review. Subtask 6, the icon picker, came later.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 Spec: [001 SharedHelpers - Specification.md](<001 SharedHelpers - Specification.md>)
 Build: interactive up to subtask 1, and quiet from then on, as Tim decided on 31/12/26. Code in the library's repo, branch `feature/shared-helpers`; tests and this plan in this repo.
@@ -15,7 +15,7 @@ Updated: 31/12/26
 - [x] 4. The confirmation window: `RegisterConfirmation`. Tested by: offline tests with a stand-in for the game's dialogs. Author tries it: not now; one look when InventoryCompanion uses it.
 - [x] 5. Which place is open: `Interactions.GetActive`. Tested by: offline tests with a stand-in for the game's scenes and events. Author tries it: not now; a fence and a merchant, in the same check as the window.
 - [x] 6. Escape and the cursor key close the icon picker. Built next, as InventoryCompanion's move waits for it. Tested by: offline tests with a closer stand-in for the game. Author tries it: not now; in the same check as the window.
-- [ ] 7. The changelog, and one line on the groups and new helpers in the readme **(the readme line is not in the spec)**. Tested by: reading. Author tries it: no.
+- [x] 7. The changelog, and one line on the groups and new helpers in the readme **(the readme line is not in the spec)**. Tested by: reading. Author tries it: no.
 
 When subtask 1 is committed, and again after subtask 6, "InventoryCompanion library move build" and the coordinator hear which commit it is.
 
@@ -182,4 +182,5 @@ Offline tests can't prove what the window looks like, how its keys and a gamepad
 - **3, numbers** (bca18bc): old and new were compared over about 190,000 numbers up to 300 million.
 - **4 and 5, the window and the open place** (cfb677b): one commit, as both add a line to the manifest. The file order there is `OldNames.lua`, `Tables.lua`, `Dialogs.lua`, `Interactions.lua`.
 - **6, the icon picker** (38a7070): the cases for the two keys run only with the new library, as 1.1.1 must fail them.
-- **7, changelog and readme:** the developer readme (`README.md`, 9f112b3) names the groups and the helpers. The changelog and the ESOUI readme text wait for Tim's Save.
+- **7, changelog and readme:** the developer readme (`README.md`, 9f112b3) names the groups and the helpers. Tim saved the changelog and the ESOUI readme text (34810fc).
+- **After that** (5cd9fb5): `Interactions.lua` names its events itself, as InventoryCompanion's tests load the library without its start-up file. Those tests pass with the clone: 611 of 611.
