@@ -19,7 +19,7 @@ Each leaves the addon working with the library's branch. Each is tested offline 
 - [x] 2. Comparing, cleaning and shortening. Files: `Tracking/ItemDatabase.lua`, `Tracking/EditPanelTabManager.lua`, `Core/ScanPerformance.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/ItemTrackerPanel.lua`.
 - [ ] 3. Matching with wildcards. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Core/ScanPerformance.lua`.
 - [x] 4. Moving selected entries. Files: `Tracking/ItemDatabase.lua`, `Tracking/AutoCategoryIntegration.lua`, `Tracking/EditPanelAutoCategoryTab.lua`, `Tracking/EditPanelCurrenciesTab.lua`.
-- [ ] 5. Snapping a panel. File: `Tracking/PanelLayout.lua`.
+- [x] 5. Snapping a panel. File: `Tracking/PanelLayout.lua`.
 - [ ] 6. The refresh queue. File: `Core/Events.lua`.
 - [ ] 7. The confirmation windows. Files: `Core/Settings.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/AutoCategoryIntegration.lua`.
 - [ ] 8. The release check's findings. Files: `Tracking/AutoCategoryIntegration.lua`, `Tracking/ItemDatabase.lua`, `Core/ScanPerformance.lua`.
@@ -173,6 +173,7 @@ Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on 
 - **Subtask 1:** built. The two gamepad tests run only for the new code. The migration test leaves out the deleted file only for the present addon, as the releases that it compares with have it. Two new snapping tests pass with the code from before subtask 5 too. The library is at 1.2.0 (71142c6) from here on.
 - **Subtask 2:** built as planned.
 - **Subtask 4:** built as planned.
+- **Subtask 5:** built as planned. With the moved panel left in the list, the new test at a bank fails, and so does the present one for shared snapping. The obstacles are still collected first, because that can move Quick Transfers.
 
 ## Review rounds
 
