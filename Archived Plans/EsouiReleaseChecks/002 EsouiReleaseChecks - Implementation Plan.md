@@ -1,6 +1,6 @@
 # Release checks for what ESOUI's moderators reported: implementation plan
 
-Status: built on 2026-12-30, waiting for its final review. Accepted by the author on 2026-12-30, as a quiet build.
+Status: built on 2026-12-30, and reviewed until nothing serious was left. Accepted by the author on 2026-12-30, as a quiet build.
 Issue: timparr/Issues#208. Its description is the spec.
 Owner: @Tim-P
 
@@ -23,6 +23,7 @@ A finding that is right as it is passes with a line in the review: ``- ESOUI che
 - A name that is built while the addon runs isn't seen, nor is a function replaced inside a game table.
 - An attribute counts as valid if ESO's documentation or its own files have it for any element.
 - A name that a library builds while it runs is known only when it is like the library's own, or is a text (`SI_...`). Another one is reported, and needs a line in the review.
+- A library file with more than 200 local variables doesn't compile here, so its names are reported although the library is listed (LibCombat, LibFilters-3.0, LibSets).
 - Two listeners in the two halves of an `if` that share one later filter are reported.
 - Replacing a game function through another name for `_G` isn't seen.
 - A listener that gets the event through a table counts as filtered when its file uses the bag filter anywhere.
@@ -46,3 +47,5 @@ A finding that is right as it is passes with a line in the review: ``- ESOUI che
 2. 2026-12-30, by another fresh session, on c0ced2e: one serious finding, fixed. A library that builds its own name, such as
    LibDebugLogger, passed unlisted when a listed library mentions it. The exemption behind both rounds' findings is now narrow.
    Fixed as well: attributes of key bindings that only the game's own files show. Two minor ones are accepted, under Limits.
+3. 2026-12-30, by a third fresh session, on 8566d4d: nothing serious. It tried about 75 installed libraries. The names from files
+   that don't compile are now under Limits.
