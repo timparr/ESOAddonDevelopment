@@ -14,7 +14,7 @@ function this.RunTrackerAcceptanceTests()
         local oldBank, oldSubscriber, oldItemId, oldStack, oldName =
             IsBankOpen, IsESOPlusSubscriber, GetItemId, GetSlotStackSize, GetItemLinkName
         local oldLog, oldAlert, oldRender, oldAccount =
-            this.DiagnosticLog, this.Utils.UserError, RenderTrackerDisplayList, this.accountWide
+            this.DiagnosticLog, LibTimsUtilities.Messages.UserError, RenderTrackerDisplayList, this.accountWide
         local oldContents, oldRead = this.InventoryScanner.GetBagContents, this.InventoryScanner.ReadSlot
         local oldContext, oldRuntime, oldItems, oldRules, oldSettings, oldBags, oldMaster, oldRefresh, oldDisplay =
             this.GetTrackerContext, this.GetRuntimeRules, this.GetActiveTrackedItems, this.GetActiveTrackedRules,
@@ -74,7 +74,7 @@ function this.RunTrackerAcceptanceTests()
                 end,
             }
             this.accountWide = { fcoIntegrationState = "off" }
-            this.Utils.UserError = function() alerts = alerts + 1 end
+            LibTimsUtilities.Messages.UserError = function() alerts = alerts + 1 end
             RenderTrackerDisplayList = function() end
             this.RefreshItemTrackerPanel = function(reason)
                 assert(reason == "inventory")
@@ -188,7 +188,7 @@ function this.RunTrackerAcceptanceTests()
         GetGameTimeMilliseconds, zo_callLater, zo_removeCallLater = oldClock, oldLater, oldRemove
         IsBankOpen, IsESOPlusSubscriber, GetItemId, GetSlotStackSize, GetItemLinkName =
             oldBank, oldSubscriber, oldItemId, oldStack, oldName
-        this.DiagnosticLog, this.Utils.UserError, RenderTrackerDisplayList, this.accountWide =
+        this.DiagnosticLog, LibTimsUtilities.Messages.UserError, RenderTrackerDisplayList, this.accountWide =
             oldLog, oldAlert, oldRender, oldAccount
         this.InventoryScanner.GetBagContents, this.InventoryScanner.ReadSlot = oldContents, oldRead
         this.GetTrackerContext, this.GetRuntimeRules, this.GetActiveTrackedItems, this.GetActiveTrackedRules,

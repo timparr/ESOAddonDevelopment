@@ -21,6 +21,7 @@ parser.add_argument("--item-editor-only", action="store_true", help="Run only it
 parser.add_argument("--test-filter", help="Run tests whose names match this regular expression.")
 args = parser.parse_args()
 root = addon_folder("InventoryCompanion", args.addon_root)
+own_utils = "function this.UserMessage" in (root / "Core" / "Utils.lua").read_text(encoding="utf-8-sig")
 library = LibrarySource(addon_folder("LibTimsUtilities", args.library_root))
 
 
@@ -28,6 +29,19 @@ def new_runtime() -> LuaRuntime:
     """A Lua runtime with the shared library loaded, as the game loads it before the addon."""
     runtime = LuaRuntime(unpack_returned_tuples=True)
     library.load(runtime)
+    # OldUtils() gives the addon as it was before the move its Utils table, passing calls on to the library, where the
+    # tests put their stand-ins. The addon as it is now needs none. It goes when the move is in main.
+    runtime.execute("""
+    function OldUtils()
+        return setmetatable({ DisplayName = function() return "Inventory Companion" end }, { __index = function(_, name)
+            local messages, text = LibTimsUtilities.Messages, LibTimsUtilities.Text
+            if name:match("^User") or name == "DebugMessage" then
+                return function(...) return messages[name](nil, ...) end
+            end
+            return messages[name] or text[name]
+        end })
+    end
+    """ if own_utils else "function OldUtils() end")
     return runtime
 
 
@@ -307,7 +321,7 @@ for relative in ("Tracking/EditPanelAutoCategoryTab.xml", "Tracking/EditPanelAut
 lua = new_runtime()
 if not own_picker:
     lua.globals().LibraryPickerSource = "\n".join(f"do\n{text}\nend" for text in library.picker_files.values())
-lua.execute('InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_RuleTests" }')
+lua.execute('InventoryCompanion = { SettingsVersion = 16, SettingsName = "InventoryCompanion_RuleTests", Utils = OldUtils() }')
 lua.execute('function GetDisplayName() return "account" end')
 lua.globals().GetGameTimeMilliseconds = lambda: int(perf_counter() * 1000)
 compile_lua = lua.eval("function(source, name) assert(loadstring(source, name)) end")
@@ -774,7 +788,7 @@ suites = (item_editor_lua.globals().InventoryCompanion.GetItemEditorTests(),)
 if not args.item_editor_only:
     notification_lua = new_runtime()
     notification_lua.execute('InventoryCompanion = { Name = "InventoryCompanion_NotificationTests" }')
-    for relative in ("Core\\Utils.lua", "@Tests\\ItemNotificationTests.lua"):
+    for relative in ("@Tests\\ItemNotificationTests.lua",):
         notification_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
     suites += (
         acceptance_lua.globals().GetFeatureAcceptanceTests(),

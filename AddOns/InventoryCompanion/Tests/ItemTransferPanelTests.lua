@@ -5,7 +5,7 @@ local function Setup()
         queue = {}, warnings = {}, cancels = 0,
         adds = 0, removes = 0, deposits = 0, withdrawals = 0,
         colourReads = 0, instructionHeight = 22 }
-    local this = { character = { itemTransfersPanelOpen = {} }, Utils = {} }
+    local this = { character = { itemTransfersPanelOpen = {} }, Utils = OldUtils() }
     env.InventoryCompanion = this
     env.TOPLEFT, env.TOP, env.MOUSE_BUTTON_INDEX_LEFT = 1, 2, 1
     f.colours = { ["capacity:bag"] = { r = 0.2, g = 0.7, b = 0.4, a = 1 },
@@ -154,7 +154,7 @@ local function Setup()
         f.running = false
     end
     this.CancelSharedTransferWork = function() f.sharedCancels = (f.sharedCancels or 0) + 1 end
-    this.Utils.UserWarning = function(message) f.warnings[#f.warnings + 1] = message end
+    LibTimsUtilities.Messages.UserWarning = function(_, message) f.warnings[#f.warnings + 1] = message end
     this.OpenEditGroupsPanel = function() f.manages = (f.manages or 0) + 1 end
     local chunk = assert(loadstring(ItemTransfersPanelSource))
     setfenv(chunk, env)

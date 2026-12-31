@@ -21,7 +21,7 @@ local function CountEntries(values)
 end
 
 local function BigText(value)
-    return (this.Utils.FormatBigNumber(value))
+    return (LibTimsUtilities.Text.FormatBigNumber(value))
 end
 
 local function ExpectedBalances(bag, bank, abbreviated)
@@ -288,7 +288,7 @@ local function RunCurrencyMessageScenario(scenario, verbose)
             this.SetCurrencyNotificationBaseline(currencyType, CURRENCY_LOCATION_BANK, scenario.bank or 50000)
         end
 
-        this.Utils.BeginMessageCapture(function() return clock end)
+        LibTimsUtilities.Messages.BeginMessageCapture(function() return clock end)
         for _, step in ipairs(scenario.steps) do
             if step.flush then
                 clock = clock + 1100
@@ -302,7 +302,7 @@ local function RunCurrencyMessageScenario(scenario, verbose)
         this.FlushCurrencyNotifications()
     end)
 
-    local captured = this.Utils.EndMessageCapture()
+    local captured = LibTimsUtilities.Messages.EndMessageCapture()
     this.BeginCurrencyNotificationSuppression(0)
     this.GetPanelSettings("Currency").currencyPreferences = savedPreferences
     if not ok then error(err, 0) end
@@ -408,7 +408,7 @@ local function RunCapacityMessageScenario(scenario, verbose)
         this.SetCapacityNotificationBaseline("bag", baselines.bag or 50)
         this.SetCapacityNotificationBaseline("bank", baselines.bank or 40)
 
-        this.Utils.BeginMessageCapture(function() return clock end)
+        LibTimsUtilities.Messages.BeginMessageCapture(function() return clock end)
         for _, step in ipairs(scenario.steps) do
             clock = clock + 50
             this.NotifyCapacityChange(step.kind, step.used, step.max, clock, step.atBank == true, step.items)
@@ -417,7 +417,7 @@ local function RunCapacityMessageScenario(scenario, verbose)
         this.FlushCurrencyNotifications()
     end)
 
-    local captured = this.Utils.EndMessageCapture()
+    local captured = LibTimsUtilities.Messages.EndMessageCapture()
     this.BeginCurrencyNotificationSuppression(0)
     this.GetPanelSettings("Currency").capacityPreferences = savedPreferences
     if not ok then error(err, 0) end
@@ -463,7 +463,7 @@ local function RunSyntheticTests(results, options)
         getItemId = _G.GetItemId,
         getItemLink = _G.GetItemLink,
         isESOPlusSubscriber = _G.IsESOPlusSubscriber,
-        userWarning = this.Utils.UserWarning,
+        userWarning = LibTimsUtilities.Messages.UserWarning,
         autoCategoryOnProfileChanged = autoCategory.OnProfileChanged,
         autoCategoryOnRuleMutation = autoCategory.OnRuleMutation,
     }
@@ -687,7 +687,7 @@ local function RunSyntheticTests(results, options)
                 name = "Currency notification preferences and changes",
                 run = function()
                     local savedPreferences = this.GetPanelSettings("Currency").currencyPreferences
-                    local savedUserWarning = this.Utils.UserWarning
+                    local savedUserWarning = LibTimsUtilities.Messages.UserWarning
                     local ok, err = pcall(function()
                         local currencyTypes = this.GetCurrencyList()
                         local currencyType = CURT_MONEY
@@ -702,7 +702,7 @@ local function RunSyntheticTests(results, options)
                         Check(isGoldAvailable, "Expected gold to be initialized for notification tests")
                         this.GetPanelSettings("Currency").currencyPreferences = {}
                         local notifications = {}
-                        this.Utils.UserWarning = function(chat, hud)
+                        LibTimsUtilities.Messages.UserWarning = function(_, chat, hud)
                             table.insert(notifications, { chat = chat, hud = hud })
                         end
 
@@ -855,7 +855,7 @@ local function RunSyntheticTests(results, options)
                     this.FlushCurrencyNotifications()
                     this.SeedCurrencyNotificationBaselines()
                     this.GetPanelSettings("Currency").currencyPreferences = savedPreferences
-                    this.Utils.UserWarning = savedUserWarning
+                    LibTimsUtilities.Messages.UserWarning = savedUserWarning
                     if not ok then error(err) end
                 end,
             },
@@ -1355,7 +1355,7 @@ local function RunSyntheticTests(results, options)
                         },
                     }
                     this.InvalidateRuleCache()
-                    this.Utils.UserWarning = function()
+                    LibTimsUtilities.Messages.UserWarning = function()
                         warningCount = warningCount + 1
                     end
 
@@ -1367,7 +1367,7 @@ local function RunSyntheticTests(results, options)
                     end
                     slotUpdateMs = GetGameTimeMilliseconds() - startedAt
                     -- Later tests (e.g. currency message scenarios) need the real messaging.
-                    this.Utils.UserWarning = syntheticOriginal.userWarning
+                    LibTimsUtilities.Messages.UserWarning = syntheticOriginal.userWarning
 
                     CheckEqual(warningCount, 100, "Every matching synthetic slot update should trigger a notification")
                     Check(
@@ -2012,7 +2012,7 @@ local function RunSyntheticTests(results, options)
     _G.GetItemId = syntheticOriginal.getItemId
     _G.GetItemLink = syntheticOriginal.getItemLink
     _G.IsESOPlusSubscriber = syntheticOriginal.isESOPlusSubscriber
-    this.Utils.UserWarning = syntheticOriginal.userWarning
+    LibTimsUtilities.Messages.UserWarning = syntheticOriginal.userWarning
     autoCategory.OnProfileChanged = syntheticOriginal.autoCategoryOnProfileChanged
     autoCategory.OnRuleMutation = syntheticOriginal.autoCategoryOnRuleMutation
     this.InvalidateRuleCache()

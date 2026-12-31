@@ -826,7 +826,8 @@ function this.GetAutoCategoryIntegrationTests()
                 local saved = this.CopySavedValue(this.accountWide)
                 local native = this.CopySavedValue(AutoCategory.saved)
                 local reported = false
-                this.Utils = { UserError = function() reported = true end }
+                this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
+                LibTimsUtilities.Messages.UserError = function() reported = true end
                 assert(not this.RestoreEditorState("autocategory", baseline, "backpack", "display"))
                 assert(reported and this.SavedValuesEqual(this.accountWide, saved)
                     and this.SavedValuesEqual(AutoCategory.saved, native))

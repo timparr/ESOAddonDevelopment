@@ -151,7 +151,8 @@ end
 function GetItemLinkQuality() return 1 end
 function IsESOPlusSubscriber() return false end
 function ZO_ClearTable(values) for key in pairs(values) do values[key] = nil end end
-this.Utils = { FormatBigNumber = tostring }
+this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
+LibTimsUtilities.Text.FormatBigNumber = tostring
 this.RefreshCurrencyPanel = function() end
 
 local realSetRuleFlag = this.SetRuleFlag
@@ -408,7 +409,7 @@ end
 
 local function WithTrackerInventoryTrace(run)
     local oldLog, oldGetItemId, oldStackSize = this.DiagnosticLog, GetItemId, GetSlotStackSize
-    local oldUserError = this.Utils.UserError
+    local oldUserError = LibTimsUtilities.Messages.UserError
     local enabled, revision, mismatches = true, 1, {}
     local events, alerts = {}, {}
     this.DiagnosticLog = {
@@ -422,7 +423,7 @@ local function WithTrackerInventoryTrace(run)
             return true
         end,
     }
-    this.Utils.UserError = function(chat, hud) alerts[#alerts + 1] = { chat = chat, hud = hud } end
+    LibTimsUtilities.Messages.UserError = function(_, chat, hud) alerts[#alerts + 1] = { chat = chat, hud = hud } end
     GetItemId = function(bagId, slot)
         assert(enabled, "Disabled diagnostics must not make extra raw slot reads")
         local item = this.InventoryScanner.ReadSlot(bagId, slot)
@@ -437,7 +438,7 @@ local function WithTrackerInventoryTrace(run)
         enabled, revision = value, revision + 1
     end, events, alerts)
     this.DiagnosticLog, GetItemId, GetSlotStackSize = oldLog, oldGetItemId, oldStackSize
-    this.Utils.UserError = oldUserError
+    LibTimsUtilities.Messages.UserError = oldUserError
     assert(ok, err)
 end
 
@@ -1370,7 +1371,7 @@ function this.GetTrackerPanelTests()
         local methods = { "GetActiveTrackedItems", "GetRuntimeRules", "GetTrackedItemCount", "ItemMatchesRuntimeRule" }
         local old = {}
         for _, name in ipairs(methods) do old[name] = this[name] end
-        local oldId, oldLink, oldWarning = GetItemId, GetItemLink, this.Utils.UserWarning
+        local oldId, oldLink, oldWarning = GetItemId, GetItemLink, LibTimsUtilities.Messages.UserWarning
         local ok, err = pcall(function()
             for _, source in ipairs({ "item", "group" }) do
                 this.RunWithIsolatedRuleState(function()
@@ -1386,7 +1387,7 @@ function this.GetTrackerPanelTests()
                     this.ItemMatchesRuntimeRule = function() return true end
                     GetItemId = function() return 100 end
                     GetItemLink = function() return "test-link" end
-                    this.Utils.UserWarning = function(chat, hud, restrict)
+                    LibTimsUtilities.Messages.UserWarning = function(_, chat, hud, restrict)
                         messages[#messages + 1] = { chat = chat, hud = hud, restrict = restrict }
                     end
                     fixture.quietTransfer = false
@@ -1402,7 +1403,7 @@ function this.GetTrackerPanelTests()
             end
         end)
         for _, name in ipairs(methods) do this[name] = old[name] end
-        GetItemId, GetItemLink, this.Utils.UserWarning = oldId, oldLink, oldWarning
+        GetItemId, GetItemLink, LibTimsUtilities.Messages.UserWarning = oldId, oldLink, oldWarning
         fixture.quietTransfer = false
         assert(ok, err)
     end)
@@ -2305,7 +2306,7 @@ function this.GetTrackerPanelTests()
             for _, name in ipairs(globalNames) do globals[name] = _G[name] end
             for _, name in ipairs(methodNames) do methods[name] = this[name] end
             local oldReadSlot, oldGetBagContents = this.InventoryScanner.ReadSlot, this.InventoryScanner.GetBagContents
-            local oldWarning, warnings = this.Utils.UserWarning, {}
+            local oldWarning, warnings = LibTimsUtilities.Messages.UserWarning, {}
             local oldLogging = this.DiagnosticLog.IsEnabled
             local ok, err = pcall(function()
                 local itemId = fixture.index.group1[1]
@@ -2392,7 +2393,7 @@ function this.GetTrackerPanelTests()
                 end
                 this.HandleTrackedItemInventoryUpdate = productionHandleTrackedItemInventoryUpdate
                 this.GetMasterItemList = productionGetMasterItemList
-                this.Utils.UserWarning = function(chat, hud) warnings[#warnings + 1] = { chat, hud } end
+                LibTimsUtilities.Messages.UserWarning = function(_, chat, hud) warnings[#warnings + 1] = { chat, hud } end
                 EVENT_OPEN_BANK, EVENT_INVENTORY_SINGLE_SLOT_UPDATE, EVENT_CURRENCY_UPDATE = 1, 2, 3
                 EVENT_CURRENCY_CAPS_CHANGED, EVENT_INVENTORY_BAG_CAPACITY_CHANGED = 4, 5
                 EVENT_INVENTORY_BANK_CAPACITY_CHANGED, EVENT_PLAYER_ACTIVATED = 6, 7
@@ -2437,7 +2438,7 @@ function this.GetTrackerPanelTests()
             for _, name in ipairs(globalNames) do _G[name] = globals[name] end
             for _, name in ipairs(methodNames) do this[name] = methods[name] end
             this.InventoryScanner.ReadSlot, this.InventoryScanner.GetBagContents = oldReadSlot, oldGetBagContents
-            this.Utils.UserWarning = oldWarning
+            LibTimsUtilities.Messages.UserWarning = oldWarning
             this.DiagnosticLog.IsEnabled = oldLogging
             assert(ok, err)
         end)
@@ -3459,8 +3460,8 @@ function this.GetTrackerPanelTests()
         Setup({ 2 }, 20, true)
         this.RefreshItemTrackerPanel()
         local oldEvent, mismatches = this.DiagnosticLog.Event, {}
-        local oldUserError, alerts, recorded = this.Utils.UserError, {}, true
-        this.Utils.UserError = function(chat, hud) alerts[#alerts + 1] = { chat, hud } end
+        local oldUserError, alerts, recorded = LibTimsUtilities.Messages.UserError, {}, true
+        LibTimsUtilities.Messages.UserError = function(_, chat, hud) alerts[#alerts + 1] = { chat, hud } end
         this.DiagnosticLog.Event = function(name, message, details)
             if name == "trackerMismatch" then mismatches[#mismatches + 1] = details end
             return recorded
@@ -3501,7 +3502,7 @@ function this.GetTrackerPanelTests()
         DrainAfterSilentChange()
         Equal(#alerts, 1)
         this.DiagnosticLog.Event = oldEvent
-        this.Utils.UserError = oldUserError
+        LibTimsUtilities.Messages.UserError = oldUserError
         zo_callLater, zo_removeCallLater = oldCallLater, oldRemoveCallLater
         local text = table.concat(mismatches[1], "\n")
         assert(text:find("scan: replayed slots=1", 1, true), text)
@@ -4420,7 +4421,7 @@ function this.GetTrackerPanelTests()
     Add("Writ investigation records its read-only report directly", function()
         local previous = {
             run = this.RunTests, report = this.ReportItemTransferDiagnostics,
-            context = this.GetItemTransferContext, userError = this.Utils.UserError,
+            context = this.GetItemTransferContext, userError = LibTimsUtilities.Messages.UserError,
             output = d, dialog = ZO_Dialogs_ShowDialog, itemType = GetItemLinkItemType,
             masterWrit = ITEMTYPE_MASTER_WRIT, parse = ZO_LinkHandler_ParseLink,
             description = GenerateMasterWritBaseText, quality = GetItemLinkQuality,
@@ -4431,7 +4432,7 @@ function this.GetTrackerPanelTests()
         local normalRuns, reports, messages, errors, savedLines, dialog = 0, 0, {}, {}, nil, nil
         this.RunTests = function() normalRuns = normalRuns + 1 end
         this.ReportItemTransferDiagnostics = function() reports = reports + 1 end
-        this.Utils.UserError = function(message) errors[#errors + 1] = message end
+        LibTimsUtilities.Messages.UserError = function(_, message) errors[#errors + 1] = message end
         this.GetItemTransferContext = function() return { key = "houseBank", bagId = 987 } end
         d = function(message) messages[#messages + 1] = message end
         ZO_Dialogs_ShowDialog = function(name) dialog = name end
@@ -4475,7 +4476,7 @@ function this.GetTrackerPanelTests()
         assert(not ok and tostring(failure):find("simulated scan failure", 1, true))
 
         this.RunTests, this.ReportItemTransferDiagnostics = previous.run, previous.report
-        this.GetItemTransferContext, this.Utils.UserError = previous.context, previous.userError
+        this.GetItemTransferContext, LibTimsUtilities.Messages.UserError = previous.context, previous.userError
         this.DiagnosticLog.RecordTestReport = previous.record
         this.InventoryScanner.GetBagContents, GetAPIVersion = previous.scan, previous.api
         d, ZO_Dialogs_ShowDialog = previous.output, previous.dialog
@@ -4491,7 +4492,6 @@ function this.GetTrackerPanelTests()
         this.accountWide.fcoIntegrationState = "off"
         this.accountWide.ttcIntegration = this.TamrielTradeCentre.PrepareSettings(nil, "TTC")
         this.defaultsCharacter = {}
-        this.Utils.DisplayName = function() return "Inventory Companion" end
         this.GetCurrencyPanelSettingsControls = function() return {} end
         this.GetProgressBarResources = function() return {} end
         this.GetProgressBarAlertColor = function() return {} end

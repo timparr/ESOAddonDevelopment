@@ -130,7 +130,8 @@ function GetScanPerformanceTests()
                 InventoryCompanion.DiagnosticLog = {
                     RecordTestReport = function(lines) env.recorded = lines; return { sequence = 1 } end,
                 }
-                InventoryCompanion.Utils = { UserError = function(message) error(message) end }
+                InventoryCompanion.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
+                LibTimsUtilities.Messages.UserError = function(_, message) error(message) end
                 SLASH_COMMANDS["/icfilterperf"]()
                 env.drain()
                 assert(type(env.recorded) == "table" and #env.recorded > 2)

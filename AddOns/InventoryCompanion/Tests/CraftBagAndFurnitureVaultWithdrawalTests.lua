@@ -141,18 +141,11 @@ local function CreateTransferEnvironment(
         ClearPendingCapacityNotifications = function()
             assert(InventoryCompanion.IsItemTransferNotificationSuppressed())
         end,
-        Utils = {
-            UserMessage = function(chat, hud)
-                table.insert(messages, { chat, hud })
-            end,
-            UserError = function(chat, hud)
-                table.insert(errors, { chat, hud })
-            end,
-            UserWarning = function(message)
-                table.insert(warnings, message)
-            end,
-        },
+        Utils = OldUtils(), -- For the addon as it was before the move onto LibTimsUtilities.
     }
+    LibTimsUtilities.Messages.UserMessage = function(_, chat, hud) table.insert(messages, { chat, hud }) end
+    LibTimsUtilities.Messages.UserError = function(_, chat, hud) table.insert(errors, { chat, hud }) end
+    LibTimsUtilities.Messages.UserWarning = function(_, message) table.insert(warnings, message) end
 
     IsBankOpen = function() return bankOpen end
     IsGuildBankOpen = function() return guildBankOpen end

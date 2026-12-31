@@ -22,7 +22,8 @@ function this.GetRuleTests()
             name = name,
             run = function()
                 local accountWide, character, baseline = this.accountWide, this.character, this.preLoadedRulesets
-                local scanning, utils = this.InventoryScanner, this.Utils
+                local scanning = this.InventoryScanner
+                local userWarning, formatBigNumber = LibTimsUtilities.Messages.UserWarning, LibTimsUtilities.Text.FormatBigNumber
                 local transferSuppression = this.IsItemTransferNotificationSuppressed
                 this.IsItemTransferNotificationSuppressed = function() return false end
                 local globalNames = {
@@ -50,7 +51,8 @@ function this.GetRuleTests()
                 this.ValidateSavedRuleProfiles()
                 local ok, err = pcall(run)
                 this.accountWide, this.character, this.preLoadedRulesets = accountWide, character, baseline
-                this.InventoryScanner, this.Utils = scanning, utils
+                this.InventoryScanner = scanning
+                LibTimsUtilities.Messages.UserWarning, LibTimsUtilities.Text.FormatBigNumber = userWarning, formatBigNumber
                 this.IsItemTransferNotificationSuppressed = transferSuppression
                 for _, entry in ipairs(globals) do _G[entry.key] = entry.value end
                 this.InvalidateRuleCache()
@@ -114,7 +116,7 @@ function this.GetRuleTests()
     Add("Item filter facts are lazy shared and preserve unknown results", function()
         local creatorCalls, itemIdCalls = 0, 0
         local warnings = {}
-        this.Utils = { UserWarning = function(message) warnings[#warnings + 1] = message end }
+        LibTimsUtilities.Messages.UserWarning = function(_, message) warnings[#warnings + 1] = message end
         GetItemCreatorName = function() creatorCalls = creatorCalls + 1; return "Crafter" end
         GetUnitName = function() return "Crafter" end
         GetNumCharacters = function() return 2 end
@@ -166,7 +168,7 @@ function this.GetRuleTests()
     end)
 
     Add("Alliance and treasure filters distinguish listed items and unknown facts", function()
-        this.Utils = { UserWarning = function() end }
+        LibTimsUtilities.Messages.UserWarning = function() end
         ALLIANCE_ALDMERI_DOMINION, ALLIANCE_EBONHEART_PACT, ALLIANCE_DAGGERFALL_COVENANT = 1, 2, 3
         local itemId, alliance = 36567, 1
         GetItemLinkItemId = function() return itemId end
@@ -194,7 +196,7 @@ function this.GetRuleTests()
     end)
 
     Add("Item filters combine with patterns and fail closed for unknown exclusions", function()
-        this.Utils = { UserWarning = function() end }
+        LibTimsUtilities.Messages.UserWarning = function() end
         GetItemCreatorName = function() return "Crafter" end
         GetUnitName = function() return "Crafter" end
         IsItemStolen = nil
@@ -220,7 +222,7 @@ function this.GetRuleTests()
     end)
 
     Add("TTC filters share classification and preserve exclusion safety", function()
-        this.Utils = { UserWarning = function() end }
+        LibTimsUtilities.Messages.UserWarning = function() end
         local adapter = this.TamrielTradeCentre
         local previous = adapter.ClassifyItem
         local band, calls = "trash", 0
@@ -274,7 +276,7 @@ function this.GetRuleTests()
     end)
 
     Add("Not created by me excludes relative to the logged-in character", function()
-        this.Utils = { UserWarning = function() end }
+        LibTimsUtilities.Messages.UserWarning = function() end
         local player, creator = "Character A", "Character A"
         GetUnitName = function() return player end
         GetItemCreatorName = function() return creator end
@@ -417,12 +419,10 @@ function this.GetRuleTests()
         IsESOPlusSubscriber = function() return false end
         this.InventoryScanner = { GetBagContents = function() return { { itemId = 10, count = 5 } } end }
         local sent = {}
-        this.Utils = {
-            FormatBigNumber = tostring,
-            UserWarning = function(chat, hud, restricted)
-                sent[#sent + 1] = { chat = chat, hud = hud, restricted = restricted }
-            end,
-        }
+        LibTimsUtilities.Text.FormatBigNumber = tostring
+        LibTimsUtilities.Messages.UserWarning = function(_, chat, hud, restricted)
+            sent[#sent + 1] = { chat = chat, hud = hud, restricted = restricted }
+        end
         this.accountWide.trackedItems[10] = { display = { show = false, notifyChat = true, notifyHud = false } }
         this.UpdateRuleFlag("default", "showBackpack", false)
         this.UpdateRuleFlag("default", "notifyHud", true)
@@ -730,10 +730,8 @@ function this.GetRuleTests()
             link = "item", icon = "icon", count = 2 } }
         this.InventoryScanner = { GetBagContents = function() return entries end }
         local warnings = 0
-        this.Utils = {
-            FormatBigNumber = tostring,
-            UserWarning = function() warnings = warnings + 1 end,
-        }
+        LibTimsUtilities.Text.FormatBigNumber = tostring
+        LibTimsUtilities.Messages.UserWarning = function() warnings = warnings + 1 end
         this.UpdateRulePatterns("default", { "Target +1" })
         this.UpdateRuleFlag("default", "notify", true)
         local cache = this.GetRuntimeRules()
@@ -975,7 +973,8 @@ function this.GetRuleTests()
         end
         this.InventoryScanner = { GetBagContents = function() return entries end }
         local warnings = 0
-        this.Utils = { FormatBigNumber = tostring, UserWarning = function() warnings = warnings + 1 end }
+        LibTimsUtilities.Text.FormatBigNumber = tostring
+        LibTimsUtilities.Messages.UserWarning = function() warnings = warnings + 1 end
         this.preLoadedRulesets = {}
         for index = 1, 20 do
             this.preLoadedRulesets["synthetic_" .. index] = {

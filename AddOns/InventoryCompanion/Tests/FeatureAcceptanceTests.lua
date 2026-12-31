@@ -114,11 +114,11 @@ function GetFeatureAcceptanceTests()
             .. "\nreturn FinishTestReport"))()
         -- The actual local reporter closes over the addon table.
         setfenv(finish, setmetatable({ this = this }, { __index = _G }))
-        local alerts, utils = {}, this.Utils
-        this.Utils = { ShowAlertSmall = function(message) alerts[#alerts + 1] = message end }
+        local alerts, showAlert = {}, LibTimsUtilities.Messages.ShowAlertSmall
+        LibTimsUtilities.Messages.ShowAlertSmall = function(message) alerts[#alerts + 1] = message end
         log.BeginReleaseSuite()
         local ok, failure = pcall(finish, lines, {}, 15, 15)
-        this.Utils = utils
+        LibTimsUtilities.Messages.ShowAlertSmall = showAlert
         assert(ok, failure)
         assert(#alerts == 1 and alerts[1] == "Tests complete: 15/15 passed.")
         assert(log.GetStore() == store and #store.testReports == 1)
@@ -139,7 +139,7 @@ function GetFeatureAcceptanceTests()
                 CompleteReleaseSuite = function(passed, total) completed = passed .. "/" .. total; return completed end,
                 RecordTestReport = function(value) lines = value; return { sequence = 1 } end,
             },
-            Utils = { ShowAlertSmall = function() end },
+            Utils = OldUtils(), -- For the addon as it was before the move onto LibTimsUtilities.
             InventoryScanner = { GetBagContents = function()
                 return { { itemId = 1, link = "item", count = 1 } }
             end },
@@ -155,6 +155,7 @@ function GetFeatureAcceptanceTests()
         local environment = setmetatable({ InventoryCompanion = addon, SLASH_COMMANDS = {} }, { __index = _G })
         setfenv(assert(loadstring(AcceptanceInGameTestSource)), environment)()
         local before = this.CopySavedValue(_G[this.SettingsName])
+        LibTimsUtilities.Messages.ShowAlertSmall = function() end
         environment.SLASH_COMMANDS["/ictest"]("")
         local function Find(text)
             for _, line in ipairs(lines) do if line:find(text, 1, true) then return line end end

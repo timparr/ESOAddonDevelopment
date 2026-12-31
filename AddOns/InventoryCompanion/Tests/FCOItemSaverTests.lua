@@ -27,7 +27,8 @@ local function Setup()
         end
         return rules
     end
-    this.Utils = { UserError = function(message) this.lastFCOTestError = message end }
+    this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
+    LibTimsUtilities.Messages.UserError = function(_, message) this.lastFCOTestError = message end
     this.lastFCOTestError = nil
     this.InvalidateRuleCache = function() end
     this.ResetPriorityWatch = function() end

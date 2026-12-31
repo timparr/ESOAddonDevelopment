@@ -1,5 +1,7 @@
 local this = InventoryCompanion
-local utils = this.Utils
+local registration = LibTimsUtilities.RegisterAddon("Notification tests", function() return false end)
+local utils = setmetatable({ UserWarning = function(...) LibTimsUtilities.Messages.UserWarning(registration, ...) end },
+    { __index = LibTimsUtilities.Messages })
 
 function this.GetItemNotificationTests()
     return {

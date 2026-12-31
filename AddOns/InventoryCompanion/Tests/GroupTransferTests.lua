@@ -51,12 +51,7 @@ local function CreateGroupTransferEnvironment()
                 }
             end,
         },
-        Utils = {
-            UserMessage = function(message) env.messages[#env.messages + 1] = message end,
-            UserWarning = function(message) env.warnings[#env.warnings + 1] = message end,
-            UserError = function(message) error(message) end,
-            DebugMessage = function() end,
-        },
+        Utils = OldUtils(), -- For the addon as it was before the move onto LibTimsUtilities.
         GetSettingsProfile = function() return env.profileNow end,
         GetRuntimeRules = function() return env.rules or { group = env.rule } end,
         ItemMatchesRuntimeRule = function(link, rule, bag, slot)
@@ -91,6 +86,9 @@ local function CreateGroupTransferEnvironment()
             env.capacityClears = env.capacityClears + 1
         end,
     }
+    LibTimsUtilities.Messages.UserMessage = function(_, message) env.messages[#env.messages + 1] = message end
+    LibTimsUtilities.Messages.UserWarning = function(_, message) env.warnings[#env.warnings + 1] = message end
+    LibTimsUtilities.Messages.UserError = function(_, message) error(message) end
     IsBankOpen = function() return env.bankOpen end
     GetGameTimeMilliseconds = function() return env.time end
     IsGuildBankOpen = function() return env.guildOpen end

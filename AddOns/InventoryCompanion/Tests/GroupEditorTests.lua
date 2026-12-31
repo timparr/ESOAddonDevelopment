@@ -111,8 +111,10 @@ this.RefreshItemTrackerPanel = function() hudRefreshes = hudRefreshes + 1 end
 this.RefreshItemTransfersPanel = function() end
 this.PanelLayout = { UpdateContext = function() end }
 this.UpdateEventRegistry = function() end
-this.Utils = { UserWarning = function(message) error(message) end, UserMessage = function() end,
-    UserError = function(message) this.groupEditorError = message end }
+this.Utils = OldUtils() -- For the addon as it was before the move onto LibTimsUtilities.
+LibTimsUtilities.Messages.UserWarning = function(_, message) error(message) end
+LibTimsUtilities.Messages.UserMessage = function() end
+LibTimsUtilities.Messages.UserError = function(_, message) this.groupEditorError = message end
 
 local function Click(control)
     local handler = control.handlers.OnClicked or control.handlers.OnMouseDown

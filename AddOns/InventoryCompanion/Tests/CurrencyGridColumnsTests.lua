@@ -1,6 +1,7 @@
 local function Load()
-    InventoryCompanion = { SettingsVersion = 16, Utils = { FormatBigNumber = tostring }, PanelLayout = { UpdateVisibility = function() end },
+    InventoryCompanion = { SettingsVersion = 16, Utils = OldUtils(), PanelLayout = { UpdateVisibility = function() end },
     }
+    LibTimsUtilities.Text.FormatBigNumber = tostring
     LibTimsUtilities.IconPicker = { SetSummaryTexture = function(control, texture)
         control:SetTexture(texture)
         control:SetTextureCoords(0.1, 0.9, 0.1, 0.9)
@@ -474,7 +475,7 @@ function GetCurrencyGridColumnsTests()
                 GetCurrencyName = function() return "Test" end
                 GetCurrencyKeyboardIcon = function() return "" end
                 local messages = {}
-                addon.Utils.UserWarning = function(chat, hud, restricted)
+                LibTimsUtilities.Messages.UserWarning = function(_, chat, hud, restricted)
                     assert(restricted)
                     messages[#messages + 1] = { chat = chat, hud = hud }
                 end
@@ -514,7 +515,7 @@ function GetCurrencyGridColumnsTests()
                 zo_floor = math.floor
                 addon.IsItemTransferNotificationSuppressed = function() return false end
                 addon.GetProgressBarColorForPercent = function() return nil end
-                addon.Utils.UserWarning = function(chat, hud, restricted)
+                LibTimsUtilities.Messages.UserWarning = function(_, chat, hud, restricted)
                     assert(restricted)
                     messages[#messages + 1] = { chat = chat, hud = hud }
                 end
@@ -569,7 +570,7 @@ function GetCurrencyGridColumnsTests()
                 zo_removeCallLater = function(id) removed[id] = true; timers[id] = nil end
                 addon.IsItemTransferNotificationSuppressed = function() return quiet end
                 addon.GetProgressBarColorForPercent = function() return nil end
-                addon.Utils.UserWarning = function(chat, hud)
+                LibTimsUtilities.Messages.UserWarning = function(_, chat, hud)
                     assert(chat == hud)
                     messages[#messages + 1] = chat
                 end
