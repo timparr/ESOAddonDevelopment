@@ -628,8 +628,6 @@ autocategory_lua.execute(
     'InventoryCompanion = { SettingsVersion = 17, SettingsName = "InventoryCompanion_AutoCategoryTests", '
     'TrackingSnapshot = { UpdateConsumers = function() end }, InitializeCurrencyGridColumns = function() end }'
 )
-# ESO does not expose debug.getinfo; keep the diagnostic tests representative of that runtime.
-autocategory_lua.execute("debug.getinfo = nil")
 autocategory_lua.globals().DiagnosticLogSource = diagnostic_log_lua.globals().DiagnosticLogSource
 autocategory_lua.globals().AutoCategoryIntegrationSource = (
     root / "Tracking\\AutoCategoryIntegration.lua"

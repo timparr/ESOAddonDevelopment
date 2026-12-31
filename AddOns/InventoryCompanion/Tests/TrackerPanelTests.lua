@@ -1022,6 +1022,16 @@ function this.GetTrackerPanelTests()
         end)
     end)
 
+    Add("Hiding the tracker redraws the summary panel", function()
+        Setup({ 1 }, 20, true)
+        this.RefreshItemTrackerPanel()
+        local previous, registry, redraws = this.RefreshCurrencyPanel, this.UpdateEventRegistry, 0
+        this.RefreshCurrencyPanel, this.UpdateEventRegistry = function() redraws = redraws + 1 end, function() end
+        this.SetItemTrackerPanelVisible(false)
+        this.RefreshCurrencyPanel, this.UpdateEventRegistry = previous, registry
+        Equal(redraws, 1)
+    end)
+
     Add("Shared snapshots update a Summary-only consumer and stop when it is removed", function()
         WithTrackerRefreshClock(function(Advance)
             Setup({ 1 }, 20, true)

@@ -1,6 +1,6 @@
 # InventoryCompanion code clean-up: implementation plan
 
-Status: checked by the coordinator on 31/12/26, and built. The final review is next
+Status: checked by the coordinator on 31/12/26, built and reviewed. The check in the game is next
 Issue: timparr/Issues#203, which is the spec
 Code: branch `feature/cleanup`, from `main` at 9d5d68b4 (1.11.3). All line numbers below are from there.
 Mode: quiet build
@@ -17,6 +17,16 @@ Mode: quiet build
 - [x] 8. The release check, a last comparison, and the private in-game tests brought up to date. Tested by: a syntax check here. Only the game can run them. Done: the release check passes, and the last comparison shows no difference in 306 cases and 32 old files. It first reported 47, all of them only line numbers in quoted messages, which it now leaves out as it was meant to. The in-game tests are correct Lua and call nothing that went.
 
 Tim tries nothing during the build. The short check in the game is proposed at the end.
+
+## Final review
+
+Round 1, 31/12/26, by a fresh session, of 2c54a5f and 6e70b52: nothing serious, and the upgrade gave the same result in 1,500 more random cases. Four small mends followed, which the coordinator checks itself, so there is no second round:
+1. `OnRuleMutation` no longer handles "participation", which nothing passes.
+2. `Run-RuleTests.py` no longer switches off `debug.getinfo`, which nothing uses.
+3. `PanelLayout.lua` and `CurrencyHelper.lua` are stored with the repo's line endings again. A stray character at the end had kept git from converting them.
+4. A new test notices if hiding the tracker stops redrawing the summary panel. It fails without that call.
+
+After them, 609 of 609 tests pass.
 
 ## What must stay true
 
