@@ -1,6 +1,6 @@
-# LibTimsUtilities, five shared helpers and the number fix: feature specification
+# LibTimsUtilities, nine shared helpers and the number fix: feature specification
 
-Status: ACCEPTED by Tim on 31/12/26. Point 5 and the groups were added the same day, in agreement with Tim. So was the icon picker's Escape, which InventoryCompanion's build reported as Tim's decision.
+Status: ACCEPTED by Tim on 31/12/26. Point 5 and the groups were added the same day, in agreement with Tim. So was the icon picker's Escape, which InventoryCompanion's build reported as Tim's decision. Points 6 to 9 were added later that day, also agreed with Tim.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 
 ## What the library gains
@@ -17,6 +17,10 @@ Each function does exactly what is written here, whichever addon calls it. The n
    - The names of the scenes are checked against the game's own code, for keyboard and gamepad.
    - More answers can be added later, so an addon compares with the ones it knows, and never treats "not nothing" as a yes.
    - The library doesn't say which places matter for items. That list is the addon's own.
+6. **Combining delayed refreshes.** An addon makes a queue with a waiting time, and asks it for a refresh by name, giving what to run and a check whether it is still needed. The first request starts the wait, and later ones don't lengthen it. A second request under the same name replaces the first. When the time is up, each refresh that is still needed runs once, in no set order. What is asked for while they run waits for a new round. The addon can also have the queue drop what is no longer needed, which stops the wait when nothing is left. Every queue stands alone. The same behaviour as the queue at the top of InventoryCompanion's `Core/Events.lua`.
+7. **Matching with wildcards.** "*" stands for any text, also none. A pattern with "*" has to fit the whole text, and one without it is found anywhere in the text. Every other character stands for itself, capitals don't matter, and an empty pattern matches nothing. Patterns can be prepared once and used many times, as an addon may check every item in the bags. The same results as InventoryCompanion's `CompilePatterns` and its matching. How patterns are stored, and which ones exclude, stays with the addon.
+8. **Moving selected entries in a list.** The selected entries move up or down by a number of places, or to the top or the bottom. They keep their order among themselves, and stop at the ends of the list. It returns a new list, and whether anything changed. The list that is passed in isn't changed. The same results as InventoryCompanion's `GetMovedSequence`.
+9. **Snapping a panel.** From rectangles alone, it works out where a dropped panel should land: next to or lined up with another panel, or moved clear of the ones that it covers, and never over an area that has to stay free or off the screen. If nothing fits, it stays where it was dropped. The addon passes the dropped rectangle, the other panels, the areas to keep free, the size of the screen, the distance within which it snaps, and the gap to leave. The same results as `SnapDrop` in InventoryCompanion's `PanelLayout.lua`. Which panels and areas count, reading them from the game, and Shift to switch snapping off, stay with the addon.
 
 ## The groups
 
@@ -25,11 +29,11 @@ The library's functions are sorted into groups. The function names stay the same
 | Group | Functions |
 |---|---|
 | `Messages` | `UserMessage`, `UserError`, `UserWarning`, `DebugMessage`, `ShowAlertLarge`, `ShowAlertMedium`, `ShowAlertSmall`, `BeginMessageCapture`, `EndMessageCapture`, `GetRateLimitHitCount` |
-| `Text` | `FormatTime`, `FormatBigNumber`, `EscapeEsoMarkup`, `UnCamelCase`, and the new cleaning and shortening |
-| `Geometry` | `Intersects`, `Clamp` |
+| `Text` | `FormatTime`, `FormatBigNumber`, `EscapeEsoMarkup`, `UnCamelCase`, and the new cleaning, shortening and matching with wildcards |
+| `Geometry` | `Intersects`, `Clamp`, and the new snapping |
 | `Interactions` | The new answer to which place is open |
 | `IconPicker` | The same functions as now; see [The icon picker](#the-icon-picker) |
-| No group | `RegisterAddon`, `DisplayName`, `CreateTimer`, and the new comparing and confirmation window |
+| No group | `RegisterAddon`, `DisplayName`, `CreateTimer`, and the new comparing, confirmation window, refresh queue and moving in a list |
 
 The functions for the library's own tests and for review testing aren't part of this, and stay as they are.
 
@@ -46,7 +50,6 @@ Escape and the cursor key close the icon picker together with the editor behind 
 ## What stays out, and why
 
 - Copying and counting tables: the game has `ZO_DeepTableCopy`, `ZO_ShallowTableCopy` and `NonContiguousCount`.
-- Combining delayed refreshes, wildcard matching, list reordering and panel snapping: built around InventoryCompanion. They wait until a second addon needs them.
 
 ## What must stay true
 
@@ -65,6 +68,7 @@ Escape and the cursor key close the icon picker together with the editor behind 
 | AC5 | Every old name is the same function as its new one, and QuestBlocker works unchanged. | Offline tests, QuestBlocker's included |
 | AC6 | All other offline tests of the library still pass. | `Run-LibraryTests.py` |
 | AC7 | With the icon picker open, Escape closes it and the editor, and so does the cursor key. After choosing or cancelling a colour, the picker is still open and the cursor is there. | Offline tests with a stand-in for the game; one look in the game |
+| AC8 | The refresh queue, the wildcards, moving in a list and snapping give the same results as InventoryCompanion's present code. | Offline tests against that code, with made-up cases and the edges: empty lists and patterns, special characters, requests during a run, and panels at the edge of the screen |
 
 ## Not part of this
 
