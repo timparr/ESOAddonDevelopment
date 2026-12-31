@@ -9,7 +9,7 @@ Updated: 31/12/26
 
 ## Subtasks
 
-- [ ] 1. The groups `Messages`, `Text` and `Geometry`, with the old names in one small file. The test runner learns to tell the new library from the installed one. Tested by: offline tests of the library, QuestBlocker and the Test Project. Author tries it: no.
+- [x] 1. The groups `Messages`, `Text` and `Geometry`, with the old names in one small file. The test runner learns to tell the new library from the installed one. Tested by: offline tests of the library, QuestBlocker and the Test Project. Author tries it: no.
 - [ ] 2. Cleaning, shortening and comparing: `Text.Clean`, `Text.Shorten` and `ValuesEqual`. Tested by: offline tests against InventoryCompanion's present functions. Author tries it: no.
 - [ ] 3. The number fix in `FormatBigNumber`, with the library's in-game test. Tested by: offline tests, old and new results compared. Author tries it: no.
 - [ ] 4. The confirmation window: `RegisterConfirmation`. Tested by: offline tests with a stand-in for the game's dialogs. Author tries it: not now; one look when InventoryCompanion uses it.
@@ -169,7 +169,7 @@ The first rule that fits gives the answer:
 | AC2 | 2 | Offline tests against InventoryCompanion's present functions | Not run yet |
 | AC3 | 3 | Offline tests; the in-game tests run offline, and in the game before the release | Not run yet |
 | AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Not run yet |
-| AC5 | 1 | Offline tests, QuestBlocker's included | Before the build: QuestBlocker 87 of 87 |
+| AC5 | 1 | Offline tests, QuestBlocker's included | Passed: 3 new tests, and QuestBlocker 87 of 87 |
 | AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Not run yet |
 | AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Before the build: 31 of 31 on both, and 29 of 29 |
 
@@ -177,4 +177,4 @@ Offline tests can't prove what the window looks like, how its keys and a gamepad
 
 ## Implementation record and deviations
 
-Nothing yet.
+- **1, the groups** (library commit b437e87): the new tests are in a file of their own, `SharedHelperTests.lua`, so that the runner can leave them out for the installed library. Passed: 34 of 34 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with each. Not proved yet: that the game loads the new file.

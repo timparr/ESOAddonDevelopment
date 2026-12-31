@@ -79,6 +79,8 @@ function CENTER_SCREEN_ANNOUNCE:DisplayMessage(params) alerts[#alerts + 1] = par
 
 function GetLibraryTests()
     local lib = LibTimsUtilities
+    -- The in-game tests call the groups; the library up to 1.1.1 has none.
+    local text = lib.Text or lib
     local tests = {}
     local function Add(name, run) tests[#tests + 1] = { name = name, run = run } end
 
@@ -348,10 +350,10 @@ function GetLibraryTests()
         local previous = lib.Diagnostics.unitTestResults
         local summary = "987 | " .. lib.Version .. " | 1/2 tests passed"
         lib.Diagnostics.releaseSuite.testReports = summary
-        local original = lib.FormatTime
-        lib.FormatTime = function() return "unexpected" end
+        local original = text.FormatTime
+        text.FormatTime = function() return "unexpected" end
         local ok, failure = pcall(lib.RunReleaseUnitTests)
-        lib.FormatTime = original
+        text.FormatTime = original
         assert(ok, tostring(failure))
         local details = lib.Diagnostics.unitTestResults
         assert(details ~= previous and details.state == "complete" and details.outcome == "fail")
@@ -366,11 +368,11 @@ function GetLibraryTests()
         local summary, oldChat = lib.Diagnostics.releaseSuite.testReports, d
         local advanced
         lib.reviewtests.SetRemote({ advanceTestEntry = function(stepId) advanced = stepId end })
-        local originalFormat = lib.FormatTime
-        lib.FormatTime = function() return "unexpected" end
+        local originalFormat = text.FormatTime
+        text.FormatTime = function() return "unexpected" end
         d = function() error("synthetic chat failure") end
         local ok, result = pcall(lib.reviewtests.TriggerUnitTests, "review-error")
-        lib.FormatTime = originalFormat
+        text.FormatTime = originalFormat
         d = oldChat
         assert(ok and result.reviewId == "review-error" and result.passed == 0 and result.total == 5)
         assert(result.failures[1]:find("synthetic chat failure", 1, true))
