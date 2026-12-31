@@ -389,6 +389,21 @@ function GetSharedHelperTests()
         end)
     end)
 
+    Add("a fence whose window has gone is no longer open, even before the game says so", function()
+        WithGame(function(Set, Fire)
+            local places = lib.Interactions
+            for _, scene in ipairs({ "fence_keyboard", "gamepad_store" }) do
+                Fire(EVENT_OPEN_FENCE)
+                assert(Set({ scene = scene, interaction = INTERACTION_VENDOR }) == places.Fence, scene)
+                assert(Set({}) == nil, scene)
+                assert(Set({ interaction = INTERACTION_VENDOR }) == nil, scene)
+                assert(Set({ scene = "inventory" }) == places.Inventory, scene)
+                assert(Set({ scene = "gamepad_inventory_root" }) == places.Inventory, scene)
+                Fire(EVENT_CLOSE_STORE)
+            end
+        end)
+    end)
+
     Add("a guild bank, a stable, a house preview and other windows are no known place", function()
         WithGame(function(Set)
             assert(Set({ scene = "guildBank", guildBank = true }) == nil)

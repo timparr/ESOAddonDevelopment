@@ -88,7 +88,7 @@ The installed library has neither the functions nor the new files. `Run-LibraryT
 | Library: changelog and readme sources | What is new |
 | This repo: `Tests/Run-LibraryTests.py`, `Tests/LibraryTests.lua`, `Tests/SharedHelperTests.lua` (new), `Tests/IconPickerTests.lua` | The two file lists; the new tests; the picker's keys |
 
-The game has no function for these jobs: the spec names the ones it does have, and they stay out. `EscapeEsoMarkup` is reused, not repeated.
+The spec names the jobs that the game has a function for, and they stay out. For comparing tables the game has `ZO_DeepAcyclicTableCompare`, but it raises an error when the same inner table appears twice, needs a limit on the number of tables and compares metatables. So `ValuesEqual` stays. For the other jobs it has none. `EscapeEsoMarkup` is reused, not repeated.
 
 ## Who calls the library now
 
@@ -132,7 +132,7 @@ The first rule that fits gives the answer:
 |---|---|---|
 | nil | `IsGuildBankOpen()` | |
 | Bank | `IsBankOpen()` | not needed: the function covers keyboard and gamepad |
-| Fence | the keyboard's fence window is showing, or a fence has opened and no store has closed since | `fence_keyboard`; with a gamepad `gamepad_store`, the same as a store |
+| Fence | the keyboard's fence window is showing, or the gamepad's store window is, and a fence has opened and no store has closed since | `fence_keyboard`; with a gamepad `gamepad_store`, the same as a store |
 | Store | a store window is showing, and `GetInteractionType()` is `INTERACTION_VENDOR` | `store`, `gamepad_store` |
 | Inventory | the inventory is showing | `inventory`, `gamepad_inventory_root` |
 
@@ -152,7 +152,7 @@ The first rule that fits gives the answer:
 | presses the cursor key | leaves cursor mode and hides the invisible window | Both close |
 | chooses or cancels a colour | closes the colour window; the invisible one still counts as open, so cursor mode stays | The picker stays open, with the cursor |
 | presses Escape in the colour window | closes only that window | The picker stays open |
-| walks | shows the base scene | Both close, as now |
+| walks | shows the base scene | The editor closes, and InventoryCompanion then cancels the picker, as now. The library doesn't do that by itself |
 
 - Tests: "color dialog leaves cursor mode locked until the picker closes" keeps its steps and gets a name without "locked". The stand-in learns the game's rules for the lock, Escape and the cursor key; at present it ignores the lock. New cases: each row above except walking, and that the cancel action runs once. Run against 1.1.1, the two key cases must fail.
 - The Test Project opens the picker while its own window locks the cursor, unless its box is unticked. So there Escape still does nothing with the box ticked, and nothing in it changes.
@@ -184,3 +184,7 @@ Offline tests can't prove what the window looks like, how its keys and a gamepad
 - **6, the icon picker** (38a7070): the cases for the two keys run only with the new library, as 1.1.1 must fail them.
 - **7, changelog and readme:** the developer readme (`README.md`, 9f112b3) names the groups and the helpers. Tim saved the changelog and the ESOUI readme text (34810fc).
 - **After that** (5cd9fb5): `Interactions.lua` names its events itself, as InventoryCompanion's tests load the library without its start-up file. Those tests pass with the clone: 611 of 611.
+
+## Review rounds
+
+- **Round 1, of 34810fc, on 31/12/26:** nothing serious, and four small findings, all mended. The answer stayed "fence" after the window had gone until the game reported the closing; now the window has to be showing, and a test that failed before covers it. The comments in `Tables.lua` and `Dialogs.lua` and three lines of this plan were corrected.
