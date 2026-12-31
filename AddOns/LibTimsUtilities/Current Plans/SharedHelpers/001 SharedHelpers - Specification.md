@@ -1,6 +1,6 @@
 # LibTimsUtilities, five shared helpers and the number fix: feature specification
 
-Status: ACCEPTED by Tim on 31/12/26. Point 5 was added the same day, in agreement with Tim.
+Status: ACCEPTED by Tim on 31/12/26. Point 5 and the groups were added the same day, in agreement with Tim.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 
 ## What the library gains
@@ -18,6 +18,23 @@ Each function does exactly what is written here, whichever addon calls it. The n
    - More answers can be added later, so an addon compares with the ones it knows, and never treats "not nothing" as a yes.
    - The library doesn't say which places matter for items. That list is the addon's own.
 
+## The groups
+
+The library's functions are sorted into groups. The function names stay the same inside them.
+
+| Group | Functions |
+|---|---|
+| `Messages` | `UserMessage`, `UserError`, `UserWarning`, `DebugMessage`, `ShowAlertLarge`, `ShowAlertMedium`, `ShowAlertSmall`, `BeginMessageCapture`, `EndMessageCapture`, `GetRateLimitHitCount` |
+| `Text` | `FormatTime`, `FormatBigNumber`, `EscapeEsoMarkup`, `UnCamelCase`, and the new cleaning and shortening |
+| `Geometry` | `Intersects`, `Clamp` |
+| `Interactions` | The new answer to which place is open |
+| `IconPicker` | As it is now |
+| No group | `RegisterAddon`, `DisplayName`, `CreateTimer`, and the new comparing and confirmation window |
+
+The functions for the library's own tests and for review testing aren't part of this, and stay as they are.
+
+**The old names keep working,** as the published QuestBlocker uses them. They stand together in one small file, marked as old, and each is the same function as the new one, not a copy. New helpers get only their new name. Tim's addons use only the new names from their next release on.
+
 ## The number fix
 
 `FormatBigNumber` returns one value, without needless zeros: 1,000,000 is "1m", 1,500,000 is "1.5m", 1,050,000 is "1.05m". A number that would round up to "1000k", such as 999,960, is "1m". Everything else is as it is now. The library's own tests that expect "1.00m" change too.
@@ -29,7 +46,7 @@ Each function does exactly what is written here, whichever addon calls it. The n
 
 ## What must stay true
 
-- The functions that the library has now behave as before, apart from the number fix. Addons that use 1.1.0 work unchanged.
+- The functions that the library has now behave as before, under their old names too, apart from the number fix. Addons that use 1.1.0 work unchanged.
 - The library's saved data doesn't change.
 - Loading the library shows nothing. All it starts is listening for the two events of point 5.
 
@@ -41,7 +58,8 @@ Each function does exactly what is written here, whichever addon calls it. The n
 | AC2 | Cleaning, comparing and shortening give the results above, also for empty text, accented letters and nested tables. | Offline tests against InventoryCompanion's present functions |
 | AC3 | Numbers show as above, and one value is returned. | Offline tests, and the library's in-game tests |
 | AC4 | The place that is open is right for a bank, a store, a fence and the inventory, with keyboard and gamepad, and is nothing after it closes. | Offline tests with a stand-in for the game; a fence and a merchant in the game |
-| AC5 | All other offline tests of the library still pass. | `Run-LibraryTests.py` |
+| AC5 | Every old name is the same function as its new one, and QuestBlocker works unchanged. | Offline tests, QuestBlocker's included |
+| AC6 | All other offline tests of the library still pass. | `Run-LibraryTests.py` |
 
 ## Not part of this
 

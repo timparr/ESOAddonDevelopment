@@ -17,7 +17,7 @@ InventoryCompanion uses the published LibTimsUtilities instead of its own copies
    - the overlap (`Intersects`) and `Clamp` calculations in `PanelLayout.lua`;
    - escaping "|" in names.
    Code that nothing calls (`FormatTime`, `DebugMessage`, the large and medium alerts, by the audit's search) is deleted, not moved over.
-   Every call goes straight to the library. InventoryCompanion registers once, in its start-up file, and `Core/Utils.lua` is deleted, with nothing left under `this.Utils`.
+   Every call goes straight to the library, by the names in its groups, such as `LibTimsUtilities.Messages.UserError`. InventoryCompanion registers once, in its start-up file, and `Core/Utils.lua` is deleted, with nothing left under `this.Utils`.
 3. **Detecting which place is open comes from the library too,** once it has that function (timparr/Issues#28), so in the second part. `Tracking/PanelLayout.lua`, its only user, keeps the list of places that count for the tracker: bank, store, fence and inventory. The tracker shows and hides exactly as before. Until then the present helpers stay as they are.
 4. **These stay in InventoryCompanion:**
    - the diagnostic log;
@@ -32,7 +32,7 @@ InventoryCompanion uses the published LibTimsUtilities instead of its own copies
 
 ## Releases
 
-One round, decided on 30/12/26: the library is released first, with the number fix (timparr/Issues#200) and its new functions (timparr/Issues#28). Then InventoryCompanion is released, and requires that version. It never requires a version that isn't on ESOUI yet. Until then the minimum is 1.1.0, which already has everything named above.
+One round, decided on 30/12/26: the library is released first, with the number fix (timparr/Issues#200) and its new functions (timparr/Issues#28). Then InventoryCompanion is released, and requires that version. It is never released before that version is on ESOUI. It is built and tested against the library's branch, as 1.1.0 doesn't have the groups.
 Using the functions that #28 adds is a separate part, built and reviewed after this one, before the same release.
 
 ## Finished when
