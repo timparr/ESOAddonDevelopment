@@ -1,6 +1,6 @@
 local function Environment(markerAvailable)
     BAG_BACKPACK, BAG_BANK, BAG_SUBSCRIBER_BANK, BAG_VIRTUAL = 1, 2, 3, 4
-    EVENT_INVENTORY_SINGLE_SLOT_UPDATE, EVENT_INVENTORY_FULL_UPDATE = 1, 2
+    EVENT_INVENTORY_SINGLE_SLOT_UPDATE, EVENT_INVENTORY_FULL_UPDATE, REGISTER_FILTER_BAG_ID = 1, 2, 3
     local env = { callbacks = {}, listeners = {}, scans = {}, marker = false, time = 0 }
     env.profile = { trackedRules = { existing = { patterns = { "keep" } } }, trackedItems = {} }
     env.rules = { existing = { compiledPatterns = {}, compiledExcludedPatterns = {} } }
@@ -70,6 +70,11 @@ local function Environment(markerAvailable)
     EVENT_MANAGER = {
         RegisterForEvent = function(_, name, code, callback) env.listeners[name] = { code = code, callback = callback } end,
         UnregisterForEvent = function(_, name) env.listeners[name] = nil end,
+        AddFilterForEvent = function(_, name, code, filter, bagId)
+            local listener = assert(env.listeners[name], "A filter needs its listener")
+            assert(listener.code == code and filter == REGISTER_FILTER_BAG_ID and listener.bagId == nil)
+            listener.bagId = bagId
+        end,
     }
     zo_callLater = function(callback) env.callbacks[#env.callbacks + 1] = callback end
     d = function() end
@@ -150,6 +155,30 @@ function GetScanPerformanceTests()
                 env.drain()
                 assert(env.report:find("Aborted: inventory changed", 1, true))
                 assert(next(env.listeners) == nil and next(env.scans) == nil)
+            end,
+        },
+        {
+            name = "Filter timing listens only to the bags that it measures",
+            run = function()
+                for _, subscriber in ipairs({ false, true }) do
+                    local env = Environment(false)
+                    -- Only the addon as it was before the move onto LibTimsUtilities listens to every bag.
+                    if OldUtils() then return "Skipped: this is the addon before the move." end
+                    IsESOPlusSubscriber = function() return subscriber end
+                    env.start()
+                    local bags, count = {}, 0
+                    for _, listener in pairs(env.listeners) do
+                        if listener.code == EVENT_INVENTORY_SINGLE_SLOT_UPDATE then
+                            count = count + 1
+                            bags[assert(listener.bagId, "A slot listener without a bag")] = true
+                        end
+                    end
+                    assert(count == (subscriber and 4 or 3))
+                    assert(bags[BAG_BACKPACK] and bags[BAG_BANK] and bags[BAG_SUBSCRIBER_BANK])
+                    assert((bags[BAG_VIRTUAL] == true) == subscriber)
+                    env.drain()
+                    assert(next(env.listeners) == nil)
+                end
             end,
         },
         {

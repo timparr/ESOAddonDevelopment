@@ -1,6 +1,6 @@
 # InventoryCompanion on LibTimsUtilities, second part: implementation plan
 
-Status: CHECKED by the coordinator on 31/12/26, and being built.
+Status: CHECKED by the coordinator on 31/12/26. Built on 31/12/26, and waiting for the final review and the check in the game.
 Issues: timparr/Issues#2, and the release check's four findings in a comment on timparr/Issues#203
 Spec: [001](<001 LibUtilities - Specification.md>), changed on 31/12/26 for this part
 First part: [002](<002 LibUtilities - Implementation Plan.md>), built and reviewed
@@ -22,8 +22,8 @@ Each leaves the addon working with the library's branch. Each is tested offline 
 - [x] 5. Snapping a panel. File: `Tracking/PanelLayout.lua`.
 - [x] 6. The refresh queue. File: `Core/Events.lua`.
 - [x] 7. The confirmation windows. Files: `Core/Settings.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/AutoCategoryIntegration.lua`.
-- [ ] 8. The release check's findings. Files: `Tracking/AutoCategoryIntegration.lua`, `Tracking/ItemDatabase.lua`, `Core/ScanPerformance.lua`.
-- [ ] 9. The proposed wording for the changelog and the ESOUI description, with a line about the gamepad. It goes to the coordinator, and no file changes until Tim saves it.
+- [x] 8. The release check's findings. Files: `Tracking/AutoCategoryIntegration.lua`, `Tracking/ItemDatabase.lua`, `Core/ScanPerformance.lua`.
+- [x] 9. The proposed wording for the changelog and the ESOUI description, with a line about the gamepad. It goes to the coordinator, and no file changes until Tim saves it.
 
 ## What must stay true
 
@@ -53,7 +53,7 @@ Each leaves the addon working with the library's branch. Each is tested offline 
 | Another profile with the same groups and other patterns | 0 |
 
 - **What a player would see,** by reading AutoCategory 4.7.2: items in an open list stay under their old category until the list is next sorted or updated. This hasn't been seen in the game.
-- **Mending it changes what a player sees,** so it isn't part of this plan. It is a fault of its own, and is in the released version too. The mend is probably small: ask for a refresh in these cases. My advice is an issue of its own, for after this release, as this build should otherwise change nothing here.
+- **Mending it changes what a player sees,** so it isn't part of this plan. It is a fault of its own, and is in the released version too. The mend is probably small: ask for a refresh in these cases. It is timparr/Issues#215 now.
 
 ## Tasks
 
@@ -177,6 +177,11 @@ Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on 
 - **Subtask 6:** built as planned.
 - **Subtask 3:** matching with the library's functions alone made a whole scan of 600 made-up items 16 to 74% slower. Three things mend that. The library now remembers the last name (aa0b35f). The addon skips the call when a group has no patterns. And `TrackingSnapshot.lua`, which isn't in the subtask's list, now checks one item against every group, instead of one group against every item. The scan is now faster than before the move: 4.0 instead of 4.5 ms with 10 groups of 3 patterns, 10.75 instead of 13.0 with 30 groups of 3, 18.75 instead of 21.75 with 30 groups of 8, and 5.0 instead of 12.5 with 60 groups without patterns. Both found the same matches. Measured outside the game.
 - **Subtask 7:** built as planned. All 19 windows, before and after, were built with the same stand-in for the game and compared: titles, texts, buttons, and what each button calls with three sets of made-up data. No difference.
+- **Subtask 8:** built as planned. The release check, run on the clone, passes with nothing to accept.
+- **Subtask 9:** the proposed wording went to the coordinator. No file is written.
+- **Tests on 31/12/26,** with the library's aa0b35f: 609 of 609 on the clone, 616 of 616 on the installed addon. The clone has the same tests, except the 14 of the old icon picker, plus 7 of its own for the library.
+- **Saved settings:** the installed addon and the clone converted the same made-up file, with schema 16 data, to the same 97 values.
+- **Still unproven:** everything under "The one check in the game", as nothing has run in the game.
 
 ## Review rounds
 
