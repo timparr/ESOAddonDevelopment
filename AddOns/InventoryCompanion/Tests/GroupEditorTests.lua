@@ -442,6 +442,16 @@ function this.GetGroupEditorTests()
             Click(IconControl("Choose"))
             assert(picker.IsOpen(), "The picker must open again afterwards")
             picker.Cancel()
+
+            this.CreateCustomRule("other", "Other")
+            this.RefreshGroupsEditor()
+            picker.Open(GuiRoot, "Another addon", nil, nil, function() end)
+            assert(not pcall(Click, IconControl("Choose")), "The shared picker opens once at a time")
+            Click(controls["InventoryCompanion_GroupRow_2"])
+            assert(picker.IsOpen(), "Choosing another group must leave another addon's picker open")
+            InventoryCompanion_GroupsWindow.handlers.OnEffectivelyHidden()
+            assert(picker.IsOpen(), "Closing the editor must leave another addon's picker open")
+            picker.Cancel()
         end)
     end
 

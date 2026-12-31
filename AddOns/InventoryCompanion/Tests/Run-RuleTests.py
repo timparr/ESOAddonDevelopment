@@ -331,6 +331,10 @@ for folder in ("Core", "Banking", "Tracking"):
         assert not re.search(r"\b(?:IsDevelopment|isDevelopment)\b", source), \
             f"Runtime mode branching is not permitted: {path.relative_to(root)}"
         compile_lua(source, str(path.relative_to(root)))
+        # The stand-ins for messages ignore the registration, so a call without the right one shows only here.
+        for call in re.finditer(r"LibTimsUtilities\.Messages\.(?:User\w+|DebugMessage)\b(.{0,60})", source, re.S):
+            assert re.match(r"\(\s*this\.LibraryRegistration\s*,", call[1]), \
+                f"Message without the addon's registration: {path.name}: {call[0].splitlines()[0]}"
         replaced = re.search(r"^\s*(?:_G(?:\.\w+|\[[^\]]+\])\s*=[^=]|(?:Get|Is|Does|Has|Can|zo_|ZO_|EVENT_MANAGER|FCOIS|d\b)\w*\s*(?:,|=[^=]))", source, re.M)
         assert not replaced, f"Released code must not replace game functions: {path.name}: {replaced[0].strip()}"
 for path in sorted((tests_root / "InGame").glob("*.lua")):

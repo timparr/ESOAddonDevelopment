@@ -177,7 +177,7 @@ None. No field, format or version changes, so nothing is migrated.
 
 ## The one check in the game
 
-After subtask 6, in one place, about five steps: the addon loads without an error; `/ictest` passes; choose an icon and a colour for a group; reset the colour and cancel; the cursor stays after choosing a colour; then Escape, the cursor key and walking with the picker open.
+After subtask 6, in one place, about five steps: the addon loads without an error; `/ictest` passes; choose an icon and a colour for a group; reset the colour and cancel; the cursor stays after choosing a colour; then Escape, the cursor key and walking with the picker open. When walking, look at when the cursor goes: by the game's code that is now probably when the editor has finished fading out, not when it starts.
 
 The game runs the installed folders, so the new code of both InventoryCompanion and the library has to go there for this and come back out afterwards. How is a question to Tim at that point, and nothing goes in before the answer.
 
@@ -205,3 +205,9 @@ Offline tests can't prove that the game loads the library first, what the picker
 - **Tests on 31/12/26,** with the library's commit 34810fc: 611 of 611 on the installed addon, 605 of 605 on the clone. The clone has 14 picker tests fewer, as LibTimsUtilities has them, and 8 new ones.
 - **Saved settings:** both versions converted the same made-up file, with schema 16 data, to the same 97 values.
 - **Still unproven:** everything under "The one check in the game", as nothing has run in the game.
+
+## Review rounds
+
+- **Round 1, 31/12/26,** of 1d62cb1 against the library's 34810fc: nothing serious. Two small findings, both mended:
+  1. InventoryCompanion marked the shared picker as its own before it had opened. If another addon had it open, choosing another group or closing the editor cancelled that addon's picker. The mark now comes after the opening, and the test of the real picker covers it.
+  2. The tests didn't notice a message call without the right registration. `Run-RuleTests.py` now checks every such call in the addon's source.
