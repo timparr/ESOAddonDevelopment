@@ -78,7 +78,6 @@ local function NewFixture(headingLists)
     ZO_PreHook = function() end
     this.autoCategoryFailure = nil
     this.autoCategoryFailureTraceback = nil
-    integration.failureDiagnostics = nil
     AutoCategory = nil
     integration.Initialize()
     local function Display()
@@ -1166,7 +1165,6 @@ function this.GetAutoCategoryIntegrationTests()
                 PrepareActive({})
                 this.RefreshAutoCategoryUI = function() end
                 integration.Fail("synthetic marker failure", "synthetic marker failure\nstack traceback:\nframe")
-                integration.failureDiagnostics = "extra diagnostic context"
                 local previousLog, recordedLines = this.DiagnosticLog
                 this.DiagnosticLog = { Event = function(kind, _, lines, force)
                     assert(kind == "acFailure" and force == true)
@@ -1175,7 +1173,7 @@ function this.GetAutoCategoryIntegrationTests()
                 end }
                 assert(integration.LogRecoveryDetails())
                 assert(table.concat(recordedLines, "\n")
-                    == "synthetic marker failure\nstack traceback:\nframe\n\nextra diagnostic context")
+                    == "synthetic marker failure\nstack traceback:\nframe")
                 assert(integration.IsFaulted() and this.autoCategoryFailure == "synthetic marker failure")
                 this.DiagnosticLog.Event = function() return nil, "malformed diagnostics" end
                 local recorded, feedback = integration.LogRecoveryDetails()
