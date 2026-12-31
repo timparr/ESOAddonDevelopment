@@ -24,6 +24,7 @@ Each leaves the addon working with the library's branch. Each is tested offline 
 - [x] 7. The confirmation windows. Files: `Core/Settings.lua`, `Tracking/EditPanelGroupsTab.lua`, `Tracking/AutoCategoryIntegration.lua`.
 - [x] 8. The release check's findings. Files: `Tracking/AutoCategoryIntegration.lua`, `Tracking/ItemDatabase.lua`, `Core/ScanPerformance.lua`.
 - [x] 9. The proposed wording for the changelog and the ESOUI description, with a line about the gamepad. It goes to the coordinator, and no file changes until Tim saves it.
+- [x] 10. With a gamepad, the tracker stands in the free middle. File: `Tracking/PanelLayout.lua`.
 
 ## What must stay true
 
@@ -125,6 +126,15 @@ Tests: one listener with a filter for each measured bag, with and without ESO Pl
 
 The proposal from the first part, plus this line in the changelog: "With a gamepad, the item tracker now stays visible in the inventory. It no longer stays visible at a stable or while you preview a house."
 
+### Task 10: the tracker beside the gamepad's lists
+
+- `ResolveContext` gives an answer of its own for the four places with a gamepad. It is never used to read or save a position. For all other panels it counts as the normal layout.
+- The free middle runs from the right edge of quadrant 2 to the left edge of quadrant 4, down to the keybind strip. It is worked out each time from the game's constants and the size of the screen, whether or not the details and the comparison are open.
+- The tracker is centred there, at its own height, or higher if the strip requires that. Without 5 units free on both sides, or if it is too high, it is hidden.
+- `UpdateVisibility` places it, so that a tracker that has just grown is placed or hidden at once.
+- A drag there ends in the middle again, and saves nothing.
+- `PlaceDisplaced` isn't used: it always finds some place, if need be on top of something.
+
 ## The tests until the branch joins `main`
 
 - Tests that call a function that goes, such as `this.SavedValuesEqual`, call the library's instead. That works for both versions of the addon, as both runs load the library. From now on the installed addon also needs `--library-root` with the library's branch.
@@ -182,7 +192,9 @@ Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on 
 - **Tests on 31/12/26,** with the library's aa0b35f: 609 of 609 on the clone, 616 of 616 on the installed addon. The clone has the same tests, except the 14 of the old icon picker, plus 7 of its own for the library.
 - **Saved settings:** the installed addon and the clone converted the same made-up file, with schema 16 data, to the same 97 values.
 - **Mends after the review (7f7ea5e1):** a leftover copy of the library's comparison in `BankTransfers.lua` and a needless nil check in `PanelLayout.lua` are gone. Tests were added for the buttons of the group, TTC, profile-copy and diagnostic-log windows, a typed group name, the checkpoint for each group in the scan, changed currency limits, and Quick Transfers staying where it is dropped. Each was seen to fail with the code broken in a copy. With the library's aa0b35f: 611 of 611 on the clone, 618 of 618 on the installed addon. The release check passes.
-- **Still unproven:** everything under "The one check in the game", as nothing has run in the game.
+- **The check in the game on 31/12/26:** 108 of 108 automatic tests, and steps 1 to 6 passed. Step 7 failed: with the gamepad screens the tracker, at 242,71 to 582,154, covered the item list, at 56,54 to 526,955. Tim decided the mend, which is subtask 10.
+- **Subtask 10:** built as planned. `ResetPanelPosition`, which nothing in the addon calls, puts the tracker at its own place until the next update, a tenth of a second later. Six new tests, and the two older gamepad tests now go through `UpdateContext`. The code was broken in 14 ways in copies, and each time a test failed. With the library's aa0b35f: 617 of 617 on the clone. The release check passes.
+- **Still unproven:** the tracker in the free middle in the game, beside an item's details.
 
 ## Review rounds
 

@@ -93,6 +93,30 @@ local function Fixture(scene)
     return addon, layout, state
 end
 
+-- With a gamepad, on a screen of 1920 by 1080 unless the test says otherwise. The free middle is 1006 to 1394 there.
+local function GamepadFixture(screenWidth, trackerWidth)
+    local addon, layout, state = Fixture(nil)
+    -- From the game's zo_gamepadlayoutconstants.lua.
+    ZO_GAMEPAD_QUADRANT_2_RIGHT_OFFSET, ZO_GAMEPAD_QUADRANT_4_LEFT_OFFSET = 1006, -526
+    ZO_GAMEPAD_QUADRANT_BOTTOM_OFFSET = -125
+    GuiRoot.width, GuiRoot.height = screenWidth or 1920, 1080
+    state.tracker.width = trackerWidth or 340
+    state.profile.Tracker.Layout_NoScene = { offsetX = 242, offsetY = 71 }
+    IsInGamepadPreferredMode = function() return true end
+    layout.CompleteInitialization()
+    return addon, layout, state
+end
+
+local function AssertAt(control, x, y, message)
+    assert(not control.hidden and control.x == x and control.y == y, string.format("%s: %s at %s,%s instead of %s,%s",
+        message, control.hidden and "hidden" or "shown", control.x, control.y, x, y))
+end
+
+local function AssertNothingSaved(state)
+    local saved = state.profile.Tracker.Layout_NoScene
+    assert(state.saves == 0 and saved.offsetX == 242 and saved.offsetY == 71, "No saved position may change")
+end
+
 function GetPanelLayoutTests()
     return {
         {
@@ -118,22 +142,22 @@ function GetPanelLayoutTests()
         {
             name = "With a gamepad the tracker stays visible at the four places, and only there",
             run = function()
-                local addon, layout, state = Fixture(nil)
                 if OldUtils() then return "Skipped: this is the addon before the move." end
-                state.currencyVisible = true
-                layout.CompleteInitialization()
-                layout.UpdateVisibility()
+                local addon, layout, state = GamepadFixture()
+                state.currencyVisible, state.placeAsked = true, nil
+                IsInGamepadPreferredMode = function() return false end
+                layout.UpdateContext()
                 assert(state.tracker.hidden and state.placeAsked == nil, "With the keyboard the library isn't asked")
                 IsInGamepadPreferredMode = function() return true end
                 local places = LibTimsUtilities.Interactions
                 for _, place in ipairs({ places.Bank, places.Store, places.Fence, places.Inventory }) do
                     state.place = place
-                    layout.UpdateVisibility()
+                    layout.UpdateContext()
                     assert(not state.tracker.hidden and state.currency.hidden, place)
                 end
                 for _, place in ipairs({ "a place that the library may add", false }) do
                     state.place = place or nil
-                    layout.UpdateVisibility()
+                    layout.UpdateContext()
                     assert(state.tracker.hidden, tostring(place))
                 end
             end,
@@ -141,16 +165,14 @@ function GetPanelLayoutTests()
         {
             name = "With a gamepad the tracker follows the library's own answer",
             run = function()
-                local addon, layout, state = Fixture(nil)
                 if OldUtils() then return "Skipped: this is the addon before the move." end
+                local addon, layout, state = GamepadFixture()
                 local bank, guildBank, interaction = false, false, 0
                 INTERACTION_VENDOR, INTERACTION_STABLE = 15, 25
                 IsBankOpen = function() return bank end
                 IsGuildBankOpen = function() return guildBank end
                 GetInteractionType = function() return interaction end
-                IsInGamepadPreferredMode = function() return true end
                 LibTimsUtilities.Interactions.GetActive = GetActivePlace
-                layout.CompleteInitialization()
                 for _, case in ipairs({
                     { "nothing", nil, false },
                     { "the inventory", "gamepad_inventory_root", true },
@@ -161,9 +183,176 @@ function GetPanelLayoutTests()
                     { "a guild bank", nil, false, 0, false, true },
                 }) do
                     state.scene, interaction, bank, guildBank = case[2], case[4] or 0, case[5] == true, case[6] == true
-                    layout.UpdateVisibility()
+                    layout.UpdateContext()
                     assert(state.tracker.hidden == not case[3], case[1])
                 end
+            end,
+        },
+        {
+            name = "With a gamepad the tracker stands in the free middle at the four places, and goes back on closing",
+            run = function()
+                if OldUtils() then return "Skipped: this is the addon before the move." end
+                local addon, layout, state = GamepadFixture()
+                local places = LibTimsUtilities.Interactions
+                for _, place in ipairs({ places.Bank, places.Store, places.Fence, places.Inventory }) do
+                    state.place = place
+                    -- A refresh can come before the layout has noticed the place. The tracker mustn't show on the list then.
+                    layout.UpdateVisibility()
+                    assert(state.tracker.hidden, place)
+                    local writes = state.tracker.writes
+                    layout.UpdateContext()
+                    AssertAt(state.tracker, 1030, 71, place)
+                    for _ = 1, 5 do layout.UpdateContext() end
+                    assert(state.tracker.writes == writes + 1, "It is placed once, and stays put")
+                    state.place, ZO_CompassFrame.hidden = nil, false
+                    layout.UpdateContext()
+                    AssertAt(state.tracker, 242, 71, "closed " .. place)
+                    ZO_CompassFrame.hidden = true
+                end
+                AssertNothingSaved(state)
+            end,
+        },
+        {
+            name = "With a gamepad the tracker is hidden where the free middle is too small, also with the compass on",
+            run = function()
+                if OldUtils() then return "Skipped: this is the addon before the move." end
+                for _, case in ipairs({
+                    { 1920, 378, 1011 }, { 1920, 379 }, { 1728, 186, 1011 }, { 1728, 187 }, { 1500, 10 }, { 2560, 340, 1350 },
+                }) do
+                    local _, layout, state = GamepadFixture(case[1], case[2])
+                    state.place = LibTimsUtilities.Interactions.Inventory
+                    for _, compassHidden in ipairs({ true, false }) do
+                        ZO_CompassFrame.hidden = compassHidden
+                        layout.UpdateContext()
+                        if case[3] then AssertAt(state.tracker, case[3], 71, case[1] .. " wide")
+                        else assert(state.tracker.hidden, case[1] .. " wide, tracker " .. case[2]) end
+                    end
+                    state.place = nil
+                    layout.UpdateContext()
+                    AssertAt(state.tracker, 242, 71, "closed")
+                    AssertNothingSaved(state)
+                end
+            end,
+        },
+        {
+            name = "With a gamepad a tracker that grows or shrinks, or a new screen size, is placed again at once",
+            run = function()
+                if OldUtils() then return "Skipped: this is the addon before the move." end
+                local _, layout, state = GamepadFixture()
+                state.place = LibTimsUtilities.Interactions.Bank
+                layout.UpdateContext()
+                local tracker = state.tracker
+                -- The tracker's own refresh ends in UpdateVisibility.
+                tracker.width = 300
+                layout.UpdateVisibility()
+                AssertAt(tracker, 1050, 71, "narrower")
+                tracker.height = 900
+                layout.UpdateVisibility()
+                AssertAt(tracker, 1050, 55, "moved up for the keybind strip")
+                tracker.height = 956
+                layout.UpdateVisibility()
+                assert(tracker.hidden, "Too high")
+                tracker.height = 100
+                layout.UpdateVisibility()
+                AssertAt(tracker, 1050, 71, "its own height again")
+                tracker.width = 400
+                layout.UpdateVisibility()
+                assert(tracker.hidden, "Too wide")
+                GuiRoot.width = 2560
+                layout.UpdateContext()
+                AssertAt(tracker, 1320, 71, "a wider screen")
+                AssertNothingSaved(state)
+            end,
+        },
+        {
+            name = "With a gamepad a drag of the tracker ends in the free middle and saves nothing, also when the window closes",
+            run = function()
+                if OldUtils() then return "Skipped: this is the addon before the move." end
+                local _, layout, state = GamepadFixture()
+                local tracker = state.tracker
+                local function Drag()
+                    state.place = LibTimsUtilities.Interactions.Store
+                    layout.UpdateContext()
+                    layout.OnMoveStart("Tracker")
+                    tracker.x, tracker.y = 300, 400
+                    layout.UpdateContext()
+                    AssertAt(tracker, 300, 400, "while it is dragged")
+                end
+                Drag()
+                layout.OnMoveStop("Tracker")
+                AssertAt(tracker, 1030, 71, "dropped")
+                layout.OnMoveStart("Tracker")
+                layout.OnMoveStop("Tracker")
+                -- The window closes during the drag, and the layout notices first, or the drop comes first.
+                Drag()
+                state.place, ZO_CompassFrame.hidden = nil, false
+                layout.UpdateContext()
+                AssertAt(tracker, 242, 71, "closed during a drag")
+                layout.OnMoveStop("Tracker")
+                Drag()
+                state.place = nil
+                layout.OnMoveStop("Tracker")
+                layout.UpdateContext()
+                AssertAt(tracker, 242, 71, "dropped after closing")
+                AssertNothingSaved(state)
+            end,
+        },
+        {
+            name = "Changing the input mode or reloading at a gamepad place moves the tracker and saves nothing",
+            run = function()
+                if OldUtils() then return "Skipped: this is the addon before the move." end
+                local addon, layout, state = GamepadFixture()
+                local gamepad = true
+                IsInGamepadPreferredMode = function() return gamepad end
+                state.place, ZO_CompassFrame.hidden = LibTimsUtilities.Interactions.Inventory, false
+                layout.UpdateContext()
+                AssertAt(state.tracker, 1030, 71, "gamepad")
+                gamepad = false
+                layout.UpdateContext()
+                AssertAt(state.tracker, 242, 71, "keyboard")
+                gamepad = true
+                layout.UpdateContext()
+                AssertAt(state.tracker, 1030, 71, "gamepad again")
+                -- /reloadui, and another profile with its own position.
+                layout.Initialize()
+                layout.RegisterPanel("Tracker", state.tracker)
+                layout.RegisterPanel("Currency", state.currency)
+                layout.CompleteInitialization()
+                AssertAt(state.tracker, 1030, 71, "after a reload")
+                AssertNothingSaved(state)
+                state.profile = { Tracker = { showTrackedItemsPanel = true, Layout_NoScene = { offsetX = 20, offsetY = 300 } },
+                    Currency = state.profile.Currency }
+                layout.OnProfileChanged()
+                AssertAt(state.tracker, 1030, 300, "another profile")
+                -- With the group editor open, the editor's own layout applies.
+                addon.IsEditorWindowOpen = function() return true, Control(900, 0, 600, 1080) end
+                layout.UpdateContext()
+                AssertAt(state.tracker, 20, 300, "beside the editor")
+                assert(state.saves == 0)
+            end,
+        },
+        {
+            name = "At a gamepad place the other panels show, move and save as without one",
+            run = function()
+                if OldUtils() then return "Skipped: this is the addon before the move." end
+                local addon, layout, state = GamepadFixture()
+                state.currencyVisible, state.place = true, LibTimsUtilities.Interactions.Bank
+                layout.UpdateContext()
+                assert(state.currency.hidden and not state.tracker.hidden)
+                addon.state.isCurrencySettingsOpen = true
+                layout.UpdateContext()
+                AssertAt(state.currency, 700, 100, "the preview")
+                layout.OnMoveStart("Currency")
+                state.currency.x, state.currency.y = 600, 500
+                layout.OnMoveStop("Currency")
+                local saved = state.profile.Currency.Layout_NoScene
+                assert(state.saves == 1 and saved.offsetX == 600 and saved.offsetY == 500, "It saves its normal position")
+                layout.ResetPanelPosition("Currency")
+                AssertAt(state.currency, 50, 50, "reset")
+                -- Between a change to the keyboard and the next update, nothing shows that wouldn't there.
+                IsInGamepadPreferredMode = function() return false end
+                layout.UpdateVisibility()
+                assert(state.currency.hidden)
             end,
         },
         {

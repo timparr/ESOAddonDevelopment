@@ -30,6 +30,7 @@ InventoryCompanion uses the published LibTimsUtilities instead of its own copies
 ## What a player may notice, and nothing else
 
 - With a gamepad, the item tracker stays visible at the inventory. It no longer stays visible at a stable or a house preview.
+- With a gamepad, the item tracker moves to the free middle of the screen at a bank, a store, a fence and the inventory, between the item details and the comparison. It stays there while the player browses, and is back at its own place when the window closes. Where it doesn't fit, it is hidden. No saved position changes (decided by Tim on 31/12/26, after it covered the item list in the game).
 - Large numbers are right, such as "1.5m" instead of "1.50m". This comes with the library's fix.
 - The limit on repeated messages counts all addons that use the library together (agreed on 17/12/26).
 - The icon picker keeps its title "Select Group Icon", its layout and its position over the Groups window. Escape, the cursor key and walking close it together with the Groups window, as they do now. For the two keys that needs a small change in the library (decided on 31/12/26). To be checked in the game.
@@ -46,7 +47,7 @@ Using the functions that #28 adds is a separate part, built and reviewed after t
 | AC1 | InventoryCompanion registers with the library before anything uses it, under the name "Inventory Companion". | Offline load-order test; loading in the game |
 | AC2 | Messages, alerts, numbers and panel positions are as before, apart from what is listed above. | Offline tests; a short check in the game |
 | AC3 | No copy of the code named in point 2 is left in the addon, and the manifest requires the library. | Reading the package and the manifest |
-| AC4 | With a gamepad, the tracker shows at a bank, a store, a fence and the inventory, and not at a stable, a house preview or a guild bank. With keyboard and mouse nothing changes. | Offline tests; the inventory with a gamepad in the game |
+| AC4 | With a gamepad, the tracker shows at a bank, a store, a fence and the inventory, and not at a stable, a house preview or a guild bank. It stands in the free middle there, or is hidden where it doesn't fit. With keyboard and mouse nothing changes. | Offline tests; the inventory with a gamepad in the game |
 | AC5 | The offline tests load the library's real source, and stop with a clear error if it is missing. | A run with it and one without |
 | AC6 | Saved settings are the same before and after. | Offline comparison with made-up data; reading the diff |
 | AC7 | A group icon and colour can be chosen, reset and cancelled as before, and the open and close behaviour is known. | Offline tests; a check in the game |
