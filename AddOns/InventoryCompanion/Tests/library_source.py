@@ -61,3 +61,6 @@ class LibrarySource:
         for name, text in self.files.items():
             runtime.execute(text, name="LibTimsUtilities/" + name)
         runtime.execute("EVENT_MANAGER, TestEventManager = TestEventManager, nil")
+        if runtime.eval("LibTimsUtilities.Messages == nil"):
+            raise SystemExit(f"LibTimsUtilities in {self.root} is too old: it doesn't have its groups, such as Messages. "
+                "Name a newer checkout with --library-root.")
