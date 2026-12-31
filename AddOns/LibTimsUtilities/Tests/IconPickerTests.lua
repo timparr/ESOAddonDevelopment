@@ -245,37 +245,35 @@ function GetIconPickerTests()
         assert(not picker.IsOpen() and cancelled == 1 and SCENE_MANAGER.shown == 0)
     end)
 
-    if HasSharedHelpers then
-        for name, press in pairs({ Escape = PressEscape, ["the cursor key"] = PressCursorKey }) do
-            AddTest(name .. " closes the icon picker and the editor, and cancels once", function()
-                local picker = LibTimsUtilities.IconPicker
-                local confirmed, cancelled = 0, 0
-                editorOpen = true
-                picker.Open(LibTimsUtilities_GroupsWindow, "Select Group Icon", "First.dds", nil,
-                    function() confirmed = confirmed + 1 end, function() cancelled = cancelled + 1 end)
-                press()
-                local closed = not picker.IsOpen() and LibTimsUtilities_IconPickerWindow:IsControlHidden()
-                picker.Cancel()
-                assert(closed, "The picker stayed open")
-                assert(not editorOpen and cancelled == 1 and confirmed == 0 and SCENE_MANAGER.shown == 0)
-            end)
-        end
-
-        AddTest("Escape in the colour window leaves the picker open with the cursor", function()
+    for name, press in pairs({ Escape = PressEscape, ["the cursor key"] = PressCursorKey }) do
+        AddTest(name .. " closes the icon picker and the editor, and cancels once", function()
             local picker = LibTimsUtilities.IconPicker
-            local dialog = MakeControl("ColorDialogEscape")
-            dialog.hidden = true
-            SCENE_MANAGER:RegisterTopLevel(dialog, TOPLEVEL_LOCKS_UI_MODE)
+            local confirmed, cancelled = 0, 0
             editorOpen = true
-            picker.Open(LibTimsUtilities_GroupsWindow, "Select Group Icon", "First.dds", nil, function() end)
-            LibTimsUtilities_IconPickerWindow:GetNamedChild("BtnColor").handlers.OnClicked()
-            SCENE_MANAGER:ShowTopLevel(dialog)
-            PressEscape(dialog)
-            assert(picker.IsOpen() and editorOpen and cameraUIMode and SCENE_MANAGER.shown == 1)
-            PressEscape(dialog)
-            assert(not picker.IsOpen() and not editorOpen and SCENE_MANAGER.shown == 0)
+            picker.Open(LibTimsUtilities_GroupsWindow, "Select Group Icon", "First.dds", nil,
+                function() confirmed = confirmed + 1 end, function() cancelled = cancelled + 1 end)
+            press()
+            local closed = not picker.IsOpen() and LibTimsUtilities_IconPickerWindow:IsControlHidden()
+            picker.Cancel()
+            assert(closed, "The picker stayed open")
+            assert(not editorOpen and cancelled == 1 and confirmed == 0 and SCENE_MANAGER.shown == 0)
         end)
     end
+
+    AddTest("Escape in the colour window leaves the picker open with the cursor", function()
+        local picker = LibTimsUtilities.IconPicker
+        local dialog = MakeControl("ColorDialogEscape")
+        dialog.hidden = true
+        SCENE_MANAGER:RegisterTopLevel(dialog, TOPLEVEL_LOCKS_UI_MODE)
+        editorOpen = true
+        picker.Open(LibTimsUtilities_GroupsWindow, "Select Group Icon", "First.dds", nil, function() end)
+        LibTimsUtilities_IconPickerWindow:GetNamedChild("BtnColor").handlers.OnClicked()
+        SCENE_MANAGER:ShowTopLevel(dialog)
+        PressEscape(dialog)
+        assert(picker.IsOpen() and editorOpen and cameraUIMode and SCENE_MANAGER.shown == 1)
+        PressEscape(dialog)
+        assert(not picker.IsOpen() and not editorOpen and SCENE_MANAGER.shown == 0)
+    end)
 
     AddTest("icon picker opens at Groups using screen-relative coordinates for dragging", function()
         local groups = LibTimsUtilities_GroupsWindow

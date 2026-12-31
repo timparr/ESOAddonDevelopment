@@ -1,6 +1,6 @@
 # LibTimsUtilities, groups, nine shared helpers and the number fix: implementation plan
 
-Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, reviewed on 31/12/26 with nothing serious left, and waiting for the check in the game. Subtask 6, the icon picker, came later. So did subtasks 8 to 12, the four helpers that Tim added on 31/12/26: the plan for them was CHECKED by the coordinator on 31/12/26.
+Status: ACCEPTED by Tim on 31/12/26. Built on 31/12/26, reviewed on 31/12/26 with nothing serious left, and checked in the game on 31/12/26, as far as "In the game" below says. The branch is in `main`. The documents are archived after the release. Subtask 6, the icon picker, came later. So did subtasks 8 to 12, the four helpers that Tim added on 31/12/26: the plan for them was CHECKED by the coordinator on 31/12/26.
 Issues: timparr/Issues#28 (the helpers) and timparr/Issues#200 (the number fix)
 Spec: [001 SharedHelpers - Specification.md](<001 SharedHelpers - Specification.md>)
 Build: interactive up to subtask 1, and quiet from then on, as Tim decided on 31/12/26. Code in the library's repo, branch `feature/shared-helpers`; tests and this plan in this repo.
@@ -64,7 +64,7 @@ The addon opens the confirmation window with the game's own call, as it does now
 - **Saved group names stay as they are.** `Text.Clean` followed by `EscapeEsoMarkup` equals `SanitizeGroupName` for any text.
 - **The windows look and read as before.** The library only fills in the game's dialog definition. The addon still opens it, so keyboard and gamepad stay as each addon has them.
 - **The library's saved data doesn't change,** and loading it shows nothing. All it starts is listening for `EVENT_OPEN_FENCE` and `EVENT_CLOSE_STORE`.
-- **The installed library is left alone.** The version stays at 1.1.1 until the reviews are done; then it becomes 1.2.0, as Tim agreed on 31/12/26.
+- **The installed library was left alone until the branch joined `main`.** The version is 1.2.0, as Tim agreed on 31/12/26.
 
 ## Decisions
 
@@ -93,9 +93,9 @@ The addon opens the confirmation window with the game's own call, as it does now
 
 Two of InventoryCompanion's windows don't fit and stay as they are: stowing in the craft bag, which can wait in the game's queue, and the AutoCategory set-up, which has choices to tick.
 
-## The tests until the branch joins `main`
+## The tests before and after the branch joined `main`
 
-The installed library has neither the functions nor the new files. `Run-LibraryTests.py` accepts two exact file lists: the new one, and the one of 1.1.1. With the old list it runs today's 31 tests, expects "1.00m", and says in a line that the shared helpers aren't in that copy. With the new list every test runs, so a missing function fails. Today's tests keep calling the old names, which works with both copies and shows that those names still do their job. When the branch is in the installed library, the old list and its "1.00m" go, as part of finishing.
+The branch joined `main` at aa0b35f on 31/12/26, and the installed library has it. The runner now accepts only the new file list, and the tests' other switches for 1.1.1 are gone. Until then the installed library, without the functions and the new files, ran 31 older tests. Some tests keep calling the old names, which shows that those names still do their job.
 
 ## Files
 
@@ -201,20 +201,27 @@ What must stay true for them: each new function has only its new name; loading t
 
 | Spec | Task | Proof | Result |
 |---|---|---|---|
-| AC1 | 4 | Offline tests; one look in the game, when InventoryCompanion uses the window | Offline: passed. In the game: not yet |
+| AC1 | 4 | Offline tests; one look in the game, when InventoryCompanion uses the window | Offline: passed. In the game: passed, with keyboard and mouse |
 | AC2 | 2 | Offline tests against InventoryCompanion's present functions | Passed, with 10,000 made-up texts and 20,000 pairs of made-up values |
-| AC3 | 3 | Offline tests; the in-game tests run offline, and in the game before the release | Offline: passed. In the game: not yet |
-| AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Offline: passed. In the game: not yet |
+| AC3 | 3 | Offline tests; the in-game tests run offline, and in the game before the release | Offline: passed. In the game: not yet, before the release |
+| AC4 | 5 | Offline tests; a fence and a merchant in the game, together with the look for AC1 | Offline: passed. In the game: seen only for the inventory, with a gamepad. No bank, merchant or fence was visited |
 | AC5 | 1 | Offline tests, QuestBlocker's included | Passed: 3 new tests, and QuestBlocker 87 of 87 |
-| AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Offline: passed; the key cases fail with the old lock. In the game: not yet |
+| AC7 | 6 | Offline tests; in the game, together with the look for AC1: Escape and the cursor key with the picker open, and the cursor after choosing and after cancelling a colour | Offline: passed; the key cases fail with the old lock. In the game: passed |
 | AC8 | 8 to 11 | Offline tests against InventoryCompanion's present code | Passed, with 1,000 made-up rows of requests, 20,000 of patterns, 5,000 lists and 20,000 dropped panels |
-| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 65 of 65 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with the clone |
+| AC6 | all | `Run-LibraryTests.py` on the clone and on the installed library, and the Test Project's `Run-HarnessTests.py` with the clone | Passed: 65 of 65 with the clone and with the installed library, and the Test Project's 29 of 29 |
 
-Offline tests can't prove what the window looks like, how its keys and a gamepad work, or that the game sends the two fence events as its code suggests. If the check in the game shows that it doesn't, store and fence become one answer, as the spec says.
+Offline tests can't prove what the window looks like, how its keys and a gamepad work, or that the game sends the two fence events as its code suggests. If it turns out that it doesn't, store and fence become one answer, as the spec says.
+
+**In the game, on 31/12/26,** with InventoryCompanion on the library's 1.2.0. Tim did the steps, and the walkthrough recorded them:
+
+- **Icon picker, passed:** Escape and the cursor key each closed it together with the editor, and so did walking. The cursor stayed after choosing a colour and after cancelling one.
+- **Confirmation window, passed:** deleting a made-up group. "Cancel" left it alone, "Delete" removed it, and the cursor stayed both times.
+- **`Interactions.GetActive`, only in part:** it answered "inventory" on the gamepad screens, and nothing elsewhere. No bank, merchant or fence was visited. So the two fence events, and telling a fence from a store with a gamepad, are proved only outside the game.
+- **Not run:** the library's own in-game tests. The 108 automatic tests of that check are InventoryCompanion's.
 
 ## Implementation record and deviations
 
-- **1, the groups** (library commit b437e87): the new tests are in a file of their own, `SharedHelperTests.lua`, so that the runner can leave them out for the installed library. Passed: 34 of 34 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with each. Not proved yet: that the game loads the new file.
+- **1, the groups** (library commit b437e87): the new tests are in a file of their own, `SharedHelperTests.lua`, so that the runner can leave them out for the installed library. Passed: 34 of 34 with the clone, 31 of 31 with the installed library, the Test Project's 29 of 29 with each. The check in the game on 31/12/26 showed that the game loads the new files.
 - **2, text and values** (library commit fce2def): the copies of InventoryCompanion's functions in the tests are the same as in the installed addon on 31/12/26.
 - **3, numbers** (bca18bc): old and new were compared over about 190,000 numbers up to 300 million.
 - **4 and 5, the window and the open place** (cfb677b): one commit, as both add a line to the manifest. The file order there is `OldNames.lua`, `Tables.lua`, `Dialogs.lua`, `Interactions.lua`.

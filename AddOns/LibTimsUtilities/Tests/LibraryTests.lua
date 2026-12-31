@@ -82,8 +82,7 @@ function CENTER_SCREEN_ANNOUNCE:DisplayMessage(params) alerts[#alerts + 1] = par
 
 function GetLibraryTests()
     local lib = LibTimsUtilities
-    -- The in-game tests call the groups; the library up to 1.1.1 has none.
-    local text = lib.Text or lib
+    local text = lib.Text
     local tests = {}
     local function Add(name, run) tests[#tests + 1] = { name = name, run = run } end
 
@@ -272,7 +271,7 @@ function GetLibraryTests()
     Add("formatting and geometry preserve outputs and required inputs", function()
         assert(lib.FormatTime(0) == "0s" and lib.FormatTime(60) == "1m" and lib.FormatTime(61) == "1m 1s")
         assert(lib.FormatBigNumber(nil) == "0" and lib.FormatBigNumber(false) == "0")
-        assert(lib.FormatBigNumber(1000000) == (lib.Text and "1m" or "1.00m"))
+        assert(lib.FormatBigNumber(1000000) == "1m")
         local value, count = lib.EscapeEsoMarkup("a|b|")
         assert(value == "a||b||" and count == 2)
         assert(lib.UnCamelCase("TestAPI2") == "Test API 2")

@@ -43,12 +43,7 @@ expected = [
     "Dialogs.lua", "Interactions.lua", "RefreshQueue.lua", "Timing.lua", "IconPickerCatalog.lua", "IconTextureBounds.lua",
     "IconPicker.xml", "IconPicker.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua", "Bindings.xml",
 ]
-# The installed library stays at 1.1.1 until the groups and shared helpers join main. Then this goes.
-new_files = {"OldNames.lua", "Tables.lua", "Dialogs.lua", "Interactions.lua", "RefreshQueue.lua"}
-has_shared_helpers = entries != [entry for entry in expected if entry not in new_files]
-if not has_shared_helpers:
-    print("This library is from before the groups and shared helpers: their tests are left out.")
-elif entries != expected:
+if entries != expected:
     raise SystemExit(f"Unexpected manifest order: {entries}")
 for entry in entries:
     if not (root / entry).is_file():
@@ -74,12 +69,10 @@ for entry in entries:
     if entry.endswith(".lua"):
         lua.execute((root / entry).read_text(encoding="utf-8-sig"), name=entry)
 
-if has_shared_helpers:
-    lua.execute((tests_root / "SharedHelperTests.lua").read_text(encoding="utf-8-sig"))
-    lua.execute((tests_root / "InventoryCompanionHelperTests.lua").read_text(encoding="utf-8-sig"))
+lua.execute((tests_root / "SharedHelperTests.lua").read_text(encoding="utf-8-sig"))
+lua.execute((tests_root / "InventoryCompanionHelperTests.lua").read_text(encoding="utf-8-sig"))
 
 picker_lua = LuaRuntime(unpack_returned_tuples=True)
-picker_lua.globals().HasSharedHelpers = has_shared_helpers
 for variable, entry in (
     ("IconPickerCatalogSource", "IconPickerCatalog.lua"),
     ("IconTextureBoundsSource", "IconTextureBounds.lua"),
@@ -89,10 +82,10 @@ for variable, entry in (
 picker_lua.execute((tests_root / "IconPickerTests.lua").read_text(encoding="utf-8-sig"))
 
 passed = total = 0
-suites = [lua.globals().GetLibraryTests(), picker_lua.globals().GetIconPickerTests()]
-if has_shared_helpers:
-    suites.append(lua.globals().GetSharedHelperTests())
-    suites.append(lua.globals().GetInventoryCompanionHelperTests())
+suites = [
+    lua.globals().GetLibraryTests(), picker_lua.globals().GetIconPickerTests(),
+    lua.globals().GetSharedHelperTests(), lua.globals().GetInventoryCompanionHelperTests(),
+]
 for suite in suites:
     for index in range(1, len(suite) + 1):
         test = suite[index]
