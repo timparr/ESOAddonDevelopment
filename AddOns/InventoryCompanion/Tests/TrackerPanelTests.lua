@@ -3052,6 +3052,21 @@ function this.GetTrackerPanelTests()
             string.format("Turning off the final currency consumer must cancel callback %s (pending=%s removed=%s next=%d)",
                 tostring(staleHandle), tostring(pending[staleHandle] ~= nil),
                 tostring(removedHandles[staleHandle] == true), nextHandle))
+
+        for _, case in ipairs({ { panel = true, bars = false }, { panel = false, bars = true }, { panel = true, bars = true } }) do
+            demand.currencyPanel, demand.cappedCurrency, demand.cappedBars = case.panel, case.panel, case.bars
+            this.UpdateEventRegistry()
+            local panelBefore, progressBefore = demand.panelRefreshes or 0, demand.progressRefreshes or 0
+            registrations[this.Name .. "_Event_CurrencyCapsChanged"].handler(204)
+            local capsHandle, capsCallback = next(pending)
+            assert(capsHandle ~= nil, "Changed currency limits must queue a refresh")
+            pending[capsHandle] = nil
+            capsCallback()
+            Equal((demand.panelRefreshes or 0) - panelBefore, case.panel and 1 or 0, "Panel refreshes after changed currency limits")
+            Equal((demand.progressRefreshes or 0) - progressBefore, case.bars and 1 or 0, "Bar refreshes after changed currency limits")
+        end
+        demand.currencyPanel, demand.cappedCurrency, demand.cappedBars = false, false, false
+        this.UpdateEventRegistry()
         Equal(CountListeners(), 1)
         local diagnostic = EventListenerDiagnostic()
         local ok, failure = pcall(diagnostic, {
@@ -3405,6 +3420,14 @@ function this.GetTrackerPanelTests()
             else yields = yields + 1 end
         until coroutine.status(worker) == "dead"
         assert(yields > 2 and checkpoints > 15, "Prepared scan must yield across scanner and matching stages")
+        local moreRules, itemCount, before = {}, #slotIndex.bags[BAG_BACKPACK].order + #slotIndex.bags[BAG_VIRTUAL].order, checkpoints
+        for key, rule in pairs(rules) do moreRules[key] = rule end
+        for number = 1, 10 do moreRules["more" .. number] = rules.group1 end
+        checkpoints = 0
+        this.TrackingSnapshot.GetPreparedMasterItemList(trackedItems, moreRules, bags, {
+            checkpoint = function() checkpoints = checkpoints + 1 end,
+        })
+        assert(itemCount > 0 and checkpoints - before >= 10 * itemCount, "Every group of every item needs its own checkpoint")
         assert(SnapshotSignature(actual) == SnapshotSignature(expected),
             "Sparse virtual-slot slicing must preserve the synchronous prepared result")
         local virtual = slotIndex.bags[BAG_VIRTUAL]
@@ -4563,6 +4586,41 @@ function this.GetTrackerPanelTests()
             and priceOptions.minimum == "Minimum" and priceOptions.maximum == "Maximum"
             and priceOptions.average == "Average" and priceOptions.saleAverage == "Sale Average")
         assert(dialogs.InventoryCompanion_CONFIRM_TTC_ENABLE and dialogs.InventoryCompanion_CONFIRM_TTC_TURNOFF)
+        local called = {}
+        local function Record(owner, name, answer)
+            local original = owner[name]
+            owner[name] = function(first)
+                called[#called + 1] = name .. (type(first) == "string" and ":" .. first or "")
+                return answer
+            end
+            return function() owner[name] = original end
+        end
+        local function Press(dialog, number, data)
+            called = {}
+            local callback = dialogs["InventoryCompanion_CONFIRM_" .. dialog].buttons[number].callback
+            if callback then callback({ data = data }) end
+            return table.concat(called, " ")
+        end
+        local undo = { Record(this, "RefreshProfileSettings"), Record(this.DiagnosticLog, "Clear"),
+            Record(LibTimsUtilities.Messages, "UserMessage"), Record(LibTimsUtilities.Messages, "UserError") }
+        for _, name in ipairs({ "Enable", "Suspend", "Resume", "TurnOff" }) do
+            undo[#undo + 1] = Record(this.TamrielTradeCentre, name)
+        end
+        for _, name in ipairs({ "Enable", "Suspend", "Resume", "TurnOff" }) do
+            Equal(Press("TTC_" .. name:upper(), 1), name .. " RefreshProfileSettings", "Yes in the TTC window")
+            Equal(Press("TTC_" .. name:upper(), 2), "", "No in the TTC window")
+        end
+        Equal(Press("CLEAR_DIAGNOSTICS", 1), "Clear", "Clearing the diagnostic log")
+        Equal(Press("CLEAR_DIAGNOSTICS", 2), "", "Keeping the diagnostic log")
+        local copyData = { source = "other", destination = this.GetSettingsProfile() }
+        undo[#undo + 1] = Record(this, "CopyProfile", true)
+        Equal(Press("PROFILE_COPY", 2, copyData), "", "Not copying a profile")
+        Equal(Press("PROFILE_COPY", 1, copyData), "CopyProfile:other RefreshProfileSettings UserMessage", "Copying a profile")
+        undo[#undo + 1] = Record(this, "CopyProfile", false)
+        Equal(Press("PROFILE_COPY", 1, copyData), "CopyProfile:other UserError", "A profile that can't be copied")
+        assert(not pcall(Press, "PROFILE_COPY", 1, { source = "other", destination = {} }) and #called == 0,
+            "Nothing is copied into another profile than the one shown")
+        for index = #undo, 1, -1 do undo[index]() end
         local previousTTCReady = this.TamrielTradeCentre.IsReady
         this.TamrielTradeCentre.IsReady = function() return false end
         assert(ttcControls.Enable.disabled(), "Enabling TTC requires the dependency")

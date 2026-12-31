@@ -181,8 +181,9 @@ Before the first change, on 31/12/26, with the library's 211945d: 605 of 605 on 
 - **Subtask 9:** the proposed wording went to the coordinator. No file is written.
 - **Tests on 31/12/26,** with the library's aa0b35f: 609 of 609 on the clone, 616 of 616 on the installed addon. The clone has the same tests, except the 14 of the old icon picker, plus 7 of its own for the library.
 - **Saved settings:** the installed addon and the clone converted the same made-up file, with schema 16 data, to the same 97 values.
+- **Mends after the review (7f7ea5e1):** a leftover copy of the library's comparison in `BankTransfers.lua` and a needless nil check in `PanelLayout.lua` are gone. Tests were added for the buttons of the group, TTC, profile-copy and diagnostic-log windows, a typed group name, the checkpoint for each group in the scan, changed currency limits, and Quick Transfers staying where it is dropped. Each was seen to fail with the code broken in a copy. With the library's aa0b35f: 611 of 611 on the clone, 618 of 618 on the installed addon. The release check passes.
 - **Still unproven:** everything under "The one check in the game", as nothing has run in the game.
 
 ## Review rounds
 
-None yet.
+1. On 31/12/26, at 0b5184cc and 2d879f6: nothing serious. It suggested the small mends in the record above.

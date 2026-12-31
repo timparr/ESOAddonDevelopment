@@ -201,8 +201,8 @@ function this.GetRuleTests()
         GetUnitName = function() return "Crafter" end
         IsItemStolen = nil
         local rule = {
-            compiledPatterns = { "sword" },
-            compiledExcludedPatterns = { "axe" },
+            compiledPatterns = LibTimsUtilities.Text.PrepareWildcards({ "sword" }),
+            compiledExcludedPatterns = LibTimsUtilities.Text.PrepareWildcards({ "axe" }),
             itemFilters = { include = { { id = "craftedByMe" } }, exclude = { { id = "stolen" } } },
         }
         local facts = this.ItemFilters.NewFacts("test link", 1, 0)

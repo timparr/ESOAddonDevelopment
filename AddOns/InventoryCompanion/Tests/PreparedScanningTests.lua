@@ -197,7 +197,8 @@ function GetPreparedScanningTests()
                 function GetItemLinkName(link) return link end
                 local rules = {
                     mixed = {
-                        compiledPatterns = { "writ" }, compiledExcludedPatterns = { "master" },
+                        compiledPatterns = LibTimsUtilities.Text.PrepareWildcards({ "writ" }),
+                        compiledExcludedPatterns = LibTimsUtilities.Text.PrepareWildcards({ "master" }),
                         markerConditions = { include = { 17, 9 }, exclude = { 5, 11 } },
                     },
                     shared = {

@@ -183,9 +183,10 @@ function GetPanelLayoutTests()
                     return transfer.writes - writes
                 end
                 assert(state.tracker.x == 50 and not state.tracker.hidden)
-                assert(Drop(158, 50) > 0 and transfer.x == 155 and transfer.y == 50, "It must snap beside the tracker")
+                -- Entering the bank's layout again after a drop places it once. A panel that snaps is placed once more, before that.
+                assert(Drop(158, 50) == 2 and transfer.x == 155 and transfer.y == 50, "It must snap beside the tracker")
                 assert(state.transferPositions.bank.offsetX == 155)
-                Drop(400, 300)
+                assert(Drop(400, 300) == 1, "A panel that stays where it was dropped isn't placed again by the drop")
                 assert(transfer.x == 400 and transfer.y == 300 and state.transferSaves == 2)
             end,
         },

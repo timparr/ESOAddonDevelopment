@@ -917,6 +917,34 @@ function this.GetGroupEditorTests()
         Equal(saved.removedPatterns[1], "a", "Old pattern should be removed")
     end)
 
+    Add("A typed group name is cleaned, and its pipe can't change the game's formatting", function()
+        Click(Right("BtnEditGroupName"))
+        Right("GroupEditBox"):SetText("  Two|cFF0000words  ")
+        Right("GroupEditBox"):LoseFocus()
+        Equal(this.accountWide.trackedRules.default.displayName, "Two||cFF0000words", "Cleaned and escaped name")
+    end)
+
+    Add("Every button of the delete and reset windows brings the cursor back", function()
+        this.CreateCustomRule("custom", "Custom")
+        local originalLater, originalMode = zo_callLater, SetGameCameraUIMode
+        for _, case in ipairs({ { "DELETE", 2 }, { "DELETE", 1 }, { "RESET", 2 }, { "RESET", 1 } }) do
+            local later, cursor = {}, false
+            zo_callLater = function(callback, delay)
+                assert(delay == 50, "The cursor comes back once the window has closed")
+                later[#later + 1] = callback
+            end
+            SetGameCameraUIMode = function(enabled) cursor = enabled end
+            dialogs["InventoryCompanion_CONFIRM_" .. case[1] .. "_GROUP_DIALOG"].buttons[case[2]].callback({
+                data = { groupId = case[1] == "DELETE" and "custom" or "default", groupName = "Name" },
+            })
+            for _, callback in ipairs(later) do callback() end
+            zo_callLater, SetGameCameraUIMode = originalLater, originalMode
+            assert(cursor == true, case[1] .. " button " .. case[2] .. " must bring the cursor back")
+            assert((this.accountWide.trackedRules.custom == nil) == (case[1] == "RESET" or case[2] == 1),
+                "Only Delete deletes the group")
+        end
+    end)
+
     Add("Pattern focus-loss preserves rows while refreshing HUD and Reset", function()
         local edit = Pattern(1)
         local row = controls["InventoryCompanion_PatternEditRow_1"]
