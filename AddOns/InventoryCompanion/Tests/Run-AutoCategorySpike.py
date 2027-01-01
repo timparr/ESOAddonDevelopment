@@ -71,7 +71,7 @@ lua.execute(
 settings = external / "settings" / "BagSet.lua"
 fingerprints[settings] = hashlib.sha256(settings.read_bytes()).hexdigest()
 lua.execute(settings.read_text(encoding="utf-8-sig"), name=str(settings))
-for relative in AddonSource(root).with_database((
+for relative in AddonSource(root).with_successors((
     "Core\\Constants.lua",
     "Tracking\\ItemDatabase.lua",
     "Tracking\\AutoCategoryIntegration.lua",

@@ -195,7 +195,7 @@ result = table.concat(steps, "\n")
 
 def read_version(commit):
     source = AddonSource(args.addon_root, commit)
-    return {name: source.read(name) for name in source.with_database(MODULES)}
+    return {name: source.read(name) for name in source.with_successors(MODULES)}
 
 
 def upgrade(sources, prepare):

@@ -360,6 +360,18 @@ local function AssertManagedKeys(expected)
     end
 end
 
+-- Loads the integration again, as after /reloadui. Returns it, and a function that puts the one before back.
+local function ReloadIntegration()
+    local previous = {}
+    for name, value in pairs(this) do
+        if name:find("^AutoCategory") then previous[name] = value end
+    end
+    assert(loadstring(AutoCategoryIntegrationSource))()
+    return this.AutoCategoryIntegration, function()
+        for name, value in pairs(previous) do this[name] = value end
+    end
+end
+
 function this.GetAutoCategoryIntegrationTests()
     return {
         {
@@ -542,9 +554,7 @@ function this.GetAutoCategoryIntegrationTests()
             name = "TTC view pre-switch hook restores the departing AutoCategory profile",
             run = function()
                 PrepareActive({ alpha = { autoCategoryEnabled = true } })
-                local previousIntegration = this.AutoCategoryIntegration
-                assert(loadstring(AutoCategoryIntegrationSource))()
-                local reloaded = this.AutoCategoryIntegration
+                local reloaded, RestoreIntegration = ReloadIntegration()
                 AutoCategory.Inited, AutoCategory.Enabled = false, true
                 AutoCategory.Plugins = {}
                 AutoCategory.saved.collapses = {}
@@ -578,7 +588,7 @@ function this.GetAutoCategoryIntegrationTests()
                     hooks.UpdateCurrentSavedVars()
                     scheduled[#scheduled]()
                 end
-                this.AutoCategoryIntegration = previousIntegration
+                RestoreIntegration()
                 TamrielTradeCentrePrice = nil
             end,
         },
@@ -586,9 +596,7 @@ function this.GetAutoCategoryIntegrationTests()
             name = "TTC view observes AutoCategory toggle through its current-list refresh",
             run = function()
                 PrepareActive({ alpha = { autoCategoryEnabled = true } })
-                local previousIntegration = this.AutoCategoryIntegration
-                assert(loadstring(AutoCategoryIntegrationSource))()
-                local reloaded = this.AutoCategoryIntegration
+                local reloaded, RestoreIntegration = ReloadIntegration()
                 AutoCategory.Inited, AutoCategory.Enabled = false, true
                 AutoCategory.Plugins = {}
                 this.accountWide.ttcIntegration = {
@@ -610,7 +618,7 @@ function this.GetAutoCategoryIntegrationTests()
                         assert(not row.icTTCViewOwned)
                     end
                 end
-                this.AutoCategoryIntegration = previousIntegration
+                RestoreIntegration()
                 TamrielTradeCentrePrice = nil
             end,
         },
@@ -649,10 +657,8 @@ function this.GetAutoCategoryIntegrationTests()
             name = "TTC view categories use the ordinary AutoCategory predicate and item filter matcher",
             run = function()
                 PrepareActive({ alpha = { autoCategoryEnabled = true } })
-                local previousIntegration = this.AutoCategoryIntegration
                 local previousStackSize, previousItemName = GetSlotStackSize, GetItemLinkName
-                assert(loadstring(AutoCategoryIntegrationSource))()
-                local reloaded = this.AutoCategoryIntegration
+                local reloaded, RestoreIntegration = ReloadIntegration()
                 AutoCategory.Inited, AutoCategory.Enabled = false, true
                 AutoCategory.Plugins = {}
                 this.accountWide.ttcIntegration = {
@@ -688,7 +694,7 @@ function this.GetAutoCategoryIntegrationTests()
                 AutoCategory.checkingItemLink = "missing"
                 assert(AutoCategory.RulesW.predicate("__ic_ttc_view_no_data"))
                 reloaded.SetTTCViewEnabled(false)
-                this.AutoCategoryIntegration = previousIntegration
+                RestoreIntegration()
                 TamrielTradeCentrePrice = nil
                 GetSlotStackSize, GetItemLinkName = previousStackSize, previousItemName
             end,
@@ -1315,10 +1321,8 @@ function this.GetAutoCategoryIntegrationTests()
                 this.RefreshAutoCategoryUI = function() end
                 assert(integration.ProjectAutoCategory())
                 integration.InjectTestAssignment()
-                local previousIntegration = this.AutoCategoryIntegration
                 local previousRepairDialog = setupDialogs["InventoryCompanion_AUTOCATEGORY_REPAIR"]
-                assert(loadstring(AutoCategoryIntegrationSource))()
-                local reloaded = this.AutoCategoryIntegration
+                local reloaded, RestoreIntegration = ReloadIntegration()
                 this.autoCategoryFailure = nil
                 this.autoCategoryFailureTraceback = nil
                 AutoCategory.Inited = false
@@ -1334,7 +1338,7 @@ function this.GetAutoCategoryIntegrationTests()
                 assert(reloaded.ShowAssignmentRepair())
                 ConfirmSetup()
                 assert(not reloaded.NeedsRecovery() and reloaded.IsEditorActive())
-                this.AutoCategoryIntegration = previousIntegration
+                RestoreIntegration()
                 setupDialogs["InventoryCompanion_AUTOCATEGORY_REPAIR"] = previousRepairDialog
             end,
         },
@@ -3208,6 +3212,85 @@ function this.GetAutoCategoryIntegrationTests()
                 assert(#characterRows == 1 and characterRows[1].ruleKey == "beta")
                 assert(this.GetRuntimeRules()[fcoKey] == nil,
                     "Profile switch must not make unrelated FCO baselines required")
+            end,
+        },
+        {
+            name = "AutoCategory status tells what a retry and a reset are doing, and how they ended",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                this.RefreshAutoCategoryUI = function() end
+                assert(integration.ProjectAutoCategory())
+                local during
+                AutoCategory.cacheInitBag = function() during = { integration.GetStatus() } end
+                local function CheckStatus(message)
+                    assert(during and during[1] == "pending" and during[2] == message, during and during[2])
+                    local state, ended = integration.GetStatus()
+                    assert(state == "available" and ended ~= message, ended)
+                    during = nil
+                end
+                integration.Fail("synthetic failure")
+                assert(integration.RetrySynchronization(), this.autoCategoryFailure)
+                CheckStatus("Retrying AutoCategory synchronization.")
+                assert(integration.ShowIntegrationReset())
+                ConfirmSetup()
+                ConfirmSetup()
+                CheckStatus("Rebuilding AutoCategory integration.")
+            end,
+        },
+        {
+            name = "AutoCategory counts as being brought in line only until its refresh ends or fails",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                this.RefreshAutoCategoryUI = function() end
+                local during, afterFailure
+                AutoCategory.cacheInitBag = function()
+                    if during ~= nil then return end
+                    during = integration.TimingSnapshot().reconciling
+                    integration.Fail("synthetic failure")
+                    afterFailure = integration.TimingSnapshot().reconciling
+                end
+                integration.ProjectAutoCategory()
+                assert(during == true and afterFailure == false)
+                assert(integration.TimingSnapshot().reconciling == false)
+                this.autoCategoryFailure, this.autoCategoryFailureTraceback = nil, nil
+            end,
+        },
+        {
+            name = "A failure and a reset cancel the AutoCategory synchronization that was still waiting",
+            run = function()
+                local previousCallLater, project = zo_callLater, integration.ProjectAutoCategory
+                local waiting, projections = {}, 0
+                local ok, err = pcall(function()
+                    for _, stop in ipairs({
+                        function() end,
+                        function()
+                            integration.Fail("synthetic failure")
+                            -- A repair clears the failure like this, and doesn't cancel anything itself.
+                            this.autoCategoryFailure, this.autoCategoryFailureTraceback = nil, nil
+                        end,
+                        function()
+                            assert(integration.ShowIntegrationReset())
+                            ConfirmSetup()
+                            ConfirmSetup()
+                        end,
+                    }) do
+                        integration.ProjectAutoCategory = project
+                        PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                        this.RefreshAutoCategoryUI = function() end
+                        assert(integration.ProjectAutoCategory())
+                        waiting = {}
+                        zo_callLater = function(callback) waiting[#waiting + 1] = callback end
+                        integration.OnRuleMutation = originalOnRuleMutation
+                        integration.OnRuleMutation("rename", "alpha")
+                        local callback = assert(waiting[1], "Nothing is waiting")
+                        stop()
+                        integration.ProjectAutoCategory = function() projections = projections + 1 end
+                        callback()
+                        assert(projections == 1, "Only the one that nothing stopped may run")
+                    end
+                end)
+                zo_callLater, integration.ProjectAutoCategory = previousCallLater, project
+                assert(ok, err)
             end,
         },
     }

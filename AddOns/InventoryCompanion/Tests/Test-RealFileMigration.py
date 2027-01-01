@@ -78,7 +78,7 @@ def runtime(source, data_text):
     lua.execute(STUBS)
     library.load(lua)
     lua.execute(data_text)
-    for name in source.with_database(MODULES):
+    for name in source.with_successors(MODULES):
         # Each version has some files that the other doesn't, such as Core/Utils.lua.
         if name in source.files:
             lua.execute(source.read(name), name=name)

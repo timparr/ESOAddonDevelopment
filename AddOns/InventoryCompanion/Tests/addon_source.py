@@ -14,6 +14,10 @@ CURRENCY_PARTS = {"Tracking/CurrencyChoices.lua", "Tracking/Notifications.lua", 
 # The same for Banking/BankTransfers.lua.
 TRANSFER_PARTS = {"Banking/TransferState.lua", "Banking/GuildBankTransfers.lua", "Banking/ChestMerging.lua",
     "Banking/ItemMenuTransfers.lua", "Banking/GroupTransfers.lua", "Banking/BankTransfers.lua"}
+OLD_AUTOCATEGORY = "Tracking/AutoCategoryIntegration.lua"
+# The same for that file. Two of them also hold the last functions of ItemDatabase.lua.
+AUTOCATEGORY_PARTS = {"Tracking/AutoCategoryState.lua", "Tracking/AutoCategoryGroups.lua", "Tracking/AutoCategoryOrder.lua",
+    "Tracking/AutoCategorySync.lua", "Tracking/AutoCategoryReports.lua", "Tracking/AutoCategoryWindows.lua", OLD_AUTOCATEGORY}
 
 
 class AddonSource:
@@ -37,11 +41,13 @@ class AddonSource:
         return subprocess.check_output(
             ["git", "--no-pager", "show", f"{self.commit}:{name}"], cwd=self.root).decode("utf-8-sig")
 
-    def with_database(self, names) -> list[str]:
-        """The same list, with the files that replaced it in the place of Tracking/ItemDatabase.lua."""
+    def with_successors(self, names) -> list[str]:
+        """The same list, with the files that replaced them in the place of ItemDatabase.lua and AutoCategoryIntegration.lua."""
+        successors = {OLD_DATABASE: self.database_files,
+            OLD_AUTOCATEGORY: [name for name in self.files if name in AUTOCATEGORY_PARTS]}
         result = []
         for name in names:
-            result.extend(self.database_files if name.replace("\\", "/") == OLD_DATABASE else [name])
+            result.extend(successors.get(name.replace("\\", "/"), [name]))
         return result
 
     def joined(self, names) -> str:
@@ -53,6 +59,9 @@ class AddonSource:
 
     def currency_text(self) -> str:
         return self.joined(name for name in self.files if name in CURRENCY_PARTS)
+
+    def autocategory_text(self) -> str:
+        return self.joined(name for name in self.files if name in AUTOCATEGORY_PARTS)
 
     def transfer_text(self) -> str:
         return self.joined(name for name in self.files if name in TRANSFER_PARTS)

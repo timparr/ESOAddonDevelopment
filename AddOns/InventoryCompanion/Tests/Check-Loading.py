@@ -3,7 +3,7 @@
 python Check-Loading.py ADDON_ROOT BEFORE [--library-root FOLDER]
 BEFORE is a commit or tag that is known to work. Ends with 1 when something is wrong:
 - a file doesn't load, or the start-up stops (what draws panels is replaced by stand-ins)
-- a name that a file fetches from another table while it loads is nil at that moment
+- a name that a file fetches from another table while it loads is nil at that moment, or is replaced there later
 - a file uses a global variable that no file used in BEFORE, which is what a forgotten local becomes
 - a function or table that InventoryCompanion had in BEFORE is gone
 - the manifest and the folder don't hold the same Lua files
@@ -49,9 +49,12 @@ EVENT_MANAGER = { RegisterForEvent = function(_, _, event, callback)
     end, UnregisterForEvent = function() end, AddFilterForEvent = function() end,
     RegisterForUpdate = function() end, UnregisterForUpdate = function() end }
 function zo_callLater() return 1 end
-missing = {}
-function CheckFetched(file, name, value)
+missing, fetched = {}, {}
+function CheckFetched(file, name, value, now)
     if value == nil then missing[#missing + 1] = file .. " fetches " .. name .. ", which is nil" end
+    fetched[#fetched + 1] = function()
+        if now() and now() ~= value then missing[#missing + 1] = file .. " fetches " .. name .. ", which a later file replaces" end
+    end
 end
 """
 
@@ -102,13 +105,15 @@ def run(source: AddonSource):
     problems, fetched = [], 0
     for name in source.files:
         text = source.read(name)
-        names = [found for entry in statements(text, name)[0] if entry.fetched() for found in entry.names]
+        names = [pair for entry in statements(text, name)[0] if entry.fetched() for pair in entry.fetched_as()]
         fetched += len(names)
-        text += "".join(f'\nCheckFetched("{name}", "{found}", {found})' for found in names)
+        text += "".join(f'\nCheckFetched("{name}", "{found}", {found}, function() return {origin if origin.endswith("." + found) else "nil"} end)'
+            for found, origin in names)  # Another name keeps the original of a function that is then replaced.
         try:
             lua.execute(text, name="@" + name)
         except Exception as error:
             problems.append(f"{name} doesn't load: {error}")
+    lua.execute("for _, check in ipairs(fetched) do check() end")
     problems += list(lua.globals().missing.values())
     lua.execute(NAMES)
     public = dict(lua.globals().names.items())

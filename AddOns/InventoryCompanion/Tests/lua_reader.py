@@ -32,7 +32,8 @@ class Statement:
         if self.words[0] != "local" or "=" not in self.words:
             return False
         value = self.words[self.words.index("=") + 1:]
-        return "." in value and all(word in (".", ",") or re.fullmatch(r"[A-Za-z_]\w*", word) for word in value)
+        return "." in value and all(word in (".", ",") or re.fullmatch(r"[A-Za-z_]\w*", word) and word not in OPERATORS
+            for word in value)
 
     def fetched_as(self) -> list[tuple[str, str]]:
         """(own name, where it comes from) for each name of such a line."""
