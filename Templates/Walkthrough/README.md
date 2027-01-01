@@ -22,8 +22,16 @@ Pass, Fail and a note. They live in a small temporary addon, so nothing extra go
   about ten characters. A step has room for about 400 characters, and ends with the question that Pass or Fail answers.
 - R134 says how to word a step: one action, with the exact item or group named. Let the addon find one that fits in Tim's
   bags, bank and settings. `BeforeStep` returns the step's text with those names in it.
-- `CheckStep` returns what the addon itself sees wrong, which fails the step even when Tim presses Pass.
+- `CheckStep` returns what the addon itself sees wrong, which fails the step even when Tim presses Pass. The reason shows in
+  the chat, as the window goes straight on. `CheckStep` must not raise an error: Tim would see a line of code, and the step
+  couldn't be passed.
+- When something isn't ready yet, `BeforeStep` can return a text that says to wait. `reviewtests.ShowStepText(text)` then shows
+  the real one.
 - Let `BeforeStep` set up what the step needs, such as the addon's settings, and `AfterList` put Tim's own back.
+- Undo only what the try-out or its step changed. Note each change as it is made: what it is, the value before and the value it
+  got. Undo it once, and only if it still has that value. Never write back a copy of a whole list or of all settings: Tim may
+  stop halfway and play on, and would lose what he changed since.
+- He can also cancel a logout, and a try-out can be loaded again days later. Run both outside the game, with real waiting times.
 - Record what the game does in saved variables, so that a failed step can be explained without asking Tim about it.
 - `RunUnitTests` runs the addon's own automatic tests.
 - Raise `Version` when the steps change. That clears the earlier results.

@@ -131,7 +131,7 @@ Added after the approval:
 
 ## The try-out in the game
 
-A TEST addon in the Test Project, with six steps in two places. Before each step it sets up what is needed and names the exact item or group. It keeps a copy of the settings it touches, and puts them back.
+A TEST addon in the Test Project, with six steps in two places. Before each step it sets up what is needed and names the exact item or group. It notes each change that it or its step makes, and undoes only those.
 
 **By itself, as its unit tests:** InventoryCompanion's own in-game tests, and two new checks with the real panels: a change of profile settings and a marker change redraw each panel as often as the table above says. Also that the game loaded every file of the manifest, and that AutoCategory calls each of the addon's hooks once.
 
@@ -140,15 +140,23 @@ A TEST addon in the Test Project, with six steps in two places. Before each step
 - **After step 1:** the addon's lines are out of all seven lists. A copy of each is beside the list, in `icAssignmentTemplates`. AutoCategory's own lines stay, with the priorities that they had.
 - **After step 2:** the addon's lines are put back from those copies and the addon's own saved order.
 
-Before step 1 the walkthrough copies, for all seven areas, every assignment and the addon's display and matching order. After step 2 it waits until the integration says that it is available, compares both, and records each difference. Step 2 only passes if there is none. The copies in `icAssignmentTemplates` aren't compared, as they may stay there. Whether everything is the same after off and on is first tried outside the game.
+Before step 1 the walkthrough copies, for all seven areas, every assignment and the addon's display and matching order. The copy is only for comparing, and is never written back. After step 2 it compares both, and records each difference. Step 2 only passes if there is none. The copies in `icAssignmentTemplates` aren't compared, as they may stay there. Whether everything is the same after off and on is first tried outside the game.
 
 **Steps 5 and 6** pick a small group whose items are all in the backpack and may be banked, and check that the bank has room. If nothing fits, the step says so, and asks for nothing.
 
-**If Tim stops halfway or reloads,** the settings that the walkthrough touched are still put back: it saves its copy before it changes anything, and at each start puts back a copy that is still there. The run outside the game tries that after each step. The coordinator also copies the saved settings of both addons before the try-out.
+**What it undoes.** Each change is one entry in its saved variables: what it is, the value before, and the value that the try-out or its step gave it. There are four kinds: Enable, whether the tracker shows, whether all panels are hidden, and the one item that step 4 names.
+- An entry is used once. The old value is written only if the setting still has the value of the entry, and the entry goes whatever happens. So nothing that Tim changed is overwritten, and nothing is written twice.
+- This happens when a step starts afresh, at the end of a list, at a reload or logout, and at the next start.
+- At the next start nothing is written when the entry is over an hour old, or when the item list or the addon's version is another one. The chat then names what may be left.
+- At a logout the values go back at once, so that they are right on disk. If Tim cancels the logout, the open step gets its changes again.
+
+**Before steps 1 to 3** it checks that the integration is on, set up and available, that AutoCategory itself is on, and that Tamriel Trade Centre's price view is off. Otherwise these steps say why, and ask for nothing.
+
+The coordinator also copies the saved settings of both addons before the try-out.
 
 | | Place | What Tim does | What it proves |
 |---|---|---|---|
-| 1 | Anywhere, with the inventory open | Turn AutoCategory off under the addon's settings, which open by themselves. Do the addon's groups leave the backpack? | Turning off (step 5), M |
+| 1 | Anywhere | Turn AutoCategory off under the addon's settings, which open by themselves. The backpack then opens by itself. Did the addon's groups leave it? | Turning off (step 5), M |
 | 2 | The same | Turn it on again. Are the groups back in the same order? | Turning on, the order, the hooks (steps 5 and 7) |
 | 3 | The same | The set-up window opens by itself. Press Cancel. Did it close, with nothing changed? | The set-up window (step 7) |
 | 4 | The same | In the menu of the named item, choose Add to Tracked Items. Is it in the tracker at once? | E |
@@ -233,6 +241,11 @@ Outside the game it ran with the built addon, the installed AutoCategory 4.7.2, 
 - Turning the integration off and on leaves no difference in the seven lists and the addon's orders, also a second time, and also with 2e479ea.
 - Six runs with something wrong on purpose, such as Enable left on, a changed priority, or Confirm instead of Cancel: the five real mistakes fail the right step, and Confirm changes nothing.
 - Stopped in each step, before and after the player's action, with a reload and without any tidying up: in all 24 cases the settings are the same after the next start. Items already moved into the bank stay there.
-- A failed comparison of the lists keeps the copy and says so in the chat. The walkthrough never writes AutoCategory's lists itself.
+- A failed comparison of the lists only leads to a message in the chat. The walkthrough never writes AutoCategory's lists itself.
 
-**What stays unproven until the game runs it:** that the game loads the new manifest and that `ZO_CallbackObject` is there then, what the panels look like, real transfers, AutoCategory's headings in the real inventory, and real announcements of gained items and currency.
+**The try-out was mended after its review** (`C:\git\InventoryCompanion structure review 8 try-out.md`), which found 3 serious and 9 minor things. All 12 are dealt with:
+- It used to write a copied list back, and could overwrite what Tim changed since. Now it undoes single changes, as described above.
+- The stand-in for the game has real waiting times now. `run cases.py` plays 35 cases, among them playing on after a stop, a reload with Enable off, a start without TESTPanels, a start days later, a lasting difference in AutoCategory's lists, and a cancelled logout. All 35 are right. With the earlier version 32 go wrong, some only because it kept no entries.
+- The run straight through, the 24 stops and the six runs with something wrong on purpose were done again. The settings are as they were, apart from the changed priority in AutoCategory, which is now left alone and reported.
+
+**What stays unproven until the game runs it:** that the game reports a cancelled logout to the try-out, that the backpack opens over the settings, that the game loads the new manifest and that `ZO_CallbackObject` is there then, what the panels look like, real transfers, AutoCategory's headings in the real inventory, and real announcements of gained items and currency.

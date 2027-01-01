@@ -5,12 +5,14 @@
 --   RunUnitTests() returning passed, total, failures
 --   Optional: Log(...), AfterList(list),
 --   BeforeStep(step) may return the text to show in the place of the step's own, such as one that names an item,
---   CheckStep(step) may return why a step that the player passes has failed all the same
+--   CheckStep(step) may return why a step that the player passes has failed all the same. It must not raise an error
+-- It gives the addon reviewtests, with Initialize() and ShowStepText(text), which changes the text of the step that is open
 function TESTWalkthrough_Create(addon)
     local reviewtests = {}
     addon.reviewtests = reviewtests
     local remote, suite
     local listsById, testsById = {}, {}
+    local openTestId
 
     local function Log(...)
         if addon.Log then addon.Log(...) end
@@ -45,7 +47,11 @@ function TESTWalkthrough_Create(addon)
         if result == nil or result.reviewId ~= reviewId or result.nextStepNumber ~= number then
             return false, "That is not the current step."
         end
-        if failure == nil and addon.CheckStep then failure = addon.CheckStep(step) end
+        if failure == nil and addon.CheckStep then
+            failure = addon.CheckStep(step)
+            -- The window goes straight on to the next step, so the chat is the only place to say it.
+            if failure then d("[" .. addon.Name .. "] Step " .. number .. " of " .. list.label .. " failed: " .. failure) end
+        end
         if failure == nil then
             result.passed = result.passed + 1
         else
@@ -85,6 +91,12 @@ function TESTWalkthrough_Create(addon)
         remote.advanceTestEntry("unitTests")
     end
 
+    function reviewtests.ShowStepText(text)
+        testsById[openTestId].label = text
+        TimsPrivateTestSuite.RefreshGuidedTests()
+        Log("STEP TEXT", openTestId, text)
+    end
+
     function reviewtests.TriggerTestStep(reviewId, guidedTestId)
         local list, _, step = FindStep(reviewId, guidedTestId)
         local result = suite.guidedTestLists[list.id]
@@ -94,13 +106,10 @@ function TESTWalkthrough_Create(addon)
         end
         -- The tester holds the cursor during a step, so that the player couldn't play. Give the game back.
         TimsPrivateTestSuite.SetGuidedMode(true, false)
+        openTestId = guidedTestId
         Log("STEP START", guidedTestId, step.text)
         local text = addon.BeforeStep and addon.BeforeStep(step, list)
-        if text then
-            testsById[guidedTestId].label = text
-            TimsPrivateTestSuite.RefreshGuidedTests()
-            Log("STEP TEXT", guidedTestId, text)
-        end
+        if text then reviewtests.ShowStepText(text) end
     end
 
     -- The tester's small window has room for one line. Make room for a few sentences.
