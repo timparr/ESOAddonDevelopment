@@ -562,16 +562,12 @@ storage_transfer_lua = new_runtime()
 storage_transfer_lua.globals().ContextMenusSource = (
     root / "Core\\ContextMenus.lua"
 ).read_text(encoding="utf-8-sig")
-storage_transfer_lua.globals().BankTransfersSource = (
-    root / "Banking\\BankTransfers.lua"
-).read_text(encoding="utf-8-sig")
+storage_transfer_lua.globals().BankTransfersSource = addon.transfer_text()
 storage_transfer_lua.execute(
     (tests_root / "CraftBagAndFurnitureVaultWithdrawalTests.lua").read_text(encoding="utf-8-sig")
 )
 group_transfer_lua = new_runtime()
-group_transfer_lua.globals().BankTransfersSource = (
-    root / "Banking\\BankTransfers.lua"
-).read_text(encoding="utf-8-sig")
+group_transfer_lua.globals().BankTransfersSource = addon.transfer_text()
 group_transfer_lua.execute(
     (tests_root / "GroupTransferTests.lua").read_text(encoding="utf-8-sig")
 )

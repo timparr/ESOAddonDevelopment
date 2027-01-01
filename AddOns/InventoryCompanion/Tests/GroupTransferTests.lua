@@ -158,6 +158,57 @@ local function CreateGroupTransferEnvironment()
     return env
 end
 
+-- Starts each kind of storage transfer in an open house chest, and leaves it running.
+local function CreateOverlapEnvironment()
+    local e = CreateGroupTransferEnvironment()
+    e.bank, e.addon.Name = BAG_HOUSE_BANK_ONE, "TransferTests"
+    e.addon.accountWide.autoMergeChests = true
+    e.addon.accountWide.guildBankPartialWithdrawEnabled = true
+    for bag, count in pairs({ [BAG_BACKPACK] = 3, [BAG_HOUSE_BANK_ONE] = 4, [BAG_VIRTUAL] = 5, [BAG_GUILDBANK] = 6 }) do
+        e.put(bag, 0, count)
+        e.bags[bag][0].maxCount = 10
+    end
+    GetCollectibleForHouseBankBag = function() return 0 end
+    GetItemLinkName = function(link) return link end
+    d = function() end
+    GetBagSize = function() return 200 end
+    GetSlotStackSize = function(bag, slot) return e.bags[bag][slot].count, 10 end
+    FindFirstEmptySlotInBag = function(bag)
+        local slot = 0
+        while e.bags[bag][slot] do slot = slot + 1 end
+        return slot
+    end
+    GetNumBagFreeSlots = function() return 100 end
+    DoesBagHaveSpaceFor = function() return true end
+    GetSelectedGuildBankId = function() return 1 end
+    DoesPlayerHaveGuildPermission = function() return true end
+    DoesGuildHavePrivilege = function() return true end
+    IsProtectedFunction = function() return true end
+    HasCraftBagAccess = function() return true end
+    CanItemBeVirtual = function() return true end
+    SHARED_INVENTORY = { GenerateSingleSlotData = function() return {} end }
+    EVENT_MANAGER = { RegisterForEvent = function() end, AddFilterForEvent = function() end, UnregisterForEvent = function() end }
+    SOUNDS = {}
+    PlaySound = function() end
+    local callProtected = CallSecureProtected
+    CallSecureProtected = function(name, ...)
+        if name == "PickupInventoryItem" or name == "PlaceInTransfer" then return callProtected(name, ...) end
+        e.calls[#e.calls + 1] = { name, ... }
+        if name == "PlaceInInventory" then e.cursor = MOUSE_CONTENT_EMPTY end
+        return true
+    end
+    e.start = {
+        group = function() e.queue() end,
+        chest = function() e.addon.OnBankOpened(0, BAG_HOUSE_BANK_ONE) end,
+        menuMove = function() e.addon.TransferContextItem(BAG_BACKPACK, 0, 3, 3, "variant-a") end,
+        craftBagWithdrawal = function() e.addon.TransferContextItem(BAG_VIRTUAL, 0, 2, 5, "variant-a") end,
+        stow = function() e.addon.StowContextItem(0, 1, 3, "variant-a") end,
+        guildDeposit = function() e.addon.DepositGuildBankPartial(0, 1, 3) end,
+        guildWithdrawal = function() e.addon.WithdrawGuildBankPartial(0, 1, 6) end,
+    }
+    return e
+end
+
 function GetGroupTransferTests()
     return {
         {
@@ -769,6 +820,48 @@ function GetGroupTransferTests()
                 assert(#e.calls == 2 and #e.messages == 0 and #e.warnings == 2)
                 assert(not e.addon.IsGroupItemTransferRunning())
                 assert(not e.addon.IsItemTransferNotificationSuppressed())
+            end,
+        },
+        {
+            name = "Only one storage transfer runs at a time, whichever kind came first",
+            run = function()
+                local isGuildBank = { guildDeposit = true, guildWithdrawal = true }
+                local fromItemMenu = { menuMove = true, craftBagWithdrawal = true, stow = true }
+                for first in pairs(CreateOverlapEnvironment().start) do
+                    for second in pairs(CreateOverlapEnvironment().start) do
+                        local label = second .. " during " .. first
+                        local e = CreateOverlapEnvironment()
+                        e.guildOpen = isGuildBank[first] == true
+                        e.start[first]()
+                        assert(#e.calls > 0 and #e.warnings == 0, "Did not start: " .. first)
+                        e.guildOpen = false
+                        -- The first transfer may have taken the stack, and the second has to find one.
+                        e.put(BAG_BACKPACK, 0, 3)
+                        e.bags[BAG_BACKPACK][0].maxCount = 10
+                        local calls, warnings = #e.calls, #e.warnings
+                        e.start[second]()
+                        -- The item menu doesn't ask for the guild bank, which can't be open beside a chest.
+                        if fromItemMenu[second] and isGuildBank[first] then
+                            assert(#e.calls > calls and #e.warnings == warnings, label .. " is refused")
+                        else
+                            assert(#e.calls == calls, label .. " is not refused")
+                            -- Opening a chest merges nothing then, without a message.
+                            assert(#e.warnings == warnings + (second == "chest" and 0 or 1), label .. " is refused differently")
+                        end
+                    end
+                end
+            end,
+        },
+        {
+            name = "A group transfer waits until the inventory is quiet before it reports",
+            run = function()
+                local e = CreateGroupTransferEnvironment()
+                e.put(BAG_BACKPACK, 0, 5)
+                assert(e.queue())
+                e.time = e.time + 400
+                e.addon.NoteItemTransferInventoryUpdate(BAG_BACKPACK)
+                e.drain()
+                assert(e.time >= 1650 and e.addon.GetLastItemTransferResult().transferredCount == 5)
             end,
         },
     }

@@ -11,6 +11,9 @@ DATABASE_PARTS = {"Core/SettingsChecks.lua", "Core/SettingsUpgrade.lua", "Core/C
     "Tracking/CurrencyChoices.lua"}  # Not from ItemDatabase, but Notifications needs it while it loads.
 # The same for Tracking/CurrencyPanel.lua, which kept its name.
 CURRENCY_PARTS = {"Tracking/CurrencyChoices.lua", "Tracking/Notifications.lua", "Tracking/CurrencyPanel.lua"}
+# The same for Banking/BankTransfers.lua.
+TRANSFER_PARTS = {"Banking/TransferState.lua", "Banking/GuildBankTransfers.lua", "Banking/ChestMerging.lua",
+    "Banking/ItemMenuTransfers.lua", "Banking/GroupTransfers.lua", "Banking/BankTransfers.lua"}
 
 
 class AddonSource:
@@ -50,3 +53,6 @@ class AddonSource:
 
     def currency_text(self) -> str:
         return self.joined(name for name in self.files if name in CURRENCY_PARTS)
+
+    def transfer_text(self) -> str:
+        return self.joined(name for name in self.files if name in TRANSFER_PARTS)
