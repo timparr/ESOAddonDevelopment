@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for steps 1 and 2
 
-Status: checked and approved by the coordinator on 1/1/27, with two changes that are in it now. Step 1 is built and waits for its review.
+Status: checked and approved by the coordinator on 1/1/27, with two changes that are in it now. Step 1 is built, reviewed and in `main`. Step 2 is built and waits for its review.
 Issue: timparr/Issues#204
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Code: branch `feature/structure`, from `main` at 24b8ea3. All line numbers below are from there.
@@ -25,11 +25,11 @@ Steps 3 to 8 get plans of their own. This one settles their file names, so that 
 
 **Step 2 (addon code), only when the coordinator says so**
 
-- [ ] 6. Part 3 moves to `Core/CurrentSettings.lua`.
-- [ ] 7. Part 4 moves to `Tracking/Groups.lua`.
-- [ ] 8. Part 7 moves to `Tracking/ItemMatching.lua`, and the item half of part 8 to `Tracking/Notifications.lua`.
-- [ ] 9. Part 5 moves to `Tracking/GroupEditing.lua`, and part 6 to `Tracking/ListsAndUndo.lua`.
-- [ ] 10. Documents again. Then **stop** and report the exact commit. `ItemDatabase.lua` is left with two functions, which go in step 5 (D3).
+- [x] 6. Part 3 moves to `Core/CurrentSettings.lua`. Done: 4dcde98.
+- [x] 7. Part 4 moves to `Tracking/Groups.lua`. Done: aebe407, after subtask 8.
+- [x] 8. Part 7 moves to `Tracking/ItemMatching.lua`, and the item half of part 8 to `Tracking/Notifications.lua`. Done: a784e92.
+- [x] 9. Part 5 moves to `Tracking/GroupEditing.lua`, and part 6 to `Tracking/ListsAndUndo.lua`. Done: 88e3f47.
+- [x] 10. Documents again. Then **stop** and report the exact commit. `ItemDatabase.lua` is left with two functions, which go in step 5 (D3).
 
 "All checks" are the whole suite, `Compare-Moves.py`, `Check-Loading.py` and `Compare-Upgrade.py` with the saved files. Each subtask is one commit or more, and each commit passes all of them.
 
@@ -140,7 +140,7 @@ A trial run of this division on the code of 24b8ea3 placed every function and va
 | 9d5d68b4, which the spec measured | 30 | 210 | 51 | 15 | 25 |
 | 24b8ea3, after #203 | 29 | 201 | 44 | 12 | 25 |
 
-The numbers after step 1 are in the record at the end, and those after step 2 will join them.
+The numbers after steps 1 and 2 are in the record at the end.
 
 ## The scripts
 
@@ -176,7 +176,7 @@ All are in `AddOns/InventoryCompanion/Tests`, and only read.
 | `InventoryCompanion.txt` | Lists the new files. | No |
 | `.github/copilot-instructions.md` in the addon | Names the new files. | No |
 | The test scripts above | Load the new files. | No |
-| `DevDocs/AddonLoadBehaviour.md` | Its links point to the new files. | No |
+| `DevDocs/AddonLoadBehaviour.md`, the DebugPanel plan and `Processes/References/ReleaseReview.md` | They point to the new files. | No |
 
 **Shared library:** nothing moves there, and nothing new is written that it already has. The division itself is the addon's own. `CopySavedValue` stays as the spec says.
 
@@ -196,12 +196,12 @@ All are in `AddOns/InventoryCompanion/Tests`, and only read.
 
 | Criterion | Proof in these steps | Result |
 |---|---|---|
-| AC1 | `Compare-Moves.py` from 24b8ea3. Step 1 must show no difference inside a function, and step 2 only the five under "Lines that change". | Step 1: as it should be |
-| AC2 | The whole suite after every commit, with its count. Before: 609 of 609, run on 1/1/27. | Step 1: 609 of 609 |
-| AC3 | `Compare-Upgrade.py` with the saved files after every commit, and `Test-RealFileMigration.py` after subtask 4 and at the end of step 2. | Step 1: no difference |
+| AC1 | `Compare-Moves.py` from 24b8ea3. Step 1 must show no difference inside a function, and step 2 only the five under "Lines that change". | As it should be in both steps |
+| AC2 | The whole suite after every commit, with its count. Before: 609 of 609, run on 1/1/27. | Step 1: 609 of 609. Step 2: 610 of 610, one of them new |
+| AC3 | `Compare-Upgrade.py` with the saved files after every commit, and `Test-RealFileMigration.py` after subtask 4 and at the end of step 2. | No difference in either step |
 | AC4 | The review checks the tables above against the files. | Pending |
 | AC5, AC6 | Belong to step 8. | Not in these steps |
-| AC7 | `Check-Loading.py` after every commit. | Step 1: clean |
+| AC7 | `Check-Loading.py` after every commit. | Clean in both steps |
 
 **What stays unproven until the game runs it:** that the game itself loads the new manifest, and how the panels look. The in-game tests run before the release, as the spec says.
 
@@ -221,3 +221,24 @@ All are in `AddOns/InventoryCompanion/Tests`, and only read.
 - The knot grew by the two new files. They still call, and are called by, parts that later steps divide. Only step 8 ends calls.
 - `SettingsChecks.lua` hands out its names one by one, such as `checks.GetBaseline = GetBaseline`. Written as one table, they set off the suite's check that the addon replaces no game function, as some begin with `Get`.
 - The two second names, `CopySavedValue` and `PrepareProfilePreferences`, are now set earlier while loading, each still right after its function. Nothing reads them before that.
+
+**Review of step 1, round 1, 1/1/27,** by a fresh session, of afe1709: nothing serious, and nothing in the addon's code. Its four minor findings:
+1. `Compare-Moves.py` didn't notice a line that fetches another name than its own, such as `local CopyValues = checks.CopySavedValue`. It now lists such a line as a difference. The reviewer's two examples and two more wrong lines are caught.
+2. It ended with 1 for a clean move. It now recognises the lines that make a part's table, and ends with 0 for step 1.
+3. A timing test fails now and then, on old code as well. It has an issue of its own.
+4. The DebugPanel plan named the old places. It was corrected in subtask 10.
+
+**Step 2, built on 1/1/27.** Commits 4dcde98, a784e92, aebe407 and 88e3f47, with the addon's own notes for Claude in the one after.
+
+| Check, against 24b8ea3 | Result |
+|---|---|
+| The whole suite | 609 of 609 after each commit, and 610 of 610 with the new test |
+| `Compare-Moves.py` | The five functions under "Lines that change" are the only ones that changed. New are `AdvanceTrackerContext` and `SwapItemCounts`. Nothing is missing. It ends with 1 because of these. |
+| `Check-Loading.py` | 37 files load in order, and the start-up runs to its end. None of the 94 fetched names is nil, no new global variable is used, and nothing is gone. |
+| `Compare-Upgrade.py` | No difference in 306 made-up cases and 32 saved files |
+| `Test-RealFileMigration.py` | The same output as before the move for 7 real files |
+| `Count-Calls.py` | 37 files, 270 one-way pairs, 40 two-way pairs, 8 of them with what was `ItemDatabase.lua`, 33 files in the knot |
+
+- **Order:** subtask 8 came before 7. `RunWithIsolatedRuleState` needs the way into the item counts, so `Notifications.lua` had to be there first.
+- **One new test, not in the spec:** no test noticed when `SwapItemCounts` did nothing. "Tests in an isolated state leave the remembered item counts alone" does. Two tests already notice when `AdvanceTrackerContext` does nothing.
+- `ItemDatabase.lua` has 26 lines left: the two functions that go in step 5.

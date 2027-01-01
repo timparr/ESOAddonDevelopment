@@ -87,10 +87,11 @@ filesystem settings were changed.
 
 | .lua file | Existing responsibilities | Planned changes | Responsibilities added or removed | Changed scope |
 |---|---|---|---|---|
-| Core\Init.lua | Identity, saved-data loading, validation, initialization and debug routines. | Recover raw data before preparation; route the Debug Key; expose the output-aware rule clearing routine. | None | No |
+| Core\Init.lua | Identity, initialization and debug routines. | Recover raw data before preparation; route the Debug Key; expose the output-aware rule clearing routine. | None | No |
 | Core\Constants.lua | Defaults/constants. | Add agreed panel-state defaults and documented message bound if needed. | None | No |
 | Core\DiagnosticLog.lua | Bounded persistent diagnostics and report storage. | Notify panel of new reports/clear results without duplicating store; preserve unavailable reason. | None | No |
-| Tracking\ItemDatabase.lua | Saved-profile preparation/validation and item/group data. | Extract raw-root candidate preparation and reuse it for validation/restore; notify guide context changes. | None | No |
+| Core\SettingsUpgrade.lua | Saved-profile preparation and validation at login. | Extract raw-root candidate preparation and reuse it for validation/restore. | None | No |
+| Tracking\ListsAndUndo.lua | Profile copies, list switches and undo. | Notify guide context changes. | None | No |
 | Core\ScanPerformance.lua | Performance runners and reports. | Optional diagnostic output callbacks; preserve existing callback reports and CLI behavior. | None | No |
 | Core\AutoCategoryInvestigation.lua | Confirmed item-transfer investigation and reporting. | Carry output/completion callbacks through dialogs and asynchronous work. | None | No |
 | Tracking\AutoCategoryIntegration.lua | Integration lifecycle, test mutations and verification. | Add output-aware test exports/dialog callbacks and use returned verification reports for panel runs. | None | No |
@@ -119,7 +120,7 @@ required by review finding DP3, not new tests or changes to product behavior.
 ## Current implementation and prior art
 
 - `Core\Init.lua`: `Initialize()` prepares profiles before ZOS constructors;
-  `ValidateDebugSettings()` permits only `autoCategoryRemovedLines` inside
+  `ValidateDebugSettings()`, in `Core\SettingsUpgrade.lua`, permits only `autoCategoryRemovedLines` inside
   `accountWide.debug`. New panel state must not be added there unvalidated.
   `this.Debug()` currently calls `TTCGuidedTests.Press()`
   then `RunTests("copy autocategory")`.
@@ -138,9 +139,9 @@ required by review finding DP3, not new tests or changes to product behavior.
 - `Core\DiagnosticLog.lua`: `GetStore()` returns store plus unavailable reason;
   `RecordTestReport()` returns a report or explicit recording failure.
   Existing bounds are 1,000 events, 2,000 samples and 10 reports.
-- `Tracking\ItemDatabase.lua`: exported `CopySavedValue` copies scalar saved
-  trees. `CopyProfile`/`CopyItemListProfile` intentionally copy selected fields
-  and are not whole-settings snapshot methods. `PrepareSavedVariables()` reads
+- `Core\SettingsChecks.lua`: exported `CopySavedValue` copies scalar saved
+  trees. In `Tracking\ListsAndUndo.lua`, `CopyProfile`/`CopyItemListProfile` intentionally copy selected fields
+  and are not whole-settings snapshot methods. In `Core\SettingsUpgrade.lua`, `PrepareSavedVariables()` reads
   the global, prepares all profiles and publishes conversions; it cannot be
   called on a live temporary tree before interrupted recovery.
 - `Tracking\PanelLayout.lua` owns normal scene/global-hide behavior. The debug
@@ -455,7 +456,7 @@ Task 3 also directly depends on Task 4. Numbering does not imply execution order
   supplies the later controls, and Task 3 wires guided actions to it.
 - Spec coverage: AC8, AC11 and persistence portion of AC10.
 - Files/methods: create `Core\DebugSettingsBackup.lua`; modify
-  `Core\Init.lua`, `Core\Constants.lua`, `Tracking\ItemDatabase.lua`,
+  `Core\Init.lua`, `Core\Constants.lua`, `Core\SettingsUpgrade.lua`,
   `Core\DebugPanel.lua` and required manifest load order.
 - Contracts: propose `DebugSettingsBackup.ValidateProfiles(savedRoot)` before
   constructors; shared `CaptureSettingsTree(savedRoot)` deep-copies the complete

@@ -2219,6 +2219,23 @@ function this.GetTrackerPanelTests()
         Equal(scroll.offset, 0)
     end)
 
+    Add("Tests in an isolated state leave the remembered item counts alone", function()
+        local swap, remembered = this.Notifications.SwapItemCounts, { [101] = 5 }
+        local before = swap(remembered)
+        for _, fails in ipairs({ false, true }) do
+            local inside
+            local ok = pcall(this.RunWithIsolatedRuleState, function()
+                inside = swap({ [101] = 9 })
+                assert(not fails, "deliberate failure")
+            end)
+            Equal(ok, not fails, "The result of the test is passed on")
+            assert(inside ~= remembered and next(inside) == nil, "An isolated test starts without counts")
+            local after = swap(remembered)
+            assert(after == remembered and after[101] == 5, "The counts from before come back")
+        end
+        swap(before)
+    end)
+
     Add("Tracker context revision changes only at profile and reset boundaries", function()
         Setup({ 2 }, 5, false)
         local context, revision = this.GetTrackerContext()
