@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 7
 
-Status: approved by the coordinator on 1/1/27 as written, D1 to D3 included. Not built yet: it waits for the review of step 6.
+Status: approved by the coordinator on 1/1/27 as written, D1 to D3 included. Built, and waits for its review.
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -13,10 +13,10 @@ Three jobs exist twice. Step 7 makes one of each, and what the player sees stays
 
 ## Subtasks
 
-- [ ] 1. Three new tests in `AutoCategoryIntegrationTests.lua` (see "New tests"). Tested by: the whole suite on the unchanged addon.
-- [ ] 2. `GetAutoCategoryProfile` goes. The tests that use it change with it, as some put their own function in its place. Tested by: all checks.
-- [ ] 3. One `InstallExternalHooks`. Tested by: all checks.
-- [ ] 4. One `ShowInitialSetup`. Tested by: all checks. Then **stop** and report the exact commits for the review.
+- [x] 1. Three new tests in `AutoCategoryIntegrationTests.lua` (see "New tests"). Tested by: the whole suite on the unchanged addon.
+- [x] 2. `GetAutoCategoryProfile` goes. The tests that use it change with it, as some put their own function in its place. Tested by: all checks.
+- [x] 3. One `InstallExternalHooks`. Tested by: all checks.
+- [x] 4. One `ShowInitialSetup`. Tested by: all checks. Then **stop** and report the exact commits for the review.
 
 Each subtask is a commit of its own. No file is added, so the manifest and the addon's notes for Claude stay as they are.
 
@@ -174,13 +174,32 @@ All three pass on the unchanged addon and on the trial.
 
 | Criterion | Proof in this step | Result |
 |---|---|---|
-| AC2 | The whole suite. Before: 621 of 621. After: 624. The trial on 1375bb4 has 617 and 620, as it lacks the three tests of step 6 and one from the review of step 5. | Pending |
-| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. | Pending |
+| AC2 | The whole suite. Before: 621 of 621. After: 624. The trial on 1375bb4 has 617 and 620, as it lacks the three tests of step 6 and one from the review of step 5. | 629 of 629. Before: 626, with five more tests from the review of step 6 |
+| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. | No difference |
 | AC4 | Nothing moves to another file. | Pending |
-| AC7 | `Check-Loading.py`, with the one line above. | Pending |
+| AC7 | `Check-Loading.py`, with the one line above. | As planned |
 
 **A trial** of exactly these commits, on scratch copies of 1375bb4 and of the tests: the suite gives 620 of 620 on the unchanged addon with the new tests, and 620 of 620 after the three jobs. Upgrading gives no difference in the 306 made-up cases, the 32 saved files, and the seven files of `Test-RealFileMigration.py`.
 
 **What stays unproven until the game runs it:** the hooks and the set-up window with the real AutoCategory. The version installed on this PC has the function for renaming that the sixth hook needs.
 
 ## Implementation record and deviations
+
+**Built on 1/1/27,** as planned, on d5d1b1b. Each job is a commit of its own, compared with the commit before it:
+
+| Check | f63ae53 (job 1) | 62f3d85 (job 2) | 2e479ea (job 3) |
+|---|---|---|---|
+| The whole suite | 629 of 629 | 629 of 629 | 629 of 629 |
+| `Compare-Moves.py` | 25 changed, 1 missing | 1 changed, 3 missing, 2 new | 1 changed, 2 missing, 1 new |
+| `Check-Loading.py` | One problem, as planned: `GetAutoCategoryProfile` is gone. 217 fetched names. | No problem, 217 fetched names | No problem, 216 fetched names |
+| `Compare-Upgrade.py` | No difference in 306 made-up cases and 32 saved files | The same | The same |
+| `Test-RealFileMigration.py` | The same output for 7 real files | The same | The same |
+
+- The three new tests passed on the unchanged addon first (629 of 629).
+- All three jobs together, against d5d1b1b: 25 changed, 6 missing and 3 new, as planned.
+- Replacing the name in the files of d5d1b1b gives those of f63ae53 byte for byte, apart from `CurrentSettings.lua`, which also loses the function.
+- The bodies of `InstallLifecycleHooks`, `InstallRenameHook` and `ShowSetupDialog` are the old ones word for word, apart from the name of job 1.
+- I put the 11 faults into copies of the built code: each is noticed.
+- Calls between files: 47 files, 342 one-way pairs, 46 two-way pairs and 43 files in the knot, as before the step.
+
+Nothing differs from the plan, apart from the number of tests.
