@@ -60,8 +60,9 @@ shared = {}
 for entry in after:
     for name in entry.shares():
         shared.setdefault((entry.file, name), entry.line)
-outdated = [(entry, name, shared[entry.file, name]) for entry in after for name in sorted(entry.assigned())
-    if (entry.file, name) in shared]
+# A value that is set while the file loads, before the line that shares it, can't go out of date.
+outdated = [(entry, name, shared[entry.file, name]) for entry in after for name, later in sorted(entry.assigned().items())
+    if (entry.file, name) in shared and (later or entry.line > shared[entry.file, name])]
 total = len(before), len(after)
 stayed = pair(before, after, lambda entry: (entry.file, entry.names, entry.text))
 moved = pair(before, after, lambda entry: (entry.names, entry.text))

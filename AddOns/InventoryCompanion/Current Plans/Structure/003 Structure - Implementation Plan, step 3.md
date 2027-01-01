@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 3
 
-Status: checked and approved by the coordinator on 1/1/27, D1 to D4 included. Built, and waits for its review.
+Status: checked and approved by the coordinator on 1/1/27, D1 to D4 included. Built, reviewed and in `main` at c7a2bfb.
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -118,7 +118,7 @@ None inside a function. `Compare-Moves.py` should list no function, and end with
 | AC1 | `Compare-Moves.py` from b6fb2cf shows no difference inside a function. | None |
 | AC2 | The whole suite. Before: 610 of 610. | 610 of 610 |
 | AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4, but the checks take seconds. | No difference |
-| AC4 | The review checks the lists above against the files. | Pending |
+| AC4 | The review checks the lists above against the files. | As it should be |
 | AC7 | `Check-Loading.py`. | Clean |
 
 **A trial** of exactly this division, on a scratch copy of b6fb2cf, passed every one of these checks: 71 statements moved word for word, with none changed, missing or new; 38 files loaded with 104 fetched names and no problem; 610 of 610 tests; and no difference in any upgrade.
@@ -139,3 +139,9 @@ None inside a function. `Compare-Moves.py` should list no function, and end with
 | `Count-Calls.py` | 38 files, 279 one-way pairs, 41 two-way pairs, 34 files in the knot, as in the trial |
 
 **The timing tests, apart from the rest:** in one run of the trial, with all checks at once on a busy PC, two of them failed: "Tracker large-group expansion and refresh" with 3,020 ms, and "Tracker warmed synthetic refresh workloads" with 451 ms. Run alone they pass on both versions. The five refreshes of the first took 842 ms on b6fb2cf and 626 ms on the trial, and the limit is 1,500. The two parts of the second took 81 and 621 ms on b6fb2cf, and 44 and 535 ms on the trial, with limits of 250 and 1,500. Neither failed in the run on the built code.
+
+**Review of step 3, 1/1/27,** by a fresh session, of c7a2bfb: nothing serious, and nothing in the addon's code. Its two minor findings, both in the check for values that go out of date:
+1. It missed a value that is set right after a line ending in `]`, a function that fills in a name declared before (`function Later()`), and a function that sets an outer variable with the name of the local it is stored in. All three are seen now. I tried them with other made-up cases, 23 in all, and each came out right.
+2. It reported a value that is only set while the file loads, before the line that hands it out. Such a value is left out now. Handed out before it is set, it is still reported. Both were tried on a copy.
+
+Run again after that, the script still lists no value that goes out of date for steps 1, 2 and 3, and still all seven in the copy with the fault from the review of step 2.
