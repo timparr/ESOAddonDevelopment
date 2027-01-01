@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 7
 
-Status: approved by the coordinator on 1/1/27 as written, D1 to D3 included. Built, and waits for its review.
+Status: approved by the coordinator on 1/1/27 as written, D1 to D3 included. Built, reviewed clean and in `main` (2e479ea).
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -176,7 +176,7 @@ All three pass on the unchanged addon and on the trial.
 |---|---|---|
 | AC2 | The whole suite. Before: 621 of 621. After: 624. The trial on 1375bb4 has 617 and 620, as it lacks the three tests of step 6 and one from the review of step 5. | 629 of 629. Before: 626, with five more tests from the review of step 6 |
 | AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. | No difference |
-| AC4 | Nothing moves to another file. | Pending |
+| AC4 | Nothing moves to another file. | As it should be |
 | AC7 | `Check-Loading.py`, with the one line above. | As planned |
 
 **A trial** of exactly these commits, on scratch copies of 1375bb4 and of the tests: the suite gives 620 of 620 on the unchanged addon with the new tests, and 620 of 620 after the three jobs. Upgrading gives no difference in the 306 made-up cases, the 32 saved files, and the seven files of `Test-RealFileMigration.py`.
@@ -203,3 +203,11 @@ All three pass on the unchanged addon and on the trial.
 - Calls between files: 47 files, 342 one-way pairs, 46 two-way pairs and 43 files in the knot, as before the step.
 
 Nothing differs from the plan, apart from the number of tests.
+
+**Review of step 7, 1/1/27,** by a fresh session, of 2e479ea: nothing wrong in the addon's code, and two minor findings in the tests. They missed seven faults in the lines of jobs 2 and 3, before this step as well. Four new tests notice the faults numbered 1, 2, 3 and 6 in the review, one each:
+- 1: "AutoCategory hooks that an error left out are installed when the integration is turned on again"
+- 2: "AutoCategory renaming a category with wrong names stops the integration and raises nothing"
+- 3: "AutoCategory renaming a category changes the order of the list in use, and not the other one"
+- 6: "AutoCategory without its refresh function stops the integration with a message"
+
+All four pass on 2e479ea, and each fails on a copy with its fault put in. The other three faults need no test, as the coordinator decided, and neither do the 28 places of job 1. The second finding was a name: the test without the rename function turns the integration on again, and doesn't use the retry. Its name says so now.

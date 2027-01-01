@@ -2760,7 +2760,7 @@ function this.GetAutoCategoryIntegrationTests()
             end,
         },
         {
-            name = "AutoCategory without its rename function stops the integration, and a retry adds only that hook",
+            name = "AutoCategory without its rename function stops the integration, and turning it on again adds only that hook",
             run = function()
                 PrepareActive({ alpha = { autoCategoryEnabled = true } })
                 local reloaded, RestoreIntegration = ReloadIntegration()
@@ -2785,6 +2785,97 @@ function this.GetAutoCategoryIntegrationTests()
                 for _, name in ipairs({ "before UpdateCurrentSavedVars", "UpdateCurrentSavedVars", "RefreshCurrentList",
                     "cacheInitBag", "cacheInitialize", "renameBagRule" }) do
                     assert(counts[name] == 1, name .. " was hooked " .. tostring(counts[name]) .. " times")
+                end
+            end,
+        },
+        {
+            name = "AutoCategory hooks that an error left out are installed when the integration is turned on again",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                local reloaded, RestoreIntegration = ReloadIntegration()
+                AutoCategory.Inited = false
+                AutoCategory.Plugins = {}
+                InstallHooks()
+                local counts, broken = {}, true
+                ZO_PostHook = function(_, name)
+                    if broken and name == "cacheInitBag" then error("synthetic hook failure") end
+                    counts[name] = (counts[name] or 0) + 1
+                end
+                reloaded.Initialize()
+                local stopped, early = this.autoCategoryFailure, counts.cacheInitialize
+                this.autoCategoryFailure, broken = nil, false
+                reloaded.OnEnablementChanged(true)
+                local failure = this.autoCategoryFailure
+                RestoreIntegration()
+                assert(stopped and stopped:find("synthetic hook failure", 1, true), stopped)
+                assert(early == nil and failure == nil, failure)
+                for _, name in ipairs({ "cacheInitBag", "cacheInitialize", "renameBagRule" }) do
+                    assert(counts[name] == 1, name .. " was hooked " .. tostring(counts[name]) .. " times")
+                end
+            end,
+        },
+        {
+            name = "AutoCategory without its refresh function stops the integration with a message",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                local reloaded, RestoreIntegration = ReloadIntegration()
+                AutoCategory.Inited = false
+                AutoCategory.Plugins = {}
+                InstallHooks()
+                AutoCategory.RefreshCurrentList = nil
+                reloaded.Initialize()
+                local failure = this.autoCategoryFailure
+                RestoreIntegration()
+                assert(failure and failure:find("refresh hook target is unavailable", 1, true), failure)
+            end,
+        },
+        {
+            name = "AutoCategory renaming a category with wrong names stops the integration and raises nothing",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                local reloaded, RestoreIntegration = ReloadIntegration()
+                AutoCategory.Inited = false
+                AutoCategory.Plugins = {}
+                local hooks = InstallHooks()
+                reloaded.Initialize()
+                AutoCategory.Inited = true
+                local before = this.autoCategoryFailure
+                local ok, raised = pcall(hooks.renameBagRule, "Selling", "")
+                local failure = this.autoCategoryFailure
+                RestoreIntegration()
+                assert(before == nil, before)
+                assert(ok, raised)
+                assert(failure and failure:find("rename hook supplied invalid names", 1, true), failure)
+            end,
+        },
+        {
+            name = "AutoCategory renaming a category changes the order of the list in use, and not the other one",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                local reloaded, RestoreIntegration = ReloadIntegration()
+                AutoCategory.Inited = false
+                AutoCategory.Plugins = {}
+                local hooks = InstallHooks()
+                reloaded.Initialize()
+                AutoCategory.Inited = true
+                for _, profile in ipairs({ this.accountWide, this.character }) do
+                    for _, context in ipairs(contexts) do
+                        profile.autoCategoryOrder.contexts[context.key] = { display = { "ac:Selling" },
+                            matching = { "ac:Selling" }, hidden = { ["ac:Selling"] = true }, displayPositions = {} }
+                    end
+                end
+                this.character.useCharacterItemList = true
+                hooks.renameBagRule("Selling", "Sale")
+                this.character.useCharacterItemList = false
+                local failure = this.autoCategoryFailure
+                RestoreIntegration()
+                assert(failure == nil, failure)
+                for _, context in ipairs(contexts) do
+                    for profile, reference in pairs({ [this.character] = "ac:Sale", [this.accountWide] = "ac:Selling" }) do
+                        local order = profile.autoCategoryOrder.contexts[context.key]
+                        assert(order.display[1] == reference and order.matching[1] == reference
+                            and order.hidden[reference] == true, context.key .. " should have " .. reference)
+                    end
                 end
             end,
         },

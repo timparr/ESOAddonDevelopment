@@ -1,6 +1,6 @@
 # InventoryCompanion structure: specification
 
-Status: planned, reviewed and accepted by Tim on 31/12/26. Steps 1 to 6 are built, reviewed and in `main`. Step 7 is being built, and step 8 isn't started.
+Status: planned, reviewed and accepted by Tim on 31/12/26. Steps 1 to 7 are built, reviewed and in `main`. Step 8 is being built.
 Issues: timparr/Issues#32, with the steps in #204, #205 and #240
 Owner: @Tim-P
 Updated: 1/1/27
