@@ -346,7 +346,7 @@ are claimed.
 - [Settings](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Settings.lua>) currently has a disabled
   `TTC (planned)` submenu with disabled example thresholds; it does not
   implement the integration.
-- [Group matching](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) combines Include and
+- [Group matching](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemMatching.lua>) combines Include and
   Exclude conditions and treats unevaluable Exclude filters conservatively.
   The [user manual](<../../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Project/Publishing/Source Documents/UserManual.bbcode>)
   describes group editing, FCO lifecycle, and per-area AutoCategory ordering.

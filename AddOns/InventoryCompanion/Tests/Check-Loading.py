@@ -3,7 +3,9 @@
 python Check-Loading.py ADDON_ROOT BEFORE [--library-root FOLDER]
 BEFORE is a commit or tag that is known to work. Ends with 1 when something is wrong:
 - a file doesn't load, or the start-up stops (what draws panels is replaced by stand-ins)
-- a name that a file fetches from another table while it loads is nil at that moment, or is replaced there later
+- a name that a file fetches from another table while it loads is nil at that moment, or a later file replaces it there
+  or takes it out
+- code calls a function of one of the addon's tables, such as this.Part.Name(), that is not there after loading
 - a file uses a global variable that no file used in BEFORE, which is what a forgotten local becomes
 - a function or table that InventoryCompanion had in BEFORE is gone
 - the manifest and the folder don't hold the same Lua files
@@ -18,7 +20,7 @@ from lupa.lua51 import LuaRuntime
 from addon_source import AddonSource
 from game_stand_ins import STUBS
 from library_source import LibrarySource, addon_folder
-from lua_reader import statements
+from lua_reader import statements, tokens
 
 parser = argparse.ArgumentParser()
 parser.add_argument("addon_root", type=Path)
@@ -50,10 +52,21 @@ EVENT_MANAGER = { RegisterForEvent = function(_, _, event, callback)
     RegisterForUpdate = function() end, UnregisterForUpdate = function() end }
 function zo_callLater() return 1 end
 missing, fetched = {}, {}
-function CheckFetched(file, name, value, now)
+function CheckFetched(file, name, origin, value, now)
     if value == nil then missing[#missing + 1] = file .. " fetches " .. name .. ", which is nil" end
+    local _, atEnd = pcall(now)  -- After the whole file: one that keeps the original and then wraps it is fine.
     fetched[#fetched + 1] = function()
-        if now() and now() ~= value then missing[#missing + 1] = file .. " fetches " .. name .. ", which a later file replaces" end
+        local ok, later = pcall(now)
+        if not ok then later = nil end
+        if later == atEnd then return end
+        missing[#missing + 1] = file .. " fetches " .. origin .. ", which a later file "
+            .. (later == nil and "takes out" or "replaces")
+    end
+end
+function CheckCalled(file, part, name)
+    local value = InventoryCompanion[part]
+    if value == nil or type(value) == "table" and value[name] == nil then
+        missing[#missing + 1] = file .. " calls " .. part .. "." .. name .. ", which is not there"
     end
 end
 """
@@ -97,6 +110,23 @@ end
 """
 
 
+def calls(source: str) -> set[tuple[str, str]]:
+    """(table, function) of each call such as this.Part.Name(), also through a local part = this.Part."""
+    words = ["", *(token[2] for token in tokens(source)), "", "", "", "", ""]
+    own = ("this", "InventoryCompanion")
+    parts = {words[i + 1]: words[i + 5] for i, word in enumerate(words[:-6]) if word == "local" and words[i + 2] == "="
+        and words[i + 3] in own and words[i + 4] == "." and words[i + 6] not in (".", ":", "(", "[", "or", "and", "{")}
+    found = set()
+    for i, word in enumerate(words[:-5]):
+        if words[i - 1] in (".", ":", "function"):
+            continue
+        if word in own and words[i + 1] == words[i + 3] == "." and words[i + 5] == "(":
+            found.add((words[i + 2], words[i + 4]))
+        elif word in parts and words[i + 1] == "." and words[i + 3] == "(":
+            found.add((parts[word], words[i + 2]))
+    return found
+
+
 def run(source: AddonSource):
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(STUBS)
@@ -107,13 +137,16 @@ def run(source: AddonSource):
         text = source.read(name)
         names = [pair for entry in statements(text, name)[0] if entry.fetched() for pair in entry.fetched_as()]
         fetched += len(names)
-        text += "".join(f'\nCheckFetched("{name}", "{found}", {found}, function() return {origin if origin.endswith("." + found) else "nil"} end)'
-            for found, origin in names)  # Another name keeps the original of a function that is then replaced.
+        text += "".join(f'\nCheckFetched("{name}", "{found}", "{origin}", {found}, function() return {origin} end)'
+            for found, origin in names)
         try:
             lua.execute(text, name="@" + name)
         except Exception as error:
             problems.append(f"{name} doesn't load: {error}")
     lua.execute("for _, check in ipairs(fetched) do check() end")
+    for name in source.files:
+        for part, inner in sorted(calls(source.read(name))):
+            lua.globals().CheckCalled(name, part, inner)
     problems += list(lua.globals().missing.values())
     lua.execute(NAMES)
     public = dict(lua.globals().names.items())

@@ -3215,7 +3215,7 @@ function this.GetAutoCategoryIntegrationTests()
             end,
         },
         {
-            name = "AutoCategory status tells what a retry and a reset are doing, and how they ended",
+            name = "AutoCategory status tells what a retry, a repair and a reset are doing, and how they ended",
             run = function()
                 PrepareActive({ alpha = { autoCategoryEnabled = true } })
                 this.RefreshAutoCategoryUI = function() end
@@ -3231,10 +3231,48 @@ function this.GetAutoCategoryIntegrationTests()
                 integration.Fail("synthetic failure")
                 assert(integration.RetrySynchronization(), this.autoCategoryFailure)
                 CheckStatus("Retrying AutoCategory synchronization.")
+                integration.InjectTestAssignment()
+                integration.Fail("synthetic failure")
+                assert(integration.ShowAssignmentRepair())
+                during = nil
+                ConfirmSetup()
+                CheckStatus("Repairing AutoCategory assignments.")
                 assert(integration.ShowIntegrationReset())
                 ConfirmSetup()
                 ConfirmSetup()
                 CheckStatus("Rebuilding AutoCategory integration.")
+            end,
+        },
+        {
+            name = "An error in any function that changes the AutoCategory integration stops it, and doesn't reach the caller",
+            run = function()
+                local state = this.GetAutoCategoryState
+                local function NoState() error("synthetic state failure") end
+                for _, case in ipairs({
+                    { "Initialize", integration.Initialize, "synthetic state failure", NoState },
+                    { "OnRuleMutation", originalOnRuleMutation, "synthetic state failure", NoState, "rename", "alpha" },
+                    { "OnProfileChanged", integration.OnProfileChanged, "synthetic state failure", NoState },
+                    { "OnEnablementChanged", originalOnEnablementChanged, "enablement must be boolean", state, "yes" },
+                    { "ProjectAutoCategory", integration.ProjectAutoCategory, "Active profiles changed", state, {} },
+                    { "MoveEntries", integration.MoveEntries, "Unknown AutoCategory context", state, {}, "nowhere" },
+                    { "CopyBothOrders", integration.CopyBothOrders, "Unknown AutoCategory copy context", state, "nowhere", "bank" },
+                    { "CompleteInitialSetup", integration.CompleteInitialSetup, "Unknown AutoCategory starting preset", state, "nowhere" },
+                    { "SetEntryIncluded", integration.SetEntryIncluded, "Invalid AutoCategory inclusion change", state },
+                }) do
+                    local name, operation, expected = case[1], case[2], case[3]
+                    PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                    if name == "Initialize" then
+                        AutoCategory.Inited = false
+                        AutoCategory.Plugins = {}
+                    end
+                    assert(not integration.IsFaulted(), this.autoCategoryFailure)
+                    this.GetAutoCategoryState = case[4]
+                    local ok, result = pcall(operation, case[5], case[6])
+                    this.GetAutoCategoryState = state
+                    assert(ok and result == false, name .. " passes its error on: " .. tostring(result))
+                    assert(integration.IsFaulted() and this.autoCategoryFailure:find(expected, 1, true),
+                        name .. ": " .. tostring(this.autoCategoryFailure))
+                end
             end,
         },
         {

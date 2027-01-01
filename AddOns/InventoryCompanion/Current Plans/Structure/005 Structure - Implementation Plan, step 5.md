@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 5
 
-Status: approved by the coordinator on 1/1/27 as written, D1 to D5 included. Built, and waits for its review.
+Status: approved by the coordinator on 1/1/27 as written, D1 to D5 included. Built, reviewed clean and in `main` (1375bb4).
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -87,13 +87,13 @@ New are the five functions marked "new" above. So the script ends with 1, and li
 
 ## New tests
 
-I put 14 faults into copies of the trial: one in each changed or new line, and one in the wrapping of the nine functions. The tests that exist missed nine.
+I put 14 faults into copies of the trial: in the changed and new lines, apart from the status of a repair, and one in the wrapping of the nine functions. The tests that exist missed nine.
 
 - **"AutoCategory status tells what a retry and a reset are doing, and how they ended"**
 - **"AutoCategory counts as being brought in line only until its refresh ends or fails"**
 - **"A failure and a reset cancel the AutoCategory synchronization that was still waiting"**
 
-All three pass on the unchanged addon and on the trial. With them, 13 of the 14 faults are noticed. The last one leaves out `EndProjection` in the reset. Nothing can show it, as `ProjectPlans` always ends the projection itself. The line stays, because it is there today.
+All three pass on the unchanged addon and on the trial. With them, 13 of the 14 faults are noticed. The review found four more that weren't (see the end of this plan). The last of the 14 leaves out `EndProjection` in the reset. Nothing can show it, as `ProjectPlans` always ends the projection itself. The line stays, because it is there today.
 
 **One existing helper changes:** four tests load the integration a second time and then put the first one back. They now put back the tables of its parts as well. What they check stays the same.
 
@@ -139,7 +139,7 @@ Most of the new pairs are among the six. All but `AutoCategoryWindows` and the t
 | AC1 | `Compare-Moves.py` lists only what is under "Lines that change". | As planned |
 | AC2 | The whole suite. Before: 612 of 612. After: 615. | 617 of 617, with two more tests from the review of step 4 |
 | AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | No difference |
-| AC4 | The review checks the table of files against the code. | Pending |
+| AC4 | The review checks the table of files against the code. | As it should be |
 | AC7 | `Check-Loading.py`. | Clean |
 
 **A trial** of exactly this division, on scratch copies of e8bec5b and of the tests: `Compare-Moves.py` lists the 8 changed and 5 new functions, and nothing else. 46 files load with 209 fetched names and no problem. The suite gives 615 of 615, on the unchanged addon as well. There is no difference in 306 made-up cases and 32 saved files. `Test-RealFileMigration.py` wasn't run on the trial.
@@ -165,3 +165,11 @@ The timing tests passed in that run, with all checks at once. The 14 faults were
 `Processes/References/ReleaseReview.md` didn't name the old files, so it didn't change. The old TTC integration plan, a plan of QuestBlocker and the addon's own `ReleaseReview.md` still do, as records of work that was done before.
 
 **The test with the real AutoCategory,** `Run-AutoCategorySpike.py`, can't run with version 4.7.2, and couldn't before this step. Its stand-ins are older, and its cases add their rules with AutoCategory's own `RulesW:AddRule`, which raises an error in that version. The addon doesn't use that function. Mending the test is an issue of its own. Here it only loads the files that replaced the old ones.
+
+**Review of step 5, 1/1/27,** by a fresh session, of 1375bb4: nothing serious, and nothing in the addon's code. Its four minor findings, all in the tests, a check script and the documents:
+1. No test noticed when a repair doesn't set its status, and this plan said that only one fault goes unnoticed. The status test now covers a repair too, and the text under "New tests" is corrected.
+2. No test noticed when `OnRuleMutation`, `OnEnablementChanged` or `CopyBothOrders` loses its wrapper. "An error in any function that changes the AutoCategory integration stops it, and doesn't reach the caller" goes through all nine.
+3. `Check-Loading.py` missed three kinds of wrong names. It now reports a replaced function that was fetched under another name, unless that is in the file that replaces it. It also reports one that a later file takes out, and a call such as `this.Part.Name()` to something that isn't there.
+4. The TTC specification still linked to `ItemDatabase.lua`. It links to `ItemMatching.lua` now. The addon's notes for Claude name an old place of `AutoCategoryIntegration.md`, which is mended with step 6's change to those notes.
+
+Both tests also pass on e8bec5b. I put 17 faults into copies of 1375bb4: each of the nine without its wrapper, two in the status of a repair, and six wrong names. All were noticed, apart from the one that should not be: a file that keeps the original of a function that it replaces itself.
