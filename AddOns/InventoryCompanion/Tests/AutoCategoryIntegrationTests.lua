@@ -2737,6 +2737,85 @@ function this.GetAutoCategoryIntegrationTests()
             end,
         },
         {
+            name = "AutoCategory hooks are installed once, also when the integration is turned off and on again",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                local reloaded, RestoreIntegration = ReloadIntegration()
+                AutoCategory.Inited = false
+                AutoCategory.Plugins = {}
+                InstallHooks()
+                local order = {}
+                ZO_PreHook = function(_, name) order[#order + 1] = "before " .. name end
+                ZO_PostHook = function(_, name) order[#order + 1] = name end
+                reloaded.Initialize()
+                for _ = 1, 2 do
+                    reloaded.OnEnablementChanged(false)
+                    reloaded.OnEnablementChanged(true)
+                end
+                local failure = this.autoCategoryFailure
+                RestoreIntegration()
+                assert(failure == nil, failure)
+                assert(table.concat(order, ",") == "before UpdateCurrentSavedVars,UpdateCurrentSavedVars,"
+                    .. "RefreshCurrentList,cacheInitBag,cacheInitialize,renameBagRule", table.concat(order, ","))
+            end,
+        },
+        {
+            name = "AutoCategory without its rename function stops the integration, and a retry adds only that hook",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                local reloaded, RestoreIntegration = ReloadIntegration()
+                AutoCategory.Inited = false
+                AutoCategory.Plugins = {}
+                InstallHooks()
+                local counts = {}
+                ZO_PreHook = function(_, name) counts["before " .. name] = (counts["before " .. name] or 0) + 1 end
+                ZO_PostHook = function(_, name) counts[name] = (counts[name] or 0) + 1 end
+                local rename = AutoCategory.renameBagRule
+                AutoCategory.renameBagRule = nil
+                reloaded.Initialize()
+                local stopped, lifecycle, renamed = this.autoCategoryFailure, counts.cacheInitBag, counts.renameBagRule
+                this.autoCategoryFailure = nil
+                AutoCategory.renameBagRule = rename
+                reloaded.OnEnablementChanged(true)
+                local failure = this.autoCategoryFailure
+                RestoreIntegration()
+                assert(stopped and stopped:find("renameBagRule", 1, true), stopped)
+                assert(lifecycle == 1 and renamed == nil)
+                assert(failure == nil, failure)
+                for _, name in ipairs({ "before UpdateCurrentSavedVars", "UpdateCurrentSavedVars", "RefreshCurrentList",
+                    "cacheInitBag", "cacheInitialize", "renameBagRule" }) do
+                    assert(counts[name] == 1, name .. " was hooked " .. tostring(counts[name]) .. " times")
+                end
+            end,
+        },
+        {
+            name = "AutoCategory setup reports a failure instead of raising it, and only a reset opens it after one",
+            run = function()
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                this.RefreshAutoCategoryUI = function() end
+                assert(integration.ProjectAutoCategory())
+                shownSetup = nil
+                local available = integration.IsAvailable
+                integration.IsAvailable = function() return false end
+                local ok, result = pcall(integration.ShowInitialSetup)
+                integration.IsAvailable = available
+                assert(ok and result == false and shownSetup == nil)
+                assert(integration.IsFaulted()
+                    and this.autoCategoryFailure:find("AutoCategory integration is unavailable", 1, true))
+                assert(integration.ShowInitialSetup() == false and shownSetup == nil)
+                local data = {}
+                assert(integration.ShowInitialSetup(data) == false)
+                assert(shownSetup and shownSetup.data.resetExpected == data)
+                local showDialog = ZO_Dialogs_ShowDialog
+                ZO_Dialogs_ShowDialog = function() error("synthetic dialog failure") end
+                this.autoCategoryFailure = nil
+                local raised, failure = pcall(integration.ShowInitialSetup, data)
+                ZO_Dialogs_ShowDialog = showDialog
+                assert(not raised and tostring(failure):find("synthetic dialog failure", 1, true)
+                    and not integration.IsFaulted())
+            end,
+        },
+        {
             name = "AutoCategory plugin registers before assignments initialize and projects after activation",
             run = function()
                 NewFixture()
