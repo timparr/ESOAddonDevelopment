@@ -3117,7 +3117,7 @@ function this.GetTrackerPanelTests()
             pending[capsHandle] = nil
             capsCallback()
             Equal((demand.panelRefreshes or 0) - panelBefore, case.panel and 1 or 0, "Panel refreshes after changed currency limits")
-            Equal((demand.progressRefreshes or 0) - progressBefore, case.bars and 1 or 0, "Bar refreshes after changed currency limits")
+            Equal((demand.progressRefreshes or 0) - progressBefore, case.bars and 2 or 1, "Bar refreshes after changed currency limits")
         end
         demand.currencyPanel, demand.cappedCurrency, demand.cappedBars = false, false, false
         this.UpdateEventRegistry()

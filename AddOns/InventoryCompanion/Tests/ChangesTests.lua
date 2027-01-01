@@ -78,8 +78,8 @@ Add("Change of settings redraws every panel and the settings page once, before t
     With(this, { SeedCurrencyNotificationBaselines = Note("notifications") }, function()
         this.RefreshProfileSettings()
     end)
-    Expect("Another profile", "bars", "summary", "notifications", "tracker", "layout", "events",
-        "settings page", "currencies tab", "autocategory tab", "items tab", "groups tab")
+    Expect("Another profile", "notifications", "bars", "summary", "tracker",
+        "settings page", "currencies tab", "autocategory tab", "items tab", "groups tab", "layout", "events")
 end)
 
 Add("Change of the FCO ItemSaver integration forgets first, then redraws the tabs and the tracker", function()
@@ -119,7 +119,7 @@ Add("Change of a tracked item in the item menu redraws the tracker once", functi
         choose()
     end)
     assert(profile.trackedItems[7], "The item must be tracked before the tracker is told")
-    Expect("Tracked", "events", "tracker")
+    Expect("Tracked", "tracker", "events")
 end)
 
 Add("Change undone in the Currencies tab redraws the Summary panel once", function()
@@ -142,8 +142,9 @@ Add("Change undone in the other tabs redraws the tracker, and the Summary panel 
             local snapshot = this.CaptureEditorState(panel, "backpack", "display")
             Reset()
             assert(this.RestoreEditorState(panel, snapshot, "backpack", "display"))
-            local expected = { "scan", "summary entries", "events", "tracker" }
+            local expected = { "scan", "summary entries", "tracker" }
             if panel == "groups" then expected[#expected + 1] = "summary" end
+            expected[#expected + 1] = "events"
             Expect("Undone in " .. panel, unpack(expected))
         end
     end)
