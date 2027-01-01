@@ -40,6 +40,8 @@ Pass, Fail and a note. They live in a small temporary addon, so nothing extra go
 
 ## What Tim does
 
+Tell Tim only what to tick and which addon to select (R134). The rest is here for you, not to repeat to Tim.
+
 Switch to the pack for testing and `/reloadui`. In the Test Project, tick the TEST addon and press its ReloadUI button,
 which loads only what is ticked and what that needs. Pick it as the test target, press Start Review, then Unit Tests and
 each list. **Finished** puts the usual pack back and logs out, which also saves the results.
