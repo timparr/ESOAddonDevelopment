@@ -1,6 +1,6 @@
 # InventoryCompanion code clean-up: implementation plan
 
-Status: checked by the coordinator on 31/12/26, built and reviewed. The check in the game is next
+Status: checked by the coordinator on 31/12/26, built, reviewed without anything serious, and passed the check in the game: 112 of 112 automatic tests and all three steps. In `main` since 1/1/27, at 24b8ea3. To be released in InventoryCompanion 1.11.3.
 Issue: timparr/Issues#203, which is the spec
 Code: branch `feature/cleanup`, from `main` at 9d5d68b4 (1.11.3). All line numbers below are from there.
 Mode: quiet build
@@ -16,7 +16,7 @@ Mode: quiet build
 - [x] 7. Those of Baertram's suggestions that make sense. Tested by: the whole suite. Done: 608 of 608 pass, one of them new. It makes the measurement fail at each of the three places and passed before and after: the measurement ends, reports the failure, removes its listeners and can start again. Only the first words of that report change, to "Comparison failed". In `/icclean`, the `pcall` at 142 goes, as removing the old entries checks the type of all it meets. The one at 154 stays, as a damaged list of currency names can stop that part.
 - [x] 8. The release check, a last comparison, and the private in-game tests brought up to date. Tested by: a syntax check here. Only the game can run them. Done: the release check passes, and the last comparison shows no difference in 306 cases and 32 old files. It first reported 47, all of them only line numbers in quoted messages, which it now leaves out as it was meant to. The in-game tests are correct Lua and call nothing that went.
 
-Tim tries nothing during the build. The short check in the game is proposed at the end.
+Tim tries nothing during the build. The short check in the game came at the end.
 
 ## Final review
 
@@ -148,7 +148,7 @@ These go: the command, `CleanAutoCategorySavedData`, `NormalizeAccountName`, `Pr
 - Tests: `Run-RuleTests.py`, the offline test files that use what goes, `InGame/RuleTests.lua`, `InGame/SyntheticTests.lua`, and the new `Compare-Upgrade.py`.
 - Documents: this plan, and the two debug panel documents.
 
-About 1,200 of the addon's 22,763 lines go, roughly half of them in `CurrencyPanel.lua`.
+In all, 2,137 lines were removed and 358 added, in 21 files.
 
 ## Not in the spec
 
