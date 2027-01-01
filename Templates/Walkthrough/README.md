@@ -31,6 +31,8 @@ Pass, Fail and a note. They live in a small temporary addon, so nothing extra go
 - Undo only what the try-out or its step changed. Note each change as it is made: what it is, the value before and the value it
   got. Undo it once, and only if it still has that value. Never write back a copy of a whole list or of all settings: Tim may
   stop halfway and play on, and would lose what he changed since.
+- A step stays open when Tim closes its window, as nothing tells the addon. So stop taking his changes for the step's own after
+  a few minutes, and say in the chat what you put back.
 - He can also cancel a logout, and a try-out can be loaded again days later. Run both outside the game, with real waiting times.
 - Record what the game does in saved variables, so that a failed step can be explained without asking Tim about it.
 - `RunUnitTests` runs the addon's own automatic tests.
