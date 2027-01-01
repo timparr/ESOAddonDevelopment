@@ -1,10 +1,10 @@
 # InventoryCompanion structure: implementation plan for step 4
 
-Status: written, waiting for the coordinator's approval. No addon code is written.
+Status: checked and approved by the coordinator on 1/1/27, D1 to D5 and the two new tests included. Built, and waits for its review.
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
-Code: branch `feature/structure`, from c7a2bfb (step 3, in review while this was written). All numbers below are from there.
+Code: branch `feature/structure`, from c7a2bfb (step 3, reviewed and in `main`). All numbers below are from there.
 Mode: quiet build. Tim tries nothing during it.
 Owner: @Tim-P
 Updated: 1/1/27
@@ -15,13 +15,13 @@ Step 4 divides `Banking/BankTransfers.lua` (1,624 lines) into five files, and th
 
 **In the tests, before any addon code**
 
-- [ ] 1. The offline tests find the files that hold what `BankTransfers.lua` held. Tested by: the whole suite on the unchanged addon.
-- [ ] 2. Two new tests, which pass on the old code first (see "New tests").
+- [x] 1. The offline tests find the files that hold what `BankTransfers.lua` held. Tested by: the whole suite on the unchanged addon.
+- [x] 2. Two new tests, which pass on the old code first (see "New tests").
 
 **Addon code**
 
-- [ ] 3. The move: five new files, and `BankTransfers.lua` goes. Tested by: all checks, against the last reviewed commit.
-- [ ] 4. Documents that name the moved code. Then **stop** and report the exact commit for the review.
+- [x] 3. The move: five new files, and `BankTransfers.lua` goes. Tested by: all checks, against the last reviewed commit. Done: 8c4575d.
+- [x] 4. Documents that name the moved code. Then **stop** and report the exact commit for the review.
 
 The move is one commit: the five files need each other, so a half-way version would need lines that the next commit takes out again.
 
@@ -110,7 +110,7 @@ The four new two-way pairs are those of `TransferState` with each of the other f
 
 **Shared library:** nothing moves there, and nothing new is written that it has. **Saved settings:** no change.
 
-## Choices for the coordinator
+## Choices, as the coordinator approved them
 
 | ID | Choice | Why |
 |---|---|---|
@@ -124,14 +124,29 @@ The four new two-way pairs are those of `TransferState` with each of the other f
 
 | Criterion | Proof in this step | Result |
 |---|---|---|
-| AC1 | `Compare-Moves.py` lists only what is under "Lines that change". | Pending |
-| AC2 | The whole suite. Before: 610 of 610. After: 612. | Pending |
-| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | Pending |
+| AC1 | `Compare-Moves.py` lists only what is under "Lines that change". | As it should be |
+| AC2 | The whole suite. Before: 610 of 610. After: 612. | 612 of 612 |
+| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | No difference |
 | AC4 | The review checks the table of files against the code. | Pending |
-| AC7 | `Check-Loading.py`. | Pending |
+| AC7 | `Check-Loading.py`. | Clean |
 
 **A trial** of exactly this division, on a scratch copy of c7a2bfb: `Compare-Moves.py` lists the 11 functions, the missing first line and the 5 new functions, and nothing else. 42 files load with 121 fetched names and no problem. The suite gives 610 of 610, and both new tests pass as well. The two upgrade checks weren't run on the trial.
 
 **What stays unproven until the game runs it:** that the game loads the new manifest, and real transfers of each kind: the bank, a house chest, the guild bank and the Craft Bag. The offline tests use a made-up bank.
 
 ## Implementation record and deviations
+
+**Built on 1/1/27,** as planned, with the same files as in the trial. All checks of 8c4575d against c7a2bfb:
+
+| Check | Result |
+|---|---|
+| The whole suite | 612 of 612. The two new tests passed on the unchanged addon first. |
+| `Compare-Moves.py` | 87 statements moved word for word. 11 functions changed, 1 line is missing and 5 functions are new: exactly those under "Lines that change". No name goes out of date. It ends with 1 because of these. |
+| `Check-Loading.py` | 42 files load in order, and the start-up runs to its end. None of the 121 fetched names is nil, no new global variable is used, and nothing is gone. |
+| `Compare-Upgrade.py` | No difference in 306 made-up cases and 32 saved files |
+| `Test-RealFileMigration.py` | The same output for 7 real files |
+| `Count-Calls.py` | 42 files, 301 one-way pairs, 45 two-way pairs, 38 files in the knot, as in the trial |
+
+The timing tests passed in that run, with all checks at once.
+
+`InventoryCompanion` loses nothing. The old TTC integration plan still names `BankTransfers.lua`, as the record of work that was done before.
