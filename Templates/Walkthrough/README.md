@@ -20,6 +20,8 @@ Pass, Fail and a note. They live in a small temporary addon, so nothing extra go
   recording shows.
 - Group them into lists by place or subject, so that Tim can do them in any order. A list's name is its button: keep it to
   about ten characters. A step has room for about 400 characters, and ends with the question that Pass or Fail answers.
+- R134 says how to word a step: one action, with the exact item or group named. Let the addon find one that fits in Tim's
+  bags, bank and settings. `Walkthrough.lua` has only fixed texts so far: the next try-out that needs such names adds it.
 - Let `BeforeStep` set up what the step needs, such as the addon's settings, and `AfterList` put Tim's own back.
 - Record what the game does in saved variables, so that a failed step can be explained without asking Tim about it.
 - `RunUnitTests` runs the addon's own automatic tests.
