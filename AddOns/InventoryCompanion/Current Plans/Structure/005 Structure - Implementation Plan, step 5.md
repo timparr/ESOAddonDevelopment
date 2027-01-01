@@ -1,10 +1,10 @@
 # InventoryCompanion structure: implementation plan for step 5
 
-Status: written, waiting for the coordinator's approval. No addon code is written.
+Status: approved by the coordinator on 1/1/27 as written, D1 to D5 included. Built, and waits for its review.
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
-Code: branch `feature/structure`, from e8bec5b (step 4, in review while this was written). All numbers below are from there.
+Code: branch `feature/structure`, from e8bec5b (step 4, reviewed and in `main`). All numbers below are from there.
 Mode: quiet build. Tim tries nothing during it.
 Owner: @Tim-P
 Updated: 1/1/27
@@ -15,14 +15,14 @@ Step 5 divides `Tracking/AutoCategoryIntegration.lua` (2,907 lines) into six fil
 
 **In the tests, before any addon code**
 
-- [ ] 1. The offline tests find the files that hold what `AutoCategoryIntegration.lua` held. Tested by: the whole suite on the unchanged addon.
-- [ ] 2. Three new tests, which pass on the old code first (see "New tests").
-- [ ] 3. `Check-Loading.py` notices a function that is replaced in its part's table after another file fetched it. The review of step 3 asked for this. Tested by: a copy with that fault.
+- [x] 1. The offline tests find the files that hold what `AutoCategoryIntegration.lua` held. Tested by: the whole suite on the unchanged addon.
+- [x] 2. Three new tests, which pass on the old code first (see "New tests").
+- [x] 3. `Check-Loading.py` notices a function that is replaced in its part's table after another file fetched it. The review of step 3 asked for this. Tested by: a copy with that fault.
 
 **Addon code**
 
-- [ ] 4. The move: six new files, and the two old ones go. Tested by: all checks, against the last reviewed commit.
-- [ ] 5. Documents that name the moved code. Then **stop** and report the exact commit for the review.
+- [x] 4. The move: six new files, and the two old ones go. Tested by: all checks, against the last reviewed commit.
+- [x] 5. Documents that name the moved code. Then **stop** and report the exact commit for the review.
 
 The move is one commit, as in step 4: the six need each other.
 
@@ -136,14 +136,32 @@ Most of the new pairs are among the six. All but `AutoCategoryWindows` and the t
 
 | Criterion | Proof in this step | Result |
 |---|---|---|
-| AC1 | `Compare-Moves.py` lists only what is under "Lines that change". | Pending |
-| AC2 | The whole suite. Before: 612 of 612. After: 615. | Pending |
-| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | Pending |
+| AC1 | `Compare-Moves.py` lists only what is under "Lines that change". | As planned |
+| AC2 | The whole suite. Before: 612 of 612. After: 615. | 617 of 617, with two more tests from the review of step 4 |
+| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | No difference |
 | AC4 | The review checks the table of files against the code. | Pending |
-| AC7 | `Check-Loading.py`. | Pending |
+| AC7 | `Check-Loading.py`. | Clean |
 
 **A trial** of exactly this division, on scratch copies of e8bec5b and of the tests: `Compare-Moves.py` lists the 8 changed and 5 new functions, and nothing else. 46 files load with 209 fetched names and no problem. The suite gives 615 of 615, on the unchanged addon as well. There is no difference in 306 made-up cases and 32 saved files. `Test-RealFileMigration.py` wasn't run on the trial.
 
 **What stays unproven until the game runs it:** that the game loads the new manifest, and how the integration works with the real AutoCategory. The tests use a made-up one. `Run-AutoCategorySpike.py` uses the real one, but reads the game's folder, so I don't run it.
 
 ## Implementation record and deviations
+
+**Built on 1/1/27,** as planned, with the same files as in the trial. All checks of 605ddfb against e8bec5b:
+
+| Check | Result |
+|---|---|
+| The whole suite | 617 of 617, on the unchanged addon first and then on the new code. Two of them came with the review of step 4. |
+| `Compare-Moves.py` | 159 statements moved word for word. 8 functions changed, none is missing and 5 are new: exactly those under "Lines that change". No name goes out of date. It ends with 1 because of these. |
+| `Check-Loading.py` | 46 files load in order, and the start-up runs to its end. None of the 209 fetched names is nil or replaced later, no new global variable is used, and nothing is gone. |
+| The addition to `Check-Loading.py` | On a copy where `AutoCategoryReports.lua` fetches `ProjectAutoCategory` at its top, it says that a later file replaces it. |
+| `Compare-Upgrade.py` | No difference in 306 made-up cases and 32 saved files |
+| `Test-RealFileMigration.py` | The same output for 7 real files |
+| `Count-Calls.py` | 46 files, 333 one-way pairs, 47 two-way pairs, 42 files in the knot, as in the trial |
+
+The timing tests passed in that run, with all checks at once. The 14 faults were put into the trial, and not again into the built code.
+
+`Processes/References/ReleaseReview.md` didn't name the old files, so it didn't change. The old TTC integration plan, a plan of QuestBlocker and the addon's own `ReleaseReview.md` still do, as records of work that was done before.
+
+**The test with the real AutoCategory,** `Run-AutoCategorySpike.py`, can't run with version 4.7.2, and couldn't before this step. Its stand-ins are older, and its cases add their rules with AutoCategory's own `RulesW:AddRule`, which raises an error in that version. The addon doesn't use that function. Mending the test is an issue of its own. Here it only loads the files that replaced the old ones.
