@@ -983,6 +983,21 @@ function GetGroupTransferTests()
             end,
         },
         {
+            name = "A chest merge writes nothing to the chat while Debug Mode is off",
+            run = function()
+                local e = CreateOverlapEnvironment()
+                e.addon.accountWide.debugEnabled = false
+                local chat = {}
+                d = function(text) chat[#chat + 1] = tostring(text) end
+                e.start.chest()
+                assert(e.addon.IsSharedTransferWorkRunning(), "The merge didn't start")
+                e.drain()
+                assert(e.addon.GetLastItemTransferResult().transferredCount == 3, "The merge didn't finish")
+                assert(#chat == 0, #chat .. " lines in the chat, first: " .. tostring(chat[1]))
+                assert(#e.messages == 0 and #e.warnings == 0, "The merge showed a message")
+            end,
+        },
+        {
             name = "A group transfer waits until the inventory is quiet before it reports",
             run = function()
                 local e = CreateGroupTransferEnvironment()
