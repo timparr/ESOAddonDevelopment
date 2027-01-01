@@ -1,6 +1,6 @@
 # InventoryCompanion structure: specification
 
-Status: planned, reviewed and accepted by Tim on 31/12/26. Steps 1 to 7 are built, reviewed and in `main`. Step 8 is built and waits for its review.
+Status: planned, reviewed and accepted by Tim on 31/12/26. Steps 1 to 7 are built, reviewed and in `main`. Step 8 is built on `feature/structure` (8840d00), and its code is reviewed clean. Its try-out is in its third review, and then waits for Tim's yes.
 Issues: timparr/Issues#32, with the steps in #204, #205 and #240
 Owner: @Tim-P
 Updated: 1/1/27

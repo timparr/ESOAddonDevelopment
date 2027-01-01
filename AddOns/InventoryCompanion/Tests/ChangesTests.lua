@@ -256,16 +256,17 @@ Add("Change of AutoCategory's state redraws the settings page and the tabs once,
     Expect("After that failure", unpack(all))
 end)
 
-Add("Change of currency limits redraws the bars as often as before, and the Summary panel once", function()
+Add("Change of currency limits makes their new list first, then redraws the bars as often as before, and the Summary panel once", function()
     local queued, limitsChanged
-    With(this, { HasVisibleCurrencyResources = function() return true end, HasVisibleCappedProgressBars = function() return true end }, function()
+    With(this, { HasVisibleCurrencyResources = function() return true end, HasVisibleCappedProgressBars = function() return true end,
+        RefreshProgressBarResourceDiscovery = Note("list of bars") }, function()
         With(EVENT_MANAGER, { RegisterForEvent = function(_, _, event, callback)
             if event == EVENT_CURRENCY_CAPS_CHANGED then limitsChanged = callback end
         end }, UpdateEventRegistry)
         With(_G, { zo_callLater = function(callback) queued = callback; return 1 end }, function() limitsChanged() end)
         queued()
     end)
-    Expect("Other limits", "bars", "summary", "bars", "events")
+    Expect("Other limits", "list of bars", "bars", "summary", "bars", "events")
 end)
 
 Add("Change of all panels' visibility by key redraws only the settings page", function()

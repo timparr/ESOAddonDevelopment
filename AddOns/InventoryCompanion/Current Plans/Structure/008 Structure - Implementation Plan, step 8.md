@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 8
 
-Status: approved by the coordinator on 1/1/27, with two changes that are worked in here: D5 and the try-out. Built, and waits for its review. The try-out is ready and waits for Tim's yes.
+Status: approved by the coordinator on 1/1/27, with two changes that are worked in here: D5 and the try-out. Built, and the code is reviewed clean (8840d00). The try-out (1.2.0) is in its third review, and then waits for Tim's yes.
 Issue: timparr/Issues#240
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -103,7 +103,7 @@ Also not ended: panels that call panels, which the spec doesn't limit, and `Core
 | Two redraws where there was one | No change redraws a panel through two topics, apart from the double redraws of today in M and N. The tests compare the whole list of redraws. |
 | A redraw before the data is complete | Each announcement stands where the first direct call stood, after the data was changed. In A the notifications' starting balances are now set before the redraws instead of between them. They only read balances, and no panel reads them. F already has that order. |
 | Another order | A test holds the order for each pair. Two faults change the manifest's order, and are noticed. |
-| An error in one panel | It stops the next ones and goes on to the caller, as today: the game's object doesn't catch errors. Only `integration.Fail` catches it today, and still does. In A, E and G an error while drawing now also stops `UpdateEventRegistry`, which ran first until now. That follows from the fixed order. |
+| An error in one panel | It stops the next ones and goes on to the caller, as today: the game's object doesn't catch errors. Only `integration.Fail` catches it today, and still does. In A, E and G an error while drawing now also stops `UpdateEventRegistry`, which ran first until now. That follows from the fixed order. In A, an error in the settings page or a tab of the editor now also skips `PanelLayout.OnProfileChanged`. After a switch to another list, the panels then go to their new places about 0.1 seconds later, if one is visible. After copying a profile over the one in use, they stay in their old places until the player opens or closes a window or reloads. No saved setting differs. The code stays as it is, as such an error shows itself and the real mistake would be in the tab. |
 | After such an error | The game's object counts one level too many from then on. That only keeps it from clearing those who signed off, and nobody signs off. A test announces again after an error. |
 | Announced while loading, or before a panel exists | `SetStatus` can do that. The settings page signs up when it is made, which replaces the "if it exists" of today. All other announcements can only happen after start-up, as today. |
 | One announcement sets off another | The game's object allows it. It happens where panels already call each other today, such as the tracker asking for a scan. No sign-up announces the topic that it was called for. |
@@ -142,13 +142,17 @@ A TEST addon in the Test Project, with six steps in two places. Before each step
 
 Before step 1 the walkthrough copies, for all seven areas, every assignment and the addon's display and matching order. The copy is only for comparing, and is never written back. After step 2 it compares both, and records each difference. Step 2 only passes if there is none. The copies in `icAssignmentTemplates` aren't compared, as they may stay there. Whether everything is the same after off and on is first tried outside the game.
 
-**Steps 5 and 6** pick a small group whose items are all in the backpack and may be banked, and check that the bank has room. If nothing fits, the step says so, and asks for nothing.
+**Step 5** picks a small group whose items are all in the backpack and may be banked, and checks that the bank has room. If nothing fits, the step says so, and asks for nothing.
 
 **What it undoes.** Each change is one entry in its saved variables: what it is, the value before, and the value that the try-out or its step gave it. There are four kinds: Enable, whether the tracker shows, whether all panels are hidden, and the one item that step 4 names.
 - An entry is used once. The old value is written only if the setting still has the value of the entry, and the entry goes whatever happens. So nothing that Tim changed is overwritten, and nothing is written twice.
 - This happens when a step starts afresh, at the end of a list, at a reload or logout, and at the next start.
 - At the next start nothing is written when the entry is over an hour old, or when the item list or the addon's version is another one. The chat then names what may be left.
-- At a logout the values go back at once, so that they are right on disk. If Tim cancels the logout, the open step gets its changes again.
+- At a reload, a logout, a quit or a forced quit the values go back at once, so that they are right on disk. If Tim cancels it, or the game still runs 5 seconds after a reload, the open step gets its changes again.
+- Closing the step's window tells the try-out nothing. So it takes Tim's changes for the step's own only for 10 minutes after the step was opened. What he changes later stays. If he is still at the step then, Pass and Fail work as usual, and the chat names what won't be put back.
+- Whenever it puts something back, the chat says what, by its name on the screen. What happened while leaving is said at the next start.
+
+**Steps 5 and 6** remember the group that was moved, also over a reload, and the chat names it if it is still in the bank at the end.
 
 **Before steps 1 to 3** it checks that the integration is on, set up and available, that AutoCategory itself is on, and that Tamriel Trade Centre's price view is off. Otherwise these steps say why, and ask for nothing.
 
@@ -187,7 +191,7 @@ I found nothing that a player would see differently in normal use. D1 to D4 are 
 | `Core/Changes.lua`, the manifest | New, and one line. |
 | `PanelLayout` | `IsPanelHidden`. |
 | `Init`, `ContextMenus`, `FCOItemSaver`, `TamrielTradeCentre`, `ListsAndUndo`, `CurrencyChoices`, `TrackingSnapshot`, `ChestMerging`, `GroupTransfers`, `AutoCategoryState`, `AutoCategorySync`, `AutoCategoryWindows` | Announce instead of calling. |
-| `ResourceProgressBars`, `CurrencyPanel`, `ItemTrackerPanel`, `ItemTransfersPanel`, `EditPanelTabManager`, the Items, Groups and AutoCategory tabs, `Settings` | One to three sign-up lines each. |
+| `ResourceProgressBars`, `CurrencyPanel`, `ItemTrackerPanel`, `ItemTransfersPanel`, `EditPanelTabManager`, the Items, Groups and AutoCategory tabs, `Settings` | One to four sign-up lines each. |
 | `ProgressBarResources`, `Events` | Pair N. |
 | `.github/copilot-instructions.md` in the addon | Names the new file and the rule. |
 | Tests | `ChangesTests.lua`, the helper, one line in each place where a test makes its own addon table, and the one changed number. `GAME`, the stand-in for the rest of the game, moves from `Check-Loading.py` to `game_stand_ins.py`, as both use it. |
@@ -200,7 +204,7 @@ I found nothing that a player would see differently in normal use. D1 to D4 are 
 |---|---|---|
 | AC2 | The whole suite. Before: 629. After: 646, and those added after the approval. | 646 of 646 |
 | AC3 | `Compare-Upgrade.py` and `Test-RealFileMigration.py`. Step 8 doesn't touch parts 1 to 4, so this only shows that nothing slipped in. | The 306 made-up cases and the 32 saved files give the same result. |
-| AC4 | The review. `Core/Changes.lua` has one job. | Pending |
+| AC4 | The review. `Core/Changes.lua` has one job. | Reviewed clean |
 | AC5 | `List-PanelCalls.py`, before and after, with the tables above. `Count-Calls.py` as well. | 65 uses become 12, and 10 after the build. Two-way pairs: 46 become 36. |
 | AC6 | The tests and faults above, then the try-out. | 17 new tests pass. On the unchanged addon they pass with today's order. |
 | AC7 | `Check-Loading.py`. It reports one thing, as planned: `Core/Changes.lua` uses the global `ZO_CallbackObject`, which is new and is the game's. | As planned, 48 files |
@@ -243,9 +247,18 @@ Outside the game it ran with the built addon, the installed AutoCategory 4.7.2, 
 - Stopped in each step, before and after the player's action, with a reload and without any tidying up: in all 24 cases the settings are the same after the next start. Items already moved into the bank stay there.
 - A failed comparison of the lists only leads to a message in the chat. The walkthrough never writes AutoCategory's lists itself.
 
-**The try-out was mended after its review** (`C:\git\InventoryCompanion structure review 8 try-out.md`), which found 3 serious and 9 minor things. All 12 are dealt with:
+**Mended after the first review of the try-out** (`C:\git\InventoryCompanion structure review 8 try-out.md`), which found 3 serious and 9 minor things. All 12 are dealt with:
 - It used to write a copied list back, and could overwrite what Tim changed since. Now it undoes single changes, as described above.
 - The stand-in for the game has real waiting times now. `run cases.py` plays 35 cases, among them playing on after a stop, a reload with Enable off, a start without TESTPanels, a start days later, a lasting difference in AutoCategory's lists, and a cancelled logout. All 35 are right. With the earlier version 32 go wrong, some only because it kept no entries.
 - The run straight through, the 24 stops and the six runs with something wrong on purpose were done again. The settings are as they were, apart from the changed priority in AutoCategory, which is now left alone and reported.
 
-**What stays unproven until the game runs it:** that the game reports a cancelled logout to the try-out, that the backpack opens over the settings, that the game loads the new manifest and that `ZO_CallbackObject` is there then, what the panels look like, real transfers, AutoCategory's headings in the real inventory, and real announcements of gained items and currency.
+**Mended after its second review** (`C:\git\InventoryCompanion structure review 8b try-out.md`), which found 1 serious and 5 minor things. All 6 are dealt with in 1.2.0:
+- After a stop it went on watching for the step's action without a limit, and could undo what Tim did himself hours later. Now it stops after 10 minutes, and says what it puts back.
+- `run cases.py` now has 53 cases, and all are right. 1.1.0 gets 21 of them wrong. All the other runs were done again, with the same outcome.
+
+**Review of the code of step 8, 1/1/27,** by a fresh session, of 8840d00 (`C:\git\InventoryCompanion structure review 8.md`): nothing serious, and three minor findings. The addon's code stays as it is.
+- The table of risks didn't say that an error while drawing also skips `PanelLayout.OnProfileChanged`. Now it does.
+- The tests missed three faults, in 2e479ea as well. Each is now noticed by one test, and only with its fault put in: "Chest merging that is cancelled or loses its chest doesn't tell Quick Transfers at its end", "Group transfers have left a move before they tell Quick Transfers about it", and "Change of currency limits makes their new list first, ...", which existed and now also notes when the list is made. The whole suite gives 654 of 654.
+- `List-PanelCalls.py` missed more forms of a call than it said. It now also sees a name in square brackets or in a list, any mention of a window, the addon's table under another local name, a file that isn't a panel's and signs up, and `CALLBACK_MANAGER`. I tried 13 forms in a copy, and it sees them all. Its first lines say what it still misses. In 8840d00 it still finds 10 uses, all allowed, and in 2e479ea still 65.
+
+**What stays unproven until the game runs it:** that the game reports a cancelled logout and a forced quit to the try-out, that the backpack opens over the settings, that the game loads the new manifest and that `ZO_CallbackObject` is there then, what the panels look like, real transfers, AutoCategory's headings in the real inventory, and real announcements of gained items and currency.

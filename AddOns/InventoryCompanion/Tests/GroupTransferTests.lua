@@ -241,6 +241,50 @@ function GetGroupTransferTests()
             end,
         },
         {
+            name = "Chest merging that is cancelled or loses its chest doesn't tell Quick Transfers at its end",
+            run = function()
+                for how, expected in pairs({ cancel = "redraw, progress", close = "redraw, progress", pickup = "redraw" }) do
+                    local e = CreateOverlapEnvironment()
+                    e.put(BAG_BACKPACK, 1, 2)
+                    e.bags[BAG_BACKPACK][1].maxCount = 10
+                    e.bags[BAG_HOUSE_BANK_ONE][0].maxCount = 20
+                    local told = {}
+                    e.addon.RefreshItemTransfersPanel = function() told[#told + 1] = "redraw" end
+                    e.addon.RefreshItemTransferStatus = function() told[#told + 1] = "progress" end
+                    if how == "pickup" then e.onPickup = e.addon.CancelSharedTransferWork end
+                    e.start.chest()
+                    if how == "cancel" then e.addon.CancelSharedTransferWork()
+                    elseif how == "close" then e.bankOpen = false end
+                    e.drain()
+                    assert(e.addon.GetLastItemTransferResult().notAttemptedCount > 0, how .. " must stop it halfway")
+                    local actual = table.concat(told, ", ")
+                    assert(actual == expected, how .. ": " .. actual)
+                end
+            end,
+        },
+        {
+            name = "Group transfers have left a move before they tell Quick Transfers about it",
+            run = function()
+                for _, rejected in ipairs({ false, true }) do
+                    local e = CreateGroupTransferEnvironment()
+                    e.put(BAG_BACKPACK, 0, 5)
+                    e.put(BAG_BACKPACK, 1, 2)
+                    if rejected then e.pickup = "reject" end
+                    local stopped
+                    e.addon.RefreshItemTransfersPanel = function()
+                        if stopped ~= nil or #e.calls == 0 then return end
+                        stopped = false
+                        -- During a move a cancelled transfer waits for the cursor. After it, it ends at once.
+                        e.addon.CancelGroupItemTransfers("cancelled")
+                        stopped = not e.addon.IsGroupItemTransferRunning()
+                    end
+                    e.queue()
+                    e.drain()
+                    assert(stopped == true, "The transfer must end as soon as it is cancelled")
+                end
+            end,
+        },
+        {
             name = "Group transfer results persist with direction and clear when another run starts",
             run = function()
                 local e = CreateGroupTransferEnvironment()
