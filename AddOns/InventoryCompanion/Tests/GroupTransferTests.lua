@@ -149,6 +149,7 @@ local function CreateGroupTransferEnvironment()
         end
         error("Unexpected protected call " .. name)
     end
+    AddChanges(InventoryCompanion)
     assert(loadstring(BankTransfersSource, "Banking\\BankTransfers.lua"))()
     env.addon = InventoryCompanion
     env.context = function() return env.addon.GetItemTransferContext() end
@@ -211,6 +212,34 @@ end
 
 function GetGroupTransferTests()
     return {
+        {
+            name = "Group transfers and chest merging tell Quick Transfers about each step, and pass what was just read",
+            run = function()
+                local function Record(e)
+                    local told = {}
+                    e.addon.RefreshItemTransfersPanel = function(contents)
+                        told[#told + 1] = contents == nil and "redraw" or type(contents) == "table" and "redraw with contents"
+                            or error("Wrong contents")
+                    end
+                    e.addon.RefreshItemTransferStatus = function() told[#told + 1] = "progress" end
+                    return told
+                end
+                local e = CreateGroupTransferEnvironment()
+                e.put(BAG_BACKPACK, 0, 5)
+                e.put(BAG_BACKPACK, 1, 2)
+                local told = Record(e)
+                assert(e.queue())
+                e.drain()
+                local actual = table.concat(told, ", ")
+                assert(actual == "redraw, redraw, redraw, redraw with contents", actual)
+                e = CreateOverlapEnvironment()
+                told = Record(e)
+                e.start.chest()
+                e.drain()
+                actual = table.concat(told, ", ")
+                assert(actual == "redraw, progress, redraw with contents", actual)
+            end,
+        },
         {
             name = "Group transfer results persist with direction and clear when another run starts",
             run = function()

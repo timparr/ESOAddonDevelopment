@@ -6,6 +6,7 @@ local function Load()
         control:SetTexture(texture)
         control:SetTextureCoords(0.1, 0.9, 0.1, 0.9)
     end }
+    AddChanges(InventoryCompanion)
     assert(loadstring(CurrencyGridSource))()
     local addon = InventoryCompanion
     local settings = { currencyGridColumns = 3, showEmptyCurrencies = true,

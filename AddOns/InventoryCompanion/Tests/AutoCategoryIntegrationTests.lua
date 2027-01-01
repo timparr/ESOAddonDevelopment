@@ -1265,6 +1265,38 @@ function this.GetAutoCategoryIntegrationTests()
             end,
         },
         {
+            name = "AutoCategory retry, repair, reset and setup redraw the settings page and the editor as often as they should",
+            run = function()
+                local redraws
+                local function Expect(what, expected, action)
+                    redraws = 0
+                    this.RefreshAutoCategoryUI = function() redraws = redraws + 1 end
+                    action()
+                    assert(redraws == expected, what .. " redraws " .. redraws .. " times, not " .. expected)
+                end
+                PrepareActive({ alpha = { autoCategoryEnabled = true } })
+                this.RefreshAutoCategoryUI = function() end
+                assert(integration.ProjectAutoCategory())
+                integration.Fail("Synthetic failure")
+                Expect("A retry that works", 2, function() assert(integration.RetrySynchronization()) end)
+                integration.InjectTestAssignment()
+                assert(integration.ShowAssignmentRepair())
+                Expect("A repair", 2, ConfirmSetup)
+                assert(integration.ShowIntegrationReset())
+                Expect("The question before a reset", 0, ConfirmSetup)
+                Expect("A reset", 2, ConfirmSetup)
+                PrepareInitialSetup()
+                Expect("The setup window", 0, function() this.SetAutoCategoryIntegrationEnabled(true) end)
+                Expect("Cancel in the setup window", 1, CancelSetup)
+                Expect("Closing the setup window", 1, function() shownSetup.definition.noChoiceCallback(shownSetup) end)
+                this.character.useCharacterItemList = true
+                Expect("A choice for a profile that is no longer in use", 1, ConfirmSetup)
+                this.character.useCharacterItemList = false
+                Expect("The setup", 2, ConfirmSetup)
+                assert(this.accountWide.autoCategorySetupComplete)
+            end,
+        },
+        {
             name = "AutoCategory reset rolls back assignments and settings if cache refresh fails",
             run = function()
                 PrepareActive({ alpha = { autoCategoryEnabled = true } })

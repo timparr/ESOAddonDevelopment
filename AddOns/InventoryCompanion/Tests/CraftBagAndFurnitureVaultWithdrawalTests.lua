@@ -61,6 +61,7 @@ local function CreateContextMenuEnvironment(bagId, stackCount, bankOpen, guildBa
         end,
     }
 
+    AddChanges(InventoryCompanion)
     MENU_ADD_OPTION_LABEL = "menu option"
     LibCustomMenu = {
         CATEGORY_LATE = 6,
@@ -218,6 +219,7 @@ local function CreateTransferEnvironment(
     SI_INVENTORY_ERROR_INVENTORY_FULL = "inventory full"
     SI_INVENTORY_ERROR_BANK_FULL = "bank full"
 
+    AddChanges(InventoryCompanion)
     assert(loadstring(BankTransfersSource, "Banking\\BankTransfers.lua"))()
     return {
         addon = InventoryCompanion,

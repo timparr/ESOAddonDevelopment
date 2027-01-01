@@ -20,6 +20,7 @@ local function LoadAddon(saved, releaseReader, development, packagedRelease)
         or releaseReader == 14 and Schema14DevInitSource
         or releaseReader == 11 and Schema11ReleaseInitSource
         or releaseReader and Schema10ReleaseInitSource or SavedVariablesInitSource))()
+    if not releaseReader then AddChanges(InventoryCompanion) end
     assert(loadstring(releaseReader == "transfers" and TransferReleaseConstantsSource
         or releaseReader == "release16" and Schema16ReleaseConstantsSource
         or releaseReader == 17 and Schema17DevConstantsSource

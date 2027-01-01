@@ -748,6 +748,7 @@ function GetPanelLayoutTests()
                 GetNumBagUsedSlots = function() return 1 end
                 GetBagSize = function() return 100 end
                 GetBagUseableSize = function() return 100 end
+                AddChanges(addon)
                 assert(loadstring(ProgressBarSource))()
                 assert(loadstring(ResourceBarSource))()
                 addon.InitializeProgressBarResources()

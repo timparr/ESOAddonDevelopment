@@ -1,5 +1,6 @@
 """InventoryCompanion's own source, from a folder or from a commit, for the offline tests and checks."""
 from pathlib import Path
+import re
 import subprocess
 
 MANIFESTS = ("InventoryCompanion.txt", "InventoryCompanion_DEV.txt")  # Older versions have the second.
@@ -21,6 +22,23 @@ AUTOCATEGORY_PARTS = {"Tracking/AutoCategoryState.lua", "Tracking/AutoCategoryGr
 OLD_GROUPS_TAB = "Tracking/EditPanelGroupsTab.lua"
 # The same for that file, which kept its name.
 GROUPS_TAB_PARTS = {"Tracking/EditPanelGroupsTabPatterns.lua", OLD_GROUPS_TAB}
+
+# What the addon uses of the game's ZO_CallbackObject: it calls the functions in the order in which they signed up.
+GAME_CALLBACKS = """
+ZO_CallbackObject = {}
+function ZO_CallbackObject:New()
+    local topics = {}
+    return {
+        RegisterCallback = function(_, topic, callback)
+            topics[topic] = topics[topic] or {}
+            table.insert(topics[topic], callback)
+        end,
+        FireCallbacks = function(_, topic, ...)
+            for _, callback in ipairs(topics[topic] or {}) do callback(...) end
+        end,
+    }
+end
+"""
 
 
 class AddonSource:
@@ -70,3 +88,29 @@ class AddonSource:
 
     def transfer_text(self) -> str:
         return self.joined(name for name in self.files if name in TRANSFER_PARTS)
+
+    def changes_text(self) -> str:
+        """AddChanges(addon) gives an addon table the addon's own Core/Changes.lua, with every panel signed up in the
+        order of the manifest. So a test that loads only some files, and has its own function in the place of a redraw,
+        still sees that redraw. Versions without that file call the panels directly and need nothing."""
+        name = "Core/Changes.lua"
+        if name not in self.files:
+            return GAME_CALLBACKS + "function AddChanges() end"
+        signups = []
+        for file in self.files:
+            if file != name:
+                text = self.read(file)
+                lines = re.findall(r"^[ \t]*(this\.Changes\.SignUp\(.*\))[ \t]*\r?$", text, re.M)
+                assert len(lines) == text.count(".SignUp("), f"A sign-up in {file} isn't on a line of its own"
+                # The settings page signs up when it is made, so after the panels.
+                signups.append((file == "Core/Settings.lua", lines))
+        settings = [line for late, lines in signups if late for line in lines]
+        panels = [line for late, lines in signups if not late for line in lines]
+        source = self.read(name)
+        assert source.count("local this = InventoryCompanion") == 1
+        source = source.replace("local this = InventoryCompanion", "")
+        late = "\n".join(re.sub(r"function\(\) (this\.\w+)\(\) end", r"function() if \1 then \1() end end", line)
+            for line in settings)
+        return GAME_CALLBACKS + "function AddChanges(this)\n" + source + "\n" + "\n".join(panels) + "\n" + late + (
+            "\n-- A panel's own file, loaded later, must not sign it up again."
+            "\nthis.Changes.SignUp = function() end\nend")

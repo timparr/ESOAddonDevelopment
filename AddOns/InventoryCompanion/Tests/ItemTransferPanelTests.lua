@@ -7,6 +7,7 @@ local function Setup()
         colourReads = 0, instructionHeight = 22 }
     local this = { character = { itemTransfersPanelOpen = {} } }
     env.InventoryCompanion = this
+    AddChanges(this)
     env.TOPLEFT, env.TOP, env.MOUSE_BUTTON_INDEX_LEFT = 1, 2, 1
     f.colours = { ["capacity:bag"] = { r = 0.2, g = 0.7, b = 0.4, a = 1 },
         ["capacity:bank"] = { r = 0.9, g = 0.5, b = 0.1, a = 0.8 } }

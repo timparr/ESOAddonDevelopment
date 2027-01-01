@@ -18,7 +18,7 @@ from pathlib import Path
 from lupa.lua51 import LuaRuntime
 
 from addon_source import AddonSource
-from game_stand_ins import STUBS
+from game_stand_ins import GAME, STUBS
 from library_source import LibrarySource, addon_folder
 from lua_reader import statements, tokens
 
@@ -29,28 +29,7 @@ parser.add_argument("--library-root", type=Path, help="LibTimsUtilities checkout
 args = parser.parse_args()
 library = LibrarySource(addon_folder("LibTimsUtilities", args.library_root))
 
-# Anything else of the game's is one object that can be called, indexed and compared, and gives itself back.
-GAME = r"""
-local anything, numbers = {}, getmetatable(_G).__index
-local function Itself() return anything end
-local function One() return 1 end
-setmetatable(anything, { __index = Itself, __call = Itself, __concat = function() return "text" end,
-    __add = One, __sub = One, __mul = One, __div = One, __mod = One, __unm = One,
-    __lt = function() return false end, __le = function() return true end })
-setmetatable(_G, { __index = function(globals, name)
-    if type(name) ~= "string" or not name:match("^[A-Z]") then return nil end
-    for _, kind in ipairs({ "_FRAGMENT$", "_MANAGER$", "_SCENE$", "_DIALOGS$" }) do
-        if name:match(kind) then return anything end
-    end
-    local number = numbers(globals, name)
-    if number ~= nil then return number end
-    return anything
-end })
-EVENT_MANAGER = { RegisterForEvent = function(_, _, event, callback)
-        if event == EVENT_ADD_ON_LOADED then start = callback end
-    end, UnregisterForEvent = function() end, AddFilterForEvent = function() end,
-    RegisterForUpdate = function() end, UnregisterForUpdate = function() end }
-function zo_callLater() return 1 end
+CHECKS = r"""
 missing, fetched = {}, {}
 function CheckFetched(file, name, origin, value, now)
     if value == nil then missing[#missing + 1] = file .. " fetches " .. name .. ", which is nil" end
@@ -132,6 +111,7 @@ def run(source: AddonSource):
     lua.execute(STUBS)
     library.load(lua)
     lua.execute(GAME)
+    lua.execute(CHECKS)
     problems, fetched = [], 0
     for name in source.files:
         text = source.read(name)

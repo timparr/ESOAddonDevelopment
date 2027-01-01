@@ -9,7 +9,8 @@ from time import perf_counter
 
 from lupa.lua51 import LuaRuntime
 
-from addon_source import CURRENCY_PARTS, AddonSource
+from addon_source import CURRENCY_PARTS, GAME_CALLBACKS, AddonSource
+from game_stand_ins import GAME, STUBS
 from library_source import LibrarySource, addon_folder
 
 
@@ -31,6 +32,7 @@ def new_runtime() -> LuaRuntime:
     """A Lua runtime with the shared library loaded, as the game loads it before the addon."""
     runtime = LuaRuntime(unpack_returned_tuples=True)
     library.load(runtime)
+    runtime.execute(addon.changes_text())
     return runtime
 
 
@@ -282,6 +284,7 @@ for relative in ("Tracking/EditPanelAutoCategoryTab.xml", "Tracking/EditPanelAut
 lua = new_runtime()
 lua.globals().LibraryPickerSource = "\n".join(f"do\n{text}\nend" for text in library.picker_files.values())
 lua.execute('InventoryCompanion = { SettingsVersion = 17, SettingsName = "InventoryCompanion_RuleTests" }')
+lua.execute("AddChanges(InventoryCompanion)")
 lua.execute('function GetDisplayName() return "account" end')
 lua.globals().GetGameTimeMilliseconds = lambda: int(perf_counter() * 1000)
 compile_lua = lua.eval("function(source, name) assert(loadstring(source, name)) end")
@@ -357,6 +360,8 @@ for relative in addon.with_successors(("Core\\Init.lua", "Tracking\\ItemFilters.
         """)
     test_path = source_path(relative)
     persistence_lua.execute(test_path.read_text(encoding="utf-8-sig"), name=relative)
+    if relative == "Core\\Init.lua":
+        persistence_lua.execute("AddChanges(InventoryCompanion)")
 persistence_lua.execute(addon.autocategory_text(), name="Tracking\\AutoCategory*.lua")
 persistence_lua.globals().RuleDatabaseSource = addon.database_text()
 persistence_lua.globals().RuleConstantsSource = (root / "Core\\Constants.lua").read_text(encoding="utf-8-sig")
@@ -606,8 +611,11 @@ for relative in addon.with_successors((
         }
         """)
     tracker_lua.execute(runtime_source(relative), name=relative)
+    if relative == "Core\\Init.lua":
+        tracker_lua.execute("AddChanges(InventoryCompanion)")
 item_editor_lua = new_runtime()
 item_editor_lua.execute('InventoryCompanion = { SettingsVersion = 17, Name = "InventoryCompanion", SettingsName = "InventoryCompanion_ItemEditorTests", StartTrackerMarkerPolling = function() end, TrackingSnapshot = { UpdateConsumers = function() end }, InitializeCurrencyGridColumns = function() end }')
+item_editor_lua.execute("AddChanges(InventoryCompanion)")
 for relative in addon.with_successors((
     "Core\\Constants.lua",
     "Core\\FCOItemSaver.lua",
@@ -625,6 +633,7 @@ autocategory_lua.execute(
     'InventoryCompanion = { SettingsVersion = 17, SettingsName = "InventoryCompanion_AutoCategoryTests", '
     'TrackingSnapshot = { UpdateConsumers = function() end }, InitializeCurrencyGridColumns = function() end }'
 )
+autocategory_lua.execute("AddChanges(InventoryCompanion)")
 autocategory_lua.globals().DiagnosticLogSource = diagnostic_log_lua.globals().DiagnosticLogSource
 autocategory_lua.globals().AutoCategoryIntegrationSource = addon.autocategory_text()
 for relative in addon.with_successors((
@@ -642,10 +651,12 @@ for relative in addon.with_successors((
     autocategory_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
 fco_lua = new_runtime()
 fco_lua.execute('InventoryCompanion = {}')
+fco_lua.execute("AddChanges(InventoryCompanion)")
 for relative in ("Core\\Constants.lua", "Core\\FCOItemSaver.lua", "@Tests\\FCOItemSaverTests.lua"):
     fco_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
 ttc_lua = new_runtime()
 ttc_lua.execute("InventoryCompanion = {}")
+ttc_lua.execute("AddChanges(InventoryCompanion)")
 for relative in ("Core\\Constants.lua", "Core\\TamrielTradeCentre.lua", "@Tests\\TamrielTradeCentreTests.lua"):
     ttc_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
 ttc_keybind_lua = new_runtime()
@@ -655,6 +666,7 @@ ttc_keybind_lua.globals().TTCViewKeybindSource = (
 ttc_keybind_lua.execute((tests_root / "TTCViewKeybindTests.lua").read_text(encoding="utf-8-sig"))
 prepared_scanning_lua = new_runtime()
 prepared_scanning_lua.execute('InventoryCompanion = { SettingsVersion = 17, SettingsName = "InventoryCompanion_PreparedScanTests" }')
+prepared_scanning_lua.execute("AddChanges(InventoryCompanion)")
 prepared_scanning_lua.execute((root / "Core\\Constants.lua").read_text(encoding="utf-8-sig"), name="Core\\Constants.lua")
 prepared_scanning_lua.execute((root / "Core\\TamrielTradeCentre.lua").read_text(encoding="utf-8-sig"), name="Core\\TamrielTradeCentre.lua")
 prepared_scanning_lua.execute("""
@@ -683,6 +695,44 @@ currency_grid_lua.globals().CurrencyInGameTestSource = (tests_root / "InGame" / 
 currency_grid_lua.globals().CurrencyEditorSource = (root / "Tracking\\EditPanelCurrenciesTab.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorDatabaseSource = addon.database_text(leave_out=CURRENCY_PARTS)
 currency_grid_lua.execute((tests_root / "CurrencyGridColumnsTests.lua").read_text(encoding="utf-8-sig"))
+changes_lua = LuaRuntime(unpack_returned_tuples=True)
+changes_lua.execute(STUBS)
+library.load(changes_lua)
+changes_lua.execute(GAME)
+changes_lua.execute(GAME_CALLBACKS)
+changes_lua.execute("""
+LibCustomMenu = { RegisterContextMenu = function(_, callback) ItemMenu = callback end }
+LibAddonMenu2 = { RegisterAddonPanel = function() return {} end, RegisterOptionControls = function() end }
+""")
+for relative in addon.files:
+    changes_lua.execute(addon.read(relative), name="@" + relative)
+changes_lua.execute("""
+local this = InventoryCompanion
+local function Copy(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, child in pairs(value) do copy[key] = Copy(child) end
+    return copy
+end
+local function New(_, _, version, _, defaults)
+    local settings = Copy(defaults)
+    settings.version = version
+    return settings
+end
+ZO_SavedVars = { NewAccountWide = New, NewCharacterIdSettings = New }
+function BeforeStart()
+    local create = this.CreateSettingsPanel
+    this.CreateSettingsPanel = function()
+        ToldSoFar()
+        this.AutoCategoryState.SetStatus("pending", "test")
+        StatusBeforeSettings = ToldSoFar()
+        create()
+    end
+    start(EVENT_ADD_ON_LOADED, this.Name)
+    assert(this.state.isLoaded)
+end
+""")
+changes_lua.execute((tests_root / "ChangesTests.lua").read_text(encoding="utf-8-sig"), name="Tests\\ChangesTests.lua")
 tests = []
 acceptance_lua = new_runtime()
 acceptance_lua.execute("""
@@ -709,6 +759,8 @@ for relative in addon.with_successors((
     "Tracking\\ItemTrackerPanel.lua", "@Tests\\FeatureAcceptanceTests.lua",
 )):
     acceptance_lua.execute(runtime_source(relative), name=relative)
+    if relative == "Core\\Init.lua":
+        acceptance_lua.execute("AddChanges(InventoryCompanion)")
 library_lua = new_runtime()
 library_lua.execute("SLASH_COMMANDS = {}; EVENT_MANAGER = { RegisterForEvent = function() end }")
 library_lua.globals().ManifestSource = manifest
@@ -744,6 +796,7 @@ if not args.item_editor_only:
         autocategory_lua.globals().InventoryCompanion.GetAutoCategoryIntegrationTests(),
         autocategory_lua.globals().InventoryCompanion.GetAutoCategoryEditorTests(),
         library_lua.globals().GetLibraryTests(),
+        changes_lua.globals().GetChangesTests(),
     )
 for suite in suites:
     tests.extend(suite[index] for index in range(1, len(suite) + 1))
