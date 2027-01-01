@@ -14,7 +14,7 @@ Steps 3 to 8 get plans of their own. This one settles their file names, so that 
 
 **Before any addon code**
 
-- [ ] 1. The offline tests and both upgrade scripts take the addon's settings and group files from the manifest. Where a list names `Tracking/ItemDatabase.lua`, they load whatever files replaced it. Tested by: 609 of 609 on the unchanged addon, and the upgrade comparison of 24b8ea3 with itself.
+- [x] 1. The offline tests and both upgrade scripts take the addon's settings and group files from the manifest. Where a list names `Tracking/ItemDatabase.lua`, they load whatever files replaced it. Tested by: 609 of 609 on the unchanged addon, and the upgrade comparison of 24b8ea3 with itself. Done: 609 of 609, no difference in 306 made-up cases and 32 saved files, and `Test-RealFileMigration.py` gives the same output as before its change on 7 real files. Some saved files in that folder hold only diagnostics, and that script stops on them, as it did before.
 - [ ] 2. The check scripts: `Compare-Moves.py`, `Check-Loading.py` and `Count-Calls.py`. Tested by: a clean result on the unchanged addon, and one broken copy for each kind of fault, which must be caught. One of them fetches a helper that its part doesn't hold.
 
 **Step 1 (addon code)**

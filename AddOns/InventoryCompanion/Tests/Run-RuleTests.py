@@ -9,6 +9,7 @@ from time import perf_counter
 
 from lupa.lua51 import LuaRuntime
 
+from addon_source import AddonSource
 from library_source import LibrarySource, addon_folder
 
 
@@ -21,6 +22,8 @@ parser.add_argument("--item-editor-only", action="store_true", help="Run only it
 parser.add_argument("--test-filter", help="Run tests whose names match this regular expression.")
 args = parser.parse_args()
 root = addon_folder("InventoryCompanion", args.addon_root)
+addon = AddonSource(root)
+first_database_file = addon.database_files[0]
 library = LibrarySource(addon_folder("LibTimsUtilities", args.library_root))
 
 
@@ -310,7 +313,7 @@ InventoryCompanion.DiagnosticLog = {
     IsEnabled = function() return false end, GetEnableRevision = function() return 0 end,
 }
 """)
-for relative in (
+for relative in addon.with_database((
     "Tracking\\ItemFilters.lua",
     "Tracking\\ItemDatabase.lua",
     "Tracking\\TrackingSnapshot.lua",
@@ -319,7 +322,7 @@ for relative in (
     "@Tests\\GroupEditorTests.lua",
     "Tracking\\EditPanelTabManager.lua",
     "Tracking\\EditPanelGroupsTab.lua",
-):
+)):
     test_path = source_path(relative)
     lua.execute(test_path.read_text(encoding="utf-8-sig"), name=relative)
 lua.execute("InventoryCompanion.StartTrackerMarkerPolling = function() end")
@@ -332,8 +335,9 @@ EVENT_MANAGER = { RegisterForEvent = function() end }
 function d() end
 function ZO_ClearTable(values) for key in pairs(values) do values[key] = nil end end
 """)
-for relative in ("Core\\Init.lua", "Tracking\\ItemFilters.lua", "Tracking\\ItemDatabase.lua", "@Tests\\RulePersistenceTests.lua"):
-    if relative == "Tracking\\ItemDatabase.lua":
+for relative in addon.with_database(("Core\\Init.lua", "Tracking\\ItemFilters.lua", "Tracking\\ItemDatabase.lua",
+    "@Tests\\RulePersistenceTests.lua")):
+    if relative == first_database_file:
         persistence_lua.execute((root / "Core\\Constants.lua").read_text(encoding="utf-8-sig"), name="Core\\Constants.lua")
         persistence_lua.execute((root / "Core\\TamrielTradeCentre.lua").read_text(encoding="utf-8-sig"), name="Core\\TamrielTradeCentre.lua")
         persistence_lua.execute("""
@@ -355,7 +359,7 @@ persistence_lua.execute(
     (root / "Tracking\\AutoCategoryIntegration.lua").read_text(encoding="utf-8-sig"),
     name="Tracking\\AutoCategoryIntegration.lua",
 )
-persistence_lua.globals().RuleDatabaseSource = (root / "Tracking\\ItemDatabase.lua").read_text(encoding="utf-8-sig")
+persistence_lua.globals().RuleDatabaseSource = addon.database_text()
 persistence_lua.globals().RuleConstantsSource = (root / "Core\\Constants.lua").read_text(encoding="utf-8-sig")
 saved_variables_lua = new_runtime()
 saved_variables_lua.globals().SavedVariablesInitSource = (root / "Core\\Init.lua").read_text(encoding="utf-8-sig")
@@ -379,7 +383,7 @@ saved_variables_lua.globals().PackagedReleaseInitSource = packaged_release_init
 saved_variables_lua.globals().SavedVariablesConstantsSource = (root / "Core\\Constants.lua").read_text(encoding="utf-8-sig")
 saved_variables_lua.globals().SavedVariablesTTCSource = (root / "Core\\TamrielTradeCentre.lua").read_text(encoding="utf-8-sig")
 saved_variables_lua.globals().SavedVariablesItemFiltersSource = (root / "Tracking\\ItemFilters.lua").read_text(encoding="utf-8-sig")
-saved_variables_lua.globals().SavedVariablesDatabaseSource = (root / "Tracking\\ItemDatabase.lua").read_text(encoding="utf-8-sig")
+saved_variables_lua.globals().SavedVariablesDatabaseSource = addon.database_text()
 saved_variables_lua.globals().SavedVariablesIntegrationSource = (
     root / "Tracking\\AutoCategoryIntegration.lua"
 ).read_text(encoding="utf-8-sig")
@@ -586,7 +590,7 @@ tracker_lua.globals().GetGameTimeMilliseconds = lambda: int(perf_counter() * 100
 tracker_lua.globals().TrackerEventSource = (root / "Core\\Events.lua").read_text(encoding="utf-8-sig")
 tracker_lua.globals().TrackerInGameTestSource = (tests_root / "InGame" / "SyntheticTests.lua").read_text(encoding="utf-8-sig")
 tracker_lua.globals().TrackerPanelSource = (root / "Tracking\\ItemTrackerPanel.lua").read_text(encoding="utf-8-sig")
-for relative in (
+for relative in addon.with_database((
     "Core\\Init.lua",
     "Core\\Constants.lua",
     "Core\\FCOItemSaver.lua",
@@ -600,8 +604,8 @@ for relative in (
     "Tracking\\ItemTrackerPanel.lua",
     "Core\\Settings.lua",
     "Tracking\\EditPanelTabManager.lua",
-):
-    if relative == "Tracking\\ItemDatabase.lua":
+)):
+    if relative == first_database_file:
         tracker_lua.execute("""
         InventoryCompanion.DiagnosticLog = {
             Sample = function() end, Event = function() end,
@@ -611,7 +615,7 @@ for relative in (
     tracker_lua.execute(runtime_source(relative), name=relative)
 item_editor_lua = new_runtime()
 item_editor_lua.execute('InventoryCompanion = { SettingsVersion = 17, Name = "InventoryCompanion", SettingsName = "InventoryCompanion_ItemEditorTests", StartTrackerMarkerPolling = function() end, TrackingSnapshot = { UpdateConsumers = function() end }, InitializeCurrencyGridColumns = function() end }')
-for relative in (
+for relative in addon.with_database((
     "Core\\Constants.lua",
     "Core\\FCOItemSaver.lua",
     "Core\\TamrielTradeCentre.lua",
@@ -621,7 +625,7 @@ for relative in (
     "@Tests\\ItemEditorTests.lua",
     "Tracking\\EditPanelTabManager.lua",
     "Tracking\\EditPanelItemsTab.lua",
-):
+)):
     item_editor_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
 autocategory_lua = new_runtime()
 autocategory_lua.execute(
@@ -632,7 +636,7 @@ autocategory_lua.globals().DiagnosticLogSource = diagnostic_log_lua.globals().Di
 autocategory_lua.globals().AutoCategoryIntegrationSource = (
     root / "Tracking\\AutoCategoryIntegration.lua"
 ).read_text(encoding="utf-8-sig")
-for relative in (
+for relative in addon.with_database((
     "Core\\Constants.lua",
     "Core\\FCOItemSaver.lua",
     "Core\\TamrielTradeCentre.lua",
@@ -643,7 +647,7 @@ for relative in (
     "@Tests\\AutoCategoryEditorTests.lua",
     "Tracking\\EditPanelTabManager.lua",
     "Tracking\\EditPanelAutoCategoryTab.lua",
-):
+)):
     autocategory_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
 fco_lua = new_runtime()
 fco_lua.execute('InventoryCompanion = {}')
@@ -671,8 +675,8 @@ InventoryCompanion.FCOItemSaver = {
 }
 InventoryCompanion.DiagnosticLog = { Sample = function() end }
 """)
-for relative in ("Tracking\\ItemFilters.lua", "Tracking\\ItemDatabase.lua", "Tracking\\TrackingSnapshot.lua",
-    "@Tests\\PreparedScanningTests.lua"):
+for relative in addon.with_database(("Tracking\\ItemFilters.lua", "Tracking\\ItemDatabase.lua", "Tracking\\TrackingSnapshot.lua",
+    "@Tests\\PreparedScanningTests.lua")):
     prepared_scanning_lua.execute((source_path(relative)).read_text(encoding="utf-8-sig"), name=relative)
 panel_layout_lua = new_runtime()
 panel_layout_lua.globals().PanelLayoutSource = (root / "Tracking\\PanelLayout.lua").read_text(encoding="utf-8-sig")
@@ -686,7 +690,7 @@ currency_grid_lua = new_runtime()
 currency_grid_lua.globals().CurrencyGridSource = (root / "Tracking\\CurrencyPanel.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyInGameTestSource = (tests_root / "InGame" / "SyntheticTests.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorSource = (root / "Tracking\\EditPanelCurrenciesTab.lua").read_text(encoding="utf-8-sig")
-currency_grid_lua.globals().CurrencyEditorDatabaseSource = (root / "Tracking\\ItemDatabase.lua").read_text(encoding="utf-8-sig")
+currency_grid_lua.globals().CurrencyEditorDatabaseSource = addon.database_text()
 currency_grid_lua.execute((tests_root / "CurrencyGridColumnsTests.lua").read_text(encoding="utf-8-sig"))
 tests = []
 acceptance_lua = new_runtime()
@@ -705,14 +709,14 @@ function zo_removeCallLater() end
 BAG_BACKPACK, BAG_BANK, BAG_SUBSCRIBER_BANK, BAG_VIRTUAL = 1, 2, 3, 4
 """)
 acceptance_lua.globals().AcceptanceInGameTestSource = (root / "Core\\Tests.lua").read_text(encoding="utf-8-sig")
-for relative in (
+for relative in addon.with_database((
     "Core\\Init.lua", "Core\\Constants.lua", "Core\\DiagnosticLog.lua",
     "Core\\InventoryScanner.lua", "Core\\FCOItemSaver.lua", "Core\\TamrielTradeCentre.lua", "@Tests\\InGame\\AcceptanceTests.lua",
     "Tracking\\ItemFilters.lua", "Tracking\\ItemDatabase.lua", "Tracking\\TrackingSnapshot.lua",
     "Tracking\\AutoCategoryIntegration.lua", "@Tests\\GroupEditorTests.lua",
     "Tracking\\EditPanelTabManager.lua", "Tracking\\EditPanelGroupsTab.lua",
     "Tracking\\ItemTrackerPanel.lua", "@Tests\\FeatureAcceptanceTests.lua",
-):
+)):
     acceptance_lua.execute(runtime_source(relative), name=relative)
 library_lua = new_runtime()
 library_lua.execute("SLASH_COMMANDS = {}; EVENT_MANAGER = { RegisterForEvent = function() end }")

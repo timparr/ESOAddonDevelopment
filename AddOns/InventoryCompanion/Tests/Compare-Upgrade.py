@@ -6,11 +6,11 @@ The cases are made up. --data adds saved settings files, which are only read; of
 """
 import argparse
 import re
-import subprocess
 from pathlib import Path
 
 from lupa.lua51 import LuaRuntime
 
+from addon_source import AddonSource
 from library_source import LibrarySource, addon_folder
 
 parser = argparse.ArgumentParser()
@@ -238,22 +238,16 @@ result = table.concat(steps, "\n")
 
 
 def read_version(commit):
-    sources = {}
-    for name in MODULES:
-        if commit is None:
-            sources[name] = (args.addon_root / name).read_text(encoding="utf-8-sig")
-        else:
-            sources[name] = subprocess.check_output(
-                ["git", "show", f"{commit}:{name}"], cwd=args.addon_root).decode("utf-8-sig")
-    return sources
+    source = AddonSource(args.addon_root, commit)
+    return {name: source.read(name) for name in source.with_database(MODULES)}
 
 
 def upgrade(sources, prepare):
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(STUBS)
     library.load(lua)
-    for name in MODULES:
-        lua.execute(sources[name], name=name)
+    for name, text in sources.items():
+        lua.execute(text, name=name)
     lua.execute("""
         builtinKey, fcoKey = nil, "__ic_fco_deconstruct"
         for key, rule in pairs(InventoryCompanion.preLoadedRulesets) do
@@ -263,8 +257,8 @@ def upgrade(sources, prepare):
     """)
     prepare(lua)
     lua.execute(RUN)
-    # Line numbers in a message move when code above them goes.
-    text = re.sub(r'(\.lua\\?"?\]?):\d+:', r"\1:", lua.globals().result)
+    # Where in the code a message comes from changes when code moves.
+    text = re.sub(r'(?:\[string \\?")?[\w/]+\.lua(?:\\?"\])?:\d+:', "code:", lua.globals().result)
     return text, bool(lua.globals().upgraded), bool(lua.globals().loaded)
 
 

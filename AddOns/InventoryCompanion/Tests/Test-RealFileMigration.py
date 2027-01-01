@@ -4,11 +4,11 @@ python Test-RealFileMigration.py ADDON_ROOT OLD_FILE [RELEASE_TAG] [NEWER_FILE] 
 Every file is read only: the conversion happens in memory.
 """
 import argparse
-import subprocess
 from pathlib import Path
 
 from lupa.lua51 import LuaRuntime
 
+from addon_source import AddonSource
 from library_source import LibrarySource, addon_folder
 
 parser = argparse.ArgumentParser()
@@ -21,9 +21,9 @@ args = parser.parse_args()
 root, old_file, tag, newer_file = args.addon_root, args.old_file, args.release_tag, args.newer_file
 library = LibrarySource(addon_folder("LibTimsUtilities", args.library_root))
 
-BEFORE_DATABASE = ["Core/Init.lua", "Core/Utils.lua", "Core/DiagnosticLog.lua", "Core/Constants.lua",
-    "Core/InventoryScanner.lua", "Core/FCOItemSaver.lua", "Core/TamrielTradeCentre.lua"]
-MODULES = BEFORE_DATABASE + ["Banking/CurrencyHelper.lua", "Tracking/ItemFilters.lua", "Tracking/ItemDatabase.lua"]
+MODULES = ["Core/Init.lua", "Core/Utils.lua", "Core/DiagnosticLog.lua", "Core/Constants.lua",
+    "Core/InventoryScanner.lua", "Core/FCOItemSaver.lua", "Core/TamrielTradeCentre.lua",
+    "Banking/CurrencyHelper.lua", "Tracking/ItemFilters.lua", "Tracking/ItemDatabase.lua"]
 
 STUBS = r"""
 -- Game constants only need to be distinct numbers here.
@@ -73,27 +73,19 @@ end
 """
 
 
-def runtime(read, data_text):
+def runtime(source, data_text):
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(STUBS)
     library.load(lua)
     lua.execute(data_text)
-    for name in MODULES:
-        source = read(name)
-        if source is not None:
-            lua.execute(source, name=name)
+    for name in source.with_database(MODULES):
+        # Each version has some files that the other doesn't, such as Core/Utils.lua.
+        if name in source.files:
+            lua.execute(source.read(name), name=name)
     return lua
 
 
-def current(name):
-    if name == "Core/Utils.lua" and not (root / name).is_file():
-        return None  # Only releases from before the move onto LibTimsUtilities have it.
-    return (root / name).read_text(encoding="utf-8-sig")
-
-
-def released(name):
-    result = subprocess.run(["git", "show", f"{tag}:{name}"], cwd=root, capture_output=True)
-    return result.stdout.decode("utf-8-sig") if result.returncode == 0 else None
+current, released = AddonSource(root), AddonSource(root, tag)
 
 
 old_text = old_file.read_text(encoding="utf-8-sig")

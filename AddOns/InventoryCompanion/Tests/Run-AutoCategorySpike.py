@@ -7,6 +7,8 @@ import subprocess
 
 from lupa.lua51 import LuaRuntime
 
+from addon_source import AddonSource
+
 
 tests_root = Path(__file__).resolve().parent
 mas_root = tests_root.parents[2]
@@ -69,12 +71,12 @@ lua.execute(
 settings = external / "settings" / "BagSet.lua"
 fingerprints[settings] = hashlib.sha256(settings.read_bytes()).hexdigest()
 lua.execute(settings.read_text(encoding="utf-8-sig"), name=str(settings))
-for relative in (
+for relative in AddonSource(root).with_database((
     "Core\\Constants.lua",
     "Tracking\\ItemDatabase.lua",
     "Tracking\\AutoCategoryIntegration.lua",
     "@Tests\\AutoCategorySpikeRuntime.lua",
-):
+)):
     path = tests_root / relative.removeprefix("@Tests\\") if relative.startswith("@Tests\\") else root / relative
     lua.execute(path.read_text(encoding="utf-8-sig"), name=relative)
 
