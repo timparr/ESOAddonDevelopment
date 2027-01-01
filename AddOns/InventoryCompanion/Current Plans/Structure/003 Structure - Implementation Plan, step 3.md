@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 3
 
-Status: written, waiting for the coordinator's approval. No addon code is written.
+Status: checked and approved by the coordinator on 1/1/27, D1 to D4 included. Built, and waits for its review.
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -20,9 +20,9 @@ Step 3 divides `Tracking/CurrencyPanel.lua` (1,489 lines) into notifications, cu
 
 **Addon code, after the approval**
 
-- [ ] 3. The addon's notes for Claude point to the manifest for the load order, instead of repeating it (finding 3 of that review).
-- [ ] 4. The move itself: `Tracking/CurrencyChoices.lua` is new, `Tracking/Notifications.lua` takes the currency and bag-space half of part 8, and `Tracking/CurrencyPanel.lua` keeps part 10. Tested by: all checks.
-- [ ] 5. Documents that name the moved code. Then **stop** and report the exact commit for the review.
+- [x] 3. The addon's notes for Claude point to the manifest for the load order, instead of repeating it (finding 3 of that review). Done: the commit before 523a882.
+- [x] 4. The move itself: `Tracking/CurrencyChoices.lua` is new, `Tracking/Notifications.lua` takes the currency and bag-space half of part 8, and `Tracking/CurrencyPanel.lua` keeps part 10. Tested by: all checks. Done: 523a882.
+- [x] 5. Documents that name the moved code. Then **stop** and report the exact commit for the review.
 
 The move is one commit, as the two other parts both need the choices. "All checks" are those of plan 002, with `Test-RealFileMigration.py`, all against b6fb2cf.
 
@@ -102,7 +102,7 @@ None inside a function. `Compare-Moves.py` should list no function, and end with
 
 **Shared library:** nothing moves there, and nothing new is written. **Saved settings:** no change.
 
-## Choices for the coordinator
+## Choices, as the coordinator approved them
 
 | ID | Choice | Why |
 |---|---|---|
@@ -115,14 +115,27 @@ None inside a function. `Compare-Moves.py` should list no function, and end with
 
 | Criterion | Proof in this step | Result |
 |---|---|---|
-| AC1 | `Compare-Moves.py` from b6fb2cf shows no difference inside a function. | Pending |
-| AC2 | The whole suite. Before: 610 of 610. | Pending |
-| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4, but the checks take seconds. | Pending |
+| AC1 | `Compare-Moves.py` from b6fb2cf shows no difference inside a function. | None |
+| AC2 | The whole suite. Before: 610 of 610. | 610 of 610 |
+| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4, but the checks take seconds. | No difference |
 | AC4 | The review checks the lists above against the files. | Pending |
-| AC7 | `Check-Loading.py`. | Pending |
+| AC7 | `Check-Loading.py`. | Clean |
 
 **A trial** of exactly this division, on a scratch copy of b6fb2cf, passed every one of these checks: 71 statements moved word for word, with none changed, missing or new; 38 files loaded with 104 fetched names and no problem; 610 of 610 tests; and no difference in any upgrade.
 
 **What stays unproven until the game runs it:** that the game loads the new manifest, how the panel looks, and how real announcements look.
 
 ## Implementation record and deviations
+
+**Built on 1/1/27,** as planned, with the same files as in the trial. All checks against b6fb2cf:
+
+| Check | Result |
+|---|---|
+| The whole suite | 610 of 610 |
+| `Compare-Moves.py` | 71 statements moved word for word: 21 to `CurrencyChoices.lua` and 50 to `Notifications.lua`. None changed, missing or new, and no name goes out of date. It ends with 0. |
+| `Check-Loading.py` | 38 files load in order, and the start-up runs to its end. None of the 104 fetched names is nil, no new global variable is used, and nothing is gone. |
+| `Compare-Upgrade.py` | No difference in 306 made-up cases and 32 saved files |
+| `Test-RealFileMigration.py` | The same output for 7 real files |
+| `Count-Calls.py` | 38 files, 279 one-way pairs, 41 two-way pairs, 34 files in the knot, as in the trial |
+
+**The timing tests, apart from the rest:** in one run of the trial, with all checks at once on a busy PC, two of them failed: "Tracker large-group expansion and refresh" with 3,020 ms, and "Tracker warmed synthetic refresh workloads" with 451 ms. Run alone they pass on both versions. The five refreshes of the first took 842 ms on b6fb2cf and 626 ms on the trial, and the limit is 1,500. The two parts of the second took 81 and 621 ms on b6fb2cf, and 44 and 535 ms on the trial, with limits of 250 and 1,500. Neither failed in the run on the built code.
