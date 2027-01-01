@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 8
 
-Status: approved by the coordinator on 1/1/27, with two changes that are worked in here: D5 and the try-out. Built, and the code is reviewed clean (8840d00). The try-out (1.2.0) is in its third review, and then waits for Tim's yes.
+Status: approved by the coordinator on 1/1/27, with two changes that are worked in here: D5 and the try-out. Built, and the code is reviewed clean (8840d00). The try-out is reviewed clean too, with one small mend since (1.2.1), and waits for Tim's yes.
 Issue: timparr/Issues#240
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -149,7 +149,7 @@ Before step 1 the walkthrough copies, for all seven areas, every assignment and 
 - This happens when a step starts afresh, at the end of a list, at a reload or logout, and at the next start.
 - At the next start nothing is written when the entry is over an hour old, or when the item list or the addon's version is another one. The chat then names what may be left.
 - At a reload, a logout, a quit or a forced quit the values go back at once, so that they are right on disk. If Tim cancels it, or the game still runs 5 seconds after a reload, the open step gets its changes again.
-- Closing the step's window tells the try-out nothing. So it takes Tim's changes for the step's own only for 10 minutes after the step was opened. What he changes later stays. If he is still at the step then, Pass and Fail work as usual, and the chat names what won't be put back.
+- Closing the step's window tells the try-out nothing. So it takes Tim's changes for the step's own only for 10 minutes after the step was opened. In step 5 these start again when the bank is first opened during the step, as the way there can take long. What he changes later stays. If he is still at the step then, Pass and Fail work as usual, and the chat names what won't be put back.
 - Whenever it puts something back, the chat says what, by its name on the screen. What happened while leaving is said at the next start.
 
 **Steps 5 and 6** remember the group that was moved, also over a reload, and the chat names it if it is still in the bank at the end.
@@ -255,6 +255,10 @@ Outside the game it ran with the built addon, the installed AutoCategory 4.7.2, 
 **Mended after its second review** (`C:\git\InventoryCompanion structure review 8b try-out.md`), which found 1 serious and 5 minor things. All 6 are dealt with in 1.2.0:
 - After a stop it went on watching for the step's action without a limit, and could undo what Tim did himself hours later. Now it stops after 10 minutes, and says what it puts back.
 - `run cases.py` now has 53 cases, and all are right. 1.1.0 gets 21 of them wrong. All the other runs were done again, with the same outcome.
+
+**Third review of the try-out, of 1.2.0** (`C:\git\InventoryCompanion structure review 8c try-out.md`): nothing serious, and four minor findings.
+- If the items were moved more than 10 minutes after step 5 was opened, and Tim stopped there, nothing reminded him that they were in the bank. That is mended in 1.2.1. `run cases.py` has 57 cases now, and all are right. 1.2.0 gets three of them wrong.
+- The other three stay as they are: a message about a late change that can be said twice, a few rare cases in which the chat is silent or says something that is no longer true, and the named item staying tracked when Tim changes its options after the 10 minutes.
 
 **Review of the code of step 8, 1/1/27,** by a fresh session, of 8840d00 (`C:\git\InventoryCompanion structure review 8.md`): nothing serious, and three minor findings. The addon's code stays as it is.
 - The table of risks didn't say that an error while drawing also skips `PanelLayout.OnProfileChanged`. Now it does.
