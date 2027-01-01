@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 8
 
-Status: approved by the coordinator on 1/1/27, with two changes that are worked in here: D5 and the try-out. No addon code is written before the review of step 7 is clean.
+Status: approved by the coordinator on 1/1/27, with two changes that are worked in here: D5 and the try-out. Built, and waits for its review. The try-out is ready and waits for Tim's yes.
 Issue: timparr/Issues#240
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -15,14 +15,14 @@ Panels and windows sign up for what they show. Data and background code only say
 
 Each is a commit of its own and leaves the whole addon working.
 
-- [ ] 1. The tests: 15 new ones in `ChangesTests.lua`, one for the AutoCategory windows and one for transfers, and the shared helper. Tested by: the whole suite on the unchanged addon.
-- [ ] 2. The order, still with direct calls: D1 to D3 below, and the bars after a changed currency limit (pair N). The expected lists of those tests change in the same commit, so that the change of order can be seen by itself. Tested by: all checks.
-- [ ] 3. `Core/Changes.lua`, and the pairs about the profile, groups, integrations and the tracked list: A to E, K and O. Tested by: all checks.
-- [ ] 4. The Summary panel and the counts: F to J, and the marker check asks `PanelLayout` (P). Tested by: all checks.
-- [ ] 5. Quick Transfers: L. Tested by: all checks.
-- [ ] 6. AutoCategory's state: M. Tested by: all checks.
-- [ ] 7. The script that counts what remains (AC5), and the new file in the addon's notes for Claude. Tested by: running it, and the faults.
-- [ ] 8. The try-out, run outside the game first. Then **stop** and report the exact commits. Author tries it: yes, once, after the review and when Tim has said yes to step 8.
+- [x] 1. The tests: 15 new ones in `ChangesTests.lua`, one for the AutoCategory windows and one for transfers, and the shared helper. Tested by: the whole suite on the unchanged addon.
+- [x] 2. The order, still with direct calls: D1 to D3 below, and the bars after a changed currency limit (pair N). The expected lists of those tests change in the same commit, so that the change of order can be seen by itself. Tested by: all checks.
+- [x] 3. `Core/Changes.lua`, and the pairs about the profile, groups, integrations and the tracked list: A to E, K and O. Tested by: all checks.
+- [x] 4. The Summary panel and the counts: F to J, and the marker check asks `PanelLayout` (P). Tested by: all checks.
+- [x] 5. Quick Transfers: L. Tested by: all checks.
+- [x] 6. AutoCategory's state: M. Tested by: all checks.
+- [x] 7. The script that counts what remains (AC5), and the new file in the addon's notes for Claude. Tested by: running it, and the faults.
+- [ ] 8. The try-out, run outside the game first (done). Then **stop** and report the exact commits. Author tries it: yes, once, after the review and when Tim has said yes to step 8.
 
 ## What must stay true
 
@@ -119,7 +119,7 @@ Two more tests go where a transfer and the AutoCategory windows are already play
 - **"Group transfers and chest merging tell Quick Transfers about each step, and pass what was just read"** (L)
 - **"AutoCategory retry, repair, reset and setup redraw the settings page and the editor as often as they should"** (M)
 
-Added after the approval, and not in the trial yet:
+Added after the approval:
 - The marker check runs, or doesn't, for each combination of tracker and Summary panel hidden or shown, with and without groups in the Summary panel, and also before the Summary panel is registered.
 - The settings page signs up only once: one announcement gives one redraw of it. An announcement before it exists redraws neither the settings page nor any tab of the editor, as the "if it exists" of today does.
 
@@ -200,3 +200,39 @@ I found nothing that a player would see differently in normal use. D1 to D4 are 
 **The trial** is all of step 8 at once, on scratch copies of 2e479ea and of the tests. The commits will be made one by one from the same changes.
 
 **What stays unproven until the game runs it:** that the game loads the new manifest and that its callback object is there when `Core/Changes.lua` loads, the six steps above, and real announcements of gained items and currency, which step 8 doesn't touch.
+
+## Implementation record and deviations
+
+**Built on 1/1/27,** on 2e479ea. Each subtask is a commit of its own. The tests for it are in the development repo, with the same title.
+
+| Subtask | Addon | Tests | The whole suite | Functions changed, missing and new |
+|---|---|---|---|---|
+| 1 | none | 9bcf6e9 | 650 of 650 | 0, 0 and 0 |
+| 2 | 22da8f6 | 5712ed2 | 650 of 650 | 5, 0 and 0 |
+| 3 | 3eed188 | 5b3702f | 651 of 651 | 8, 0 and 16 |
+| 4 | 878cb1b | 7294913 | 651 of 651 | 7, 0 and 4 |
+| 5 | cb568f2 | none | 651 of 651 | 7, 0 and 2 |
+| 6 | 70f09d9 | c903823 | 652 of 652 | 9, 0 and 0 |
+| 7 | 8840d00 (only the notes for Claude) | b04e988 | as subtask 6 | 0, 0 and 0 |
+
+- **The suite was 629 before.** Four tests came from the review of step 7, and 19 are new in this step: the 17 of the trial and two added after the approval.
+- After each of subtasks 1 to 6, `Compare-Upgrade.py` shows no difference in 306 made-up cases and 32 saved files, and `Test-RealFileMigration.py` gives the same output for 7 real files.
+- `Check-Loading.py` against 2e479ea: 48 files, 216 fetched names, and the one planned problem, `ZO_CallbackObject`.
+- `List-PanelCalls.py`: 65 uses in 2e479ea, and 10 now, all of them allowed.
+- All 64 faults of the trial are noticed in the built code. Ten more, for what was added after the approval, are noticed in the trial, which is the same code.
+
+**What differs from the plan:**
+- Two-way pairs go from 46 to 37, and not to 36: `TrackingSnapshot` now asks `PanelLayout` (D5), which already used it. One-way pairs go from 342 to 337. The files in the knot stay 43.
+- `Check-Loading.py` keeps its own two functions. Only the stand-in for the game moved.
+- The game's own callback object tells those who signed up in the order of signing up, as long as nobody gives a priority. I read that in its code.
+
+**The try-out** is the addon `TESTPanels`, in `C:\git\InventoryCompanion structure tools\step 8\try-out`. It isn't installed. `Walkthrough.lua` in the template can now show a text with names in it, and can fail a step by what the addon itself sees.
+
+Outside the game it ran with the built addon, the installed AutoCategory 4.7.2, the game's own callback object, the real Test Project, and copies of Tim's saved settings:
+- All 110 automatic tests pass, and all six steps.
+- Turning the integration off and on leaves no difference in the seven lists and the addon's orders, also a second time, and also with 2e479ea.
+- Six runs with something wrong on purpose, such as Enable left on, a changed priority, or Confirm instead of Cancel: the five real mistakes fail the right step, and Confirm changes nothing.
+- Stopped in each step, before and after the player's action, with a reload and without any tidying up: in all 24 cases the settings are the same after the next start. Items already moved into the bank stay there.
+- A failed comparison of the lists keeps the copy and says so in the chat. The walkthrough never writes AutoCategory's lists itself.
+
+**What stays unproven until the game runs it:** that the game loads the new manifest and that `ZO_CallbackObject` is there then, what the panels look like, real transfers, AutoCategory's headings in the real inventory, and real announcements of gained items and currency.
