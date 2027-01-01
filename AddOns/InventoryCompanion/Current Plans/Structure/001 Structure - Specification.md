@@ -107,7 +107,7 @@ All decided by Tim on 31/12/26.
 | D3 | One release, after step 8. An urgent fix or a finished feature can still go out between steps, with the steps done by then. | Players gain nothing they can see. |
 | D4 | Steps 1 to 7 each go into Tim's own game after a clean review, without asking, with one line on what changed. Tim is asked first for step 8, and for the release. | He plays with each step before players get it. |
 
-For D4: nothing goes into the game's folder while ESO is running, and one extra copy of the saved settings is made before step 1. If a step turns out faulty, the one before it is put back.
+For D4: each step can go in while ESO is running, and Tim loads it with `/reloadui` (R133). One extra copy of the saved settings is made before step 1. If a step turns out faulty, the one before it is put back.
 
 Chosen by Claude, and shown to Tim: `ItemTrackerPanel.lua` stays whole. Chosen by Claude, and not discussed: which issue holds which step, and how each criterion is proved.
 
