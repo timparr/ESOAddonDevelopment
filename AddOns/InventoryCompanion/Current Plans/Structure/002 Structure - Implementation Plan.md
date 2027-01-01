@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for steps 1 and 2
 
-Status: checked and approved by the coordinator on 1/1/27, with two changes that are in it now. Step 1 is built, reviewed and in `main`. Step 2 is built and waits for its review.
+Status: checked and approved by the coordinator on 1/1/27, with two changes that are in it now. Steps 1 and 2 are built, reviewed and in `main` at b6fb2cf.
 Issue: timparr/Issues#204
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Code: branch `feature/structure`, from `main` at 24b8ea3. All line numbers below are from there.
@@ -81,6 +81,7 @@ They go in the folders that exist. A new folder would save nothing, and the synt
 
   The moved code then reads exactly as before, which is what makes AC1 easy to check.
 - **The danger of this pattern** is a forgotten line at the top: Lua then reads an empty global variable, and nothing fails until that code runs. A line that fetches a name which the part's table doesn't hold is as silent. `Check-Loading.py` looks for both.
+- **A third danger** is a value that goes out of date. A number, or a table that is later replaced by another, can't be handed out: the other files would go on using the old one. Its owner gives a function instead, as `AdvanceTrackerContext` and `SwapItemCounts` do. `Compare-Moves.py` lists every name that a file hands out or fetches, and also gives a new value.
 
 ### Shared variables
 
@@ -126,7 +127,7 @@ Step 1 changes no line inside any function.
 | `Tracking/Groups.lua` | `InvalidateRuleCache`, `RunWithIsolatedRuleState`, `GetRuntimeRules`, `GetActiveTrackedRules`, `GetTrackerContext` | In `this.Groups`: `GetRawSavedRules` and the new `AdvanceTrackerContext`. Local: `SplitStoredPatterns` and the variables above | 180 |
 | `Tracking/GroupEditing.lua` | `SetRuleDisplayMode`, `SetRuleSummaryShow`, `SetRuleIcon`, `SetRuleIconAutomatic`, `UpdateRuleFlag` and its second name `SetRuleFlag`, `SetRuleTransferEnabled`, `UpdateRuleProperty`, `UpdateRulePatterns`, `UpdateRuleMarkerConditions`, `UpdateRuleItemFilters`, `HasResettableRuleOverrides`, `CreateCustomRule`, `DeleteCustomRule`, `ResetRule` | None | 230 |
 | `Tracking/ListsAndUndo.lua` | `RefreshProfileSettings`, `SetUseCharacterItemList`, `GetSavedAccountProfiles`, `CopyProfile`, `CaptureEditorState`, `RestoreEditorState` | Local: `CopyItemListProfile` | 310 |
-| `Tracking/ItemMatching.lua` | `ItemMatchesCompiledRule`, `ItemMatchesRuntimeRule`, `GetTrackedItemCount`, `GetMasterItemList` and its two test variants, `EvaluateTrackerSlot`, `BuildTrackerSnapshotFromSlotIndex`, `GetTrackerBagIdList` | Local: the eight helpers from `addToRuleIndex` to `BuildMasterItemList` | 390 |
+| `Tracking/ItemMatching.lua` | `ItemMatchesCompiledRule`, `ItemMatchesRuntimeRule`, `GetTrackedItemCount`, `GetMasterItemList` and its two test variants, `EvaluateTrackerSlot`, `BuildTrackerSnapshotFromSlotIndex`, `GetTrackerBagIdList` | Local: the nine helpers from `addToRuleIndex` to `BuildMasterItemList` | 390 |
 | `Tracking/Notifications.lua` | `HandleTrackedItemInventoryUpdate`, `HasTrackedItemNotifications` | In `this.Notifications`: the new `SwapItemCounts`. Local: `itemCountsCache` | 75 |
 
 A trial run of this division on the code of 24b8ea3 placed every function and variable once. The only variables that crossed into another file are the ones listed here.
@@ -242,3 +243,8 @@ All are in `AddOns/InventoryCompanion/Tests`, and only read.
 - **Order:** subtask 8 came before 7. `RunWithIsolatedRuleState` needs the way into the item counts, so `Notifications.lua` had to be there first.
 - **One new test, not in the spec:** no test noticed when `SwapItemCounts` did nothing. "Tests in an isolated state leave the remembered item counts alone" does. Two tests already notice when `AdvanceTrackerContext` does nothing.
 - `ItemDatabase.lua` has 26 lines left: the two functions that go in step 5.
+
+**Review of step 2, 1/1/27,** by a fresh session, of b6fb2cf: nothing serious, and nothing in the addon's code. Its three minor findings:
+1. Neither check noticed a remembered value that is copied into another file and goes out of date there. `Compare-Moves.py` now lists each such name as "GOES OUT OF DATE", and ends with 1. On a copy with the reviewer's fault it lists all seven places where the two values change. In b6fb2cf it lists none.
+2. Compared with step 1 alone, `Compare-Moves.py` reported three second copies that aren't there. It now recognises a part's table that existed before, and reports only the five changed and two new functions.
+3. The addon's notes for Claude named files that don't exist, and this plan said eight helpers where there are nine. The plan is corrected. The notes will point to the manifest, in the first commit of step 3.

@@ -44,6 +44,75 @@ class Statement:
         return len(self.words) == 5 and self.words[1] == "." and self.words[3] == "=" \
             and self.words[2] == self.words[4] and self.words[0] != "this"
 
+    def shares(self) -> list[str]:
+        """The file's own names that it fetches from another table, or puts in one."""
+        if self.fetched():
+            return list(self.names)
+        same = len(self.words) == 5 and self.words[1] == "." and self.words[3] == "=" and self.words[2] == self.words[4]
+        return [self.words[4]] if same else []
+
+    def assigned(self) -> set[str]:
+        """The file's own names that this statement gives a new value, leaving out those that are local to a function."""
+        return assigned(self.words)
+
+
+def assigned(words: list[str]) -> set[str]:
+    found = set()
+    blocks = [("do", set())]  # What is open at this point: blocks with their local names, and brackets.
+    loop_names = set()
+
+    def is_local(name):
+        return any(name in names for _, names in blocks)
+
+    for index, word in enumerate(words):
+        if word == "function":
+            start = words.index("(", index)
+            blocks.append(("do", set(words[start + 1:words.index(")", start)])))
+        elif word == "for":
+            end = next(at for at in range(index, len(words)) if words[at] in ("in", "="))
+            loop_names = set(words[index + 1:end])
+        elif word == "do":
+            blocks.append(("do", loop_names))
+            loop_names = set()
+        elif word in ("then", "repeat"):
+            blocks.append(("do", set()))
+        elif word in ("{", "(", "["):
+            blocks.append((word, set()))
+        elif word in ("end", "until", "}", ")", "]", "elseif"):
+            blocks.pop()
+        elif word == "else":
+            blocks[-1] = ("do", set())
+        elif word == "local" and index > 0:
+            at = index + 1
+            if words[at] == "function":
+                blocks[-1][1].add(words[at + 1])
+                continue
+            blocks[-1][1].add(words[at])
+            while at + 2 < len(words) and words[at + 1] == ",":
+                at += 2
+                blocks[-1][1].add(words[at])
+        elif word == "=" and blocks[-1][0] != "{":
+            targets, at = set(), index - 1
+            while True:
+                end = at
+                while words[at] == "]" or words[at - 1] in (".", "]"):  # A field, such as a.b or a[b].
+                    if words[at] == "]":
+                        depth = 1
+                        while depth:
+                            at -= 1
+                            depth += (words[at] == "]") - (words[at] == "[")
+                        at -= 1
+                    else:
+                        at -= 2 if words[at - 1] == "." else 1
+                if at == end:
+                    targets.add(words[at])
+                if words[at - 1] != ",":
+                    break
+                at -= 2
+            if at == 0 or words[at - 1] not in ("local", "for"):
+                found |= {name for name in targets if not is_local(name)}
+    return found
+
 
 def statements(source: str, file: str = "") -> tuple[list[Statement], list[str]]:
     """The statements at the top level, each of which starts at the beginning of a line, and the comments between them."""
