@@ -76,7 +76,7 @@ def assigned(words: list[str]) -> dict[str, bool]:
     for index, word in enumerate(words):
         # A word straight after a value starts a new statement.
         if waiting and len(blocks) == waiting[-1][0] and re.match(r"[A-Za-z_;]", word) and word not in OPERATORS \
-                and re.match(r"""[\w"'\])}]|\.\.\.$""", words[index - 1]) and words[index - 1] not in OPERATORS | {"local"}:
+                and re.match(r"""[\w"'\[\])}]|\.\.\.$""", words[index - 1]) and words[index - 1] not in OPERATORS | {"local"}:
             blocks[-1][1].update(waiting.pop()[1])
         if word == "function":
             start = words.index("(", index)

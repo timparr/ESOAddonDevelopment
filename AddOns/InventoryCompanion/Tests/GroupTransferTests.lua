@@ -827,6 +827,16 @@ function GetGroupTransferTests()
             run = function()
                 local isGuildBank = { guildDeposit = true, guildWithdrawal = true }
                 local fromItemMenu = { menuMove = true, craftBagWithdrawal = true, stow = true }
+                local another = "Another storage transfer is already in progress."
+                local function Refusal(first, second)
+                    if fromItemMenu[second] and first == "craftBagWithdrawal" then
+                        return "A storage withdrawal is already in progress."
+                    elseif isGuildBank[second] and isGuildBank[first] then
+                        return first == "guildDeposit" and "A guild-bank partial deposit is already in progress."
+                            or "A guild-bank partial withdrawal is already in progress."
+                    end
+                    return another
+                end
                 for first in pairs(CreateOverlapEnvironment().start) do
                     for second in pairs(CreateOverlapEnvironment().start) do
                         local label = second .. " during " .. first
@@ -847,9 +857,56 @@ function GetGroupTransferTests()
                             assert(#e.calls == calls, label .. " is not refused")
                             -- Opening a chest merges nothing then, without a message.
                             assert(#e.warnings == warnings + (second == "chest" and 0 or 1), label .. " is refused differently")
+                            if second ~= "chest" then
+                                assert(e.warnings[#e.warnings] == Refusal(first, second),
+                                    label .. " is refused with: " .. tostring(e.warnings[#e.warnings]))
+                            end
                         end
                     end
                 end
+            end,
+        },
+        {
+            name = "A chest merge ends when something asks for it after its chest has closed, but not by an inventory update",
+            run = function()
+                local function MergeWithAnotherChestOpen()
+                    local e = CreateOverlapEnvironment()
+                    e.start.chest()
+                    assert(e.addon.IsSharedTransferWorkRunning() and e.addon.GetLastItemTransferResult() == nil)
+                    e.bank = BAG_HOUSE_BANK_TWO
+                    e.put(BAG_BACKPACK, 0, 3)
+                    return e
+                end
+                local e = MergeWithAnotherChestOpen()
+                e.addon.NoteItemTransferInventoryUpdate(BAG_BACKPACK)
+                assert(e.addon.GetLastItemTransferResult() == nil, "An inventory update ended the merge")
+                assert(not e.addon.IsItemTransferNotificationSuppressed(), "Notices are still held back")
+                assert(e.addon.GetLastItemTransferResult().unconfirmedCount == 3, "The merge didn't end")
+                for _, kind in ipairs({ "group", "menuMove", "craftBagWithdrawal", "stow", "guildDeposit", "guildWithdrawal" }) do
+                    e = MergeWithAnotherChestOpen()
+                    e.guildOpen = kind == "guildDeposit" or kind == "guildWithdrawal"
+                    local calls = #e.calls
+                    e.start[kind]()
+                    assert(#e.warnings == 0 and #e.calls > calls, kind .. " is refused: " .. tostring(e.warnings[1]))
+                    -- A group transfer clears the result of the merge when it starts.
+                    assert(kind == "group" and e.addon.IsGroupItemTransferRunning()
+                        or e.addon.GetLastItemTransferResult().unconfirmedCount == 3, kind .. " didn't end the merge")
+                end
+            end,
+        },
+        {
+            name = "A chest merge clears the last transfer result when it starts",
+            run = function()
+                local e = CreateOverlapEnvironment()
+                e.start.group()
+                e.drain()
+                assert(e.addon.GetLastItemTransferResult() ~= nil)
+                e.put(BAG_BACKPACK, 0, 3)
+                for _, bag in ipairs({ BAG_BACKPACK, BAG_HOUSE_BANK_ONE }) do
+                    for _, item in pairs(e.bags[bag]) do item.maxCount = 10 end
+                end
+                e.start.chest()
+                assert(e.addon.IsSharedTransferWorkRunning() and e.addon.GetLastItemTransferResult() == nil)
             end,
         },
         {

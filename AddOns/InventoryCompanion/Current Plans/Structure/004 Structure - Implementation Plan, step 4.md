@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 4
 
-Status: checked and approved by the coordinator on 1/1/27, D1 to D5 and the two new tests included. Built, and waits for its review.
+Status: checked and approved by the coordinator on 1/1/27, D1 to D5 and the two new tests included. Built, reviewed and in `main` at e8bec5b.
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -127,7 +127,7 @@ The four new two-way pairs are those of `TransferState` with each of the other f
 | AC1 | `Compare-Moves.py` lists only what is under "Lines that change". | As it should be |
 | AC2 | The whole suite. Before: 610 of 610. After: 612. | 612 of 612 |
 | AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | No difference |
-| AC4 | The review checks the table of files against the code. | Pending |
+| AC4 | The review checks the table of files against the code. | As it should be |
 | AC7 | `Check-Loading.py`. | Clean |
 
 **A trial** of exactly this division, on a scratch copy of c7a2bfb: `Compare-Moves.py` lists the 11 functions, the missing first line and the 5 new functions, and nothing else. 42 files load with 121 fetched names and no problem. The suite gives 610 of 610, and both new tests pass as well. The two upgrade checks weren't run on the trial.
@@ -150,3 +150,11 @@ The four new two-way pairs are those of `TransferState` with each of the other f
 The timing tests passed in that run, with all checks at once.
 
 `InventoryCompanion` loses nothing. The old TTC integration plan still names `BankTransfers.lua`, as the record of work that was done before.
+
+**Review of step 4, 1/1/27,** by a fresh session, of e8bec5b: nothing serious, and nothing in the addon's code. Its four minor findings, all in the tests and check scripts:
+1. "Only one storage transfer runs at a time" only counted the refusals. It checks the text of each now.
+2. No test noticed when a question stops ending a chest merge whose chest has closed, or starts to. "A chest merge ends when something asks for it after its chest has closed, but not by an inventory update" asks in all seven ways. "A chest merge clears the last transfer result when it starts" is new too.
+3. Neither script noticed a function that is replaced in its table after another file fetched it. `Check-Loading.py` does so with subtask 3 of step 5.
+4. The check for new values didn't see that `X` is local after `local X = [[text]]`. It does now, and all 25 made-up cases come out right.
+
+The tests of 1 and 2 also pass on c7a2bfb. I put 12 faults into copies of e8bec5b, one for each way to ask, one for the cleared result and four wrong messages. Each was noticed.

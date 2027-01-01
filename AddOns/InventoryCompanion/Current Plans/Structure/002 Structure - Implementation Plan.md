@@ -62,7 +62,7 @@ They go in the folders that exist. A new folder would save nothing, and the synt
 | 8 Notifications | `Tracking/Notifications.lua` | 2, and 3 for currency and bag space |
 | 9 Currency choices | `Tracking/CurrencyChoices.lua` | 3 |
 | 10 Summary panel | `Tracking/CurrencyPanel.lua` keeps its name, as `CurrencyPanel.xml` belongs to it | 3 |
-| 11 Transfers | `Banking/TransferQueue.lua` (the shared one), `GuildBankTransfers.lua`, `ChestMerging.lua`, `ItemMenuTransfers.lua`, `GroupTransfers.lua` | 4 |
+| 11 Transfers | `Banking/TransferState.lua` (the shared one), `GuildBankTransfers.lua`, `ChestMerging.lua`, `ItemMenuTransfers.lua`, `GroupTransfers.lua` | 4 |
 | 12 AutoCategory, which also takes the last two functions of `ItemDatabase.lua`, so that this file goes | `Tracking/AutoCategoryState.lua`, `AutoCategoryGroups.lua`, `AutoCategoryOrder.lua`, `AutoCategorySync.lua`, `AutoCategoryWindows.lua`, `AutoCategoryReports.lua` | 5 |
 | 13 Groups tab | `Tracking/EditPanelGroupsTab.lua` and `EditPanelGroupsTabPatterns.lua` | 6 |
 
