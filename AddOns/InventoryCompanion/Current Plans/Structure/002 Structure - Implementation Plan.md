@@ -15,7 +15,7 @@ Steps 3 to 8 get plans of their own. This one settles their file names, so that 
 **Before any addon code**
 
 - [x] 1. The offline tests and both upgrade scripts take the addon's settings and group files from the manifest. Where a list names `Tracking/ItemDatabase.lua`, they load whatever files replaced it. Tested by: 609 of 609 on the unchanged addon, and the upgrade comparison of 24b8ea3 with itself. Done: 609 of 609, no difference in 306 made-up cases and 32 saved files, and `Test-RealFileMigration.py` gives the same output as before its change on 7 real files. Some saved files in that folder hold only diagnostics, and that script stops on them, as it did before.
-- [ ] 2. The check scripts: `Compare-Moves.py`, `Check-Loading.py` and `Count-Calls.py`. Tested by: a clean result on the unchanged addon, and one broken copy for each kind of fault, which must be caught. One of them fetches a helper that its part doesn't hold.
+- [x] 2. The check scripts: `Compare-Moves.py`, `Check-Loading.py` and `Count-Calls.py`. Tested by: a clean result on the unchanged addon, and one broken copy for each kind of fault, which must be caught. One of them fetches a helper that its part doesn't hold. Done: clean on the unchanged addon, and ten broken copies were all caught, among them a helper that is fetched but not held, and one whose file loads later. The start-up runs to its end.
 
 **Step 1 (addon code)**
 
@@ -133,12 +133,12 @@ A trial run of this division on the code of 24b8ea3 placed every function and va
 
 ## Calls between files
 
-A scratch script read the calls from the text of the code. It counts calls through a table such as `this.PanelLayout` as well, which the spec's count may not have done: on the spec's own commit it finds 54 two-way pairs where the spec says 33. So compare only within this table. `Count-Calls.py` becomes the lasting version, and AC5 uses it in step 8.
+`Count-Calls.py` reads the calls from the text of the code. It counts calls through a table such as `this.PanelLayout` as well, which the spec's count may not have done: on the spec's own commit it finds 51 two-way pairs where the spec says 33, and the same knot of 25 files. So compare only within this table. AC5 uses the script in step 8.
 
 | Commit | Files | One-way pairs | Two-way pairs | Two-way pairs with `ItemDatabase` | Files in the knot |
 |---|---|---|---|---|---|
-| 9d5d68b4, which the spec measured | 30 | 218 | 54 | 15 | 26 |
-| 24b8ea3, after #203 | 29 | 209 | 47 | 12 | 26 |
+| 9d5d68b4, which the spec measured | 30 | 210 | 51 | 15 | 25 |
+| 24b8ea3, after #203 | 29 | 201 | 44 | 12 | 25 |
 
 The numbers after steps 1 and 2 go in the record at the end.
 
@@ -146,14 +146,14 @@ The numbers after steps 1 and 2 go in the record at the end.
 
 All are in `AddOns/InventoryCompanion/Tests`, and only read.
 
-**`addon_source.py`**, new, used by all the others. It reads the manifest of a folder or of a commit, and gives the addon's Lua files in order with their text. It also answers which files hold what `ItemDatabase.lua` held: for an old commit that is the old file, and after a move the new ones. It is the counterpart of `library_source.py`.
+**`addon_source.py`**, **`lua_reader.py`** and **`game_stand_ins.py`** are new and shared. The second divides Lua code into statements, and the third holds the stand-ins that were in `Compare-Upgrade.py`. The first is used by all the others: it reads the manifest of a folder or of a commit, and gives the addon's Lua files in order with their text. It also answers which files hold what `ItemDatabase.lua` held: for an old commit that is the old file, and after a move the new ones. It is the counterpart of `library_source.py`.
 
 **`Compare-Moves.py ADDON_ROOT BEFORE [AFTER]`** (AC1). It divides every Lua file of both versions into its top-level functions, variables and statements, and pairs them by name.
 - It compares the full text, comments and spaces included.
 - It prints how many are the same and where they moved, and then each difference in full: changed, missing, new, or defined twice.
 - It also lists moved statements that run while loading, such as the second names, as their order matters.
 
-**`Check-Loading.py ADDON_ROOT [BEFORE]`** (AC7).
+**`Check-Loading.py ADDON_ROOT BEFORE`** (AC7).
 - It loads the library and then all files in the order of the manifest, in Lua 5.1 with stand-ins for the game, and stops at the first error. It reuses the stand-ins of `Compare-Upgrade.py`, which move to a file that both load.
 - It runs the start-up with made-up empty settings, and with stand-ins for what draws panels. That covers every call to a moved setting check.
 - It reads the compiled code of every file for global variables, and compares them with those of BEFORE. A forgotten line at the top of a file shows up as a new one.
@@ -161,8 +161,6 @@ All are in `AddOns/InventoryCompanion/Tests`, and only read.
 - It checks that every Lua file in the folder is in the manifest, and the other way round.
 
 **`Count-Calls.py ADDON_ROOT COMMIT ...`** (AC5) prints the table above, and the pairs.
-
-I tried the two riskiest pieces in scratch files. All 29 files load in order, and the start-up runs through all the settings steps to the drawing of the progress bars. With one helper renamed on purpose, the search for globals named exactly that one.
 
 **Changes to existing scripts:**
 - `Run-RuleTests.py`: the lists that name `ItemDatabase.lua` load its successors one by one. Where a test gets the source as one text, the files are joined, each in a `do ... end` of its own, so that one file's locals stay hidden from the next. The library's picker files are already joined like that.
