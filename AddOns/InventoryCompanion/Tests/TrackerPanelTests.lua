@@ -4227,7 +4227,7 @@ function this.GetTrackerPanelTests()
         local previousStatus, previousResolve = integration.GetStatus, integration.ResolveAutoCategoryOrder
         local previousCallLater, previousRemoveCallLater = zo_callLater, zo_removeCallLater
         local previousClock = GetGameTimeMilliseconds
-        local profile = this.GetAutoCategoryProfile()
+        local profile = this.GetSettingsProfile()
         local groups = this.FCOItemSaver.GetGroups()
         local rowsByContext = { backpack = {}, bank = {} }
         local savedOrder = profile.autoCategoryOrder.contexts

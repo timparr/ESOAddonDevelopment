@@ -18,7 +18,7 @@ local function Setup()
         trackedRules = {}, autoCategoryOrder = NewOrder() }
     local profile = { fcoTestGroupsCreated = false, trackedRules = {}, autoCategoryOrder = NewOrder() }
     this.character = { useCharacterItemList = false }
-    this.GetAutoCategoryProfile = function() return profile end
+    this.GetSettingsProfile = function() return profile end
     this.ValidateFCOCleanupProfile = function() end
     this.GetRuntimeRules = function()
         local rules = {}
@@ -65,7 +65,7 @@ function GetFCOItemSaverTests()
         Setup()
         this.FCOItemSaver.RegisterBuiltInGroups()
         assert(next(this.preLoadedRulesets) == nil)
-        this.GetAutoCategoryProfile().fcoTestGroupsCreated = true
+        this.GetSettingsProfile().fcoTestGroupsCreated = true
         this.FCOItemSaver.RegisterBuiltInGroups()
         assert(this.preLoadedRulesets.__ic_fco_deconstruct.isFCOGroup)
         assert(this.preLoadedRulesets.__ic_fco_sell_vendor.markerKey == "__ic_fco_sell_vendor")
@@ -90,7 +90,7 @@ function GetFCOItemSaverTests()
 
     Add("FCO test groups preserve repeat edits and prepend all seven AutoCategory contexts", function()
         Setup()
-        local profile = this.GetAutoCategoryProfile()
+        local profile = this.GetSettingsProfile()
         this.accountWide.fcoIntegrationState = "enabled"
         assert(this.FCOItemSaver.AddTestGroups())
         local expected = "ic:__ic_fco_deconstruct,ic:__ic_fco_sell_vendor,ic:__ic_fco_sell_guild"

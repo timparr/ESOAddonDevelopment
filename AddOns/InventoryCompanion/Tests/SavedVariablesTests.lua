@@ -1419,11 +1419,11 @@ function GetSavedVariablesTests()
                     end
                     local addon, calls = LoadAddon({ Default = { account = account } })
                     calls.initialize()
-                    local sourceProfile = addon.GetAutoCategoryProfile()
+                    local sourceProfile = addon.GetSettingsProfile()
                     local destination = characterSource and addon.accountWide or addon.character
                     destination.unrelated = "preserved"
                     addon.SetUseCharacterItemList(not characterSource)
-                    assert(addon.GetAutoCategoryProfile() == destination and destination.itemListInitialized)
+                    assert(addon.GetSettingsProfile() == destination and destination.itemListInitialized)
                     assert(destination.trackedRules.custom.autoCategoryEnabled and destination.autoCategorySetupComplete)
                     local display = addon.GetRuntimeRules().custom.display
                     assert(display.notifyChat == false and display.notifyHud == true)
