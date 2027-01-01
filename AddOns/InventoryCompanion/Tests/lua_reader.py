@@ -34,6 +34,11 @@ class Statement:
         value = self.words[self.words.index("=") + 1:]
         return "." in value and all(word in (".", ",") or re.fullmatch(r"[A-Za-z_]\w*", word) for word in value)
 
+    def fetched_as(self) -> list[tuple[str, str]]:
+        """(own name, where it comes from) for each name of such a line."""
+        value = "".join(self.words[self.words.index("=") + 1:]).split(",")
+        return list(zip(self.names, value, strict=True))
+
     def handed_out(self) -> bool:
         """Only puts one of the file's own names in its table, such as `checks.X = X`."""
         return len(self.words) == 5 and self.words[1] == "." and self.words[3] == "=" \

@@ -3,7 +3,9 @@
 python Compare-Moves.py ADDON_ROOT BEFORE [AFTER]
 BEFORE and AFTER are commits or tags; without AFTER, the files in ADDON_ROOT are used as they are.
 Lists every difference. Ends with 1 when something changed, is missing, is new or has a second copy.
-Lines that only hand out a name to other files, or fetch one, are counted. Check-Loading.py checks them.
+Lines that only hand out a name to other files, or fetch one, are counted, as long as the name stays the same:
+`checks.X = X` and `local X = checks.X`. So are the lines that make and fetch a part's table: `local checks = {}` with
+`this.SettingsChecks = checks`, and `local checks = this.SettingsChecks`. Check-Loading.py finds a name that isn't there.
 """
 import argparse
 from collections import Counter
@@ -51,17 +53,31 @@ total = len(before), len(after)
 stayed = pair(before, after, lambda entry: (entry.file, entry.names, entry.text))
 moved = pair(before, after, lambda entry: (entry.names, entry.text))
 HEADER = ["local", "this", "=", "InventoryCompanion"]
-fetches = [entry for entry in after if entry.fetched()]
+# A part's table: "this.SettingsChecks" -> "checks", for each file that makes one.
+made = {(entry.file, entry.names[0]) for entry in after if entry.words[0] == "local" and entry.words[2:] == ["=", "{", "}"]}
+tables = {entry.names[0]: entry.words[-1] for entry in after
+    if len(entry.words) == 5 and entry.words[:2] == ["this", "."] and (entry.file, entry.words[-1]) in made}
+making = [entry for entry in after if entry.names[0] in tables and entry.words[0] == "this"
+    or (entry.file, entry.names[0]) in made and entry.names[0] in tables.values()]
+
+
+def keeps_name(entry):
+    return all(tables[origin] == name if origin in tables else origin.split(".")[-1] == name
+        for name, origin in entry.fetched_as())
+
+
+fetches = [entry for entry in after if entry.fetched() and keeps_name(entry)]
 handed = [entry for entry in after if entry.handed_out()]
-after = [entry for entry in after if not entry.fetched() and not entry.handed_out() and entry.words != HEADER]
+expected = {id(entry) for entry in making + fetches + handed}
+after = [entry for entry in after if id(entry) not in expected and entry.words != HEADER]
 changed = pair(before, after, lambda entry: entry.names)
 
 print(f"{total[0]} statements before, {total[1]} after: {len(stayed)} the same in the same file, {len(moved)} the same in another file")
 for (old, new), number in sorted(Counter((old.file, new.file) for old, new in moved).items()):
     print(f"  {number:4} moved from {old} to {new}")
-for entries, what in ((fetches, "fetch"), (handed, "hand out")):
+for entries, what in ((fetches, "fetch"), (handed, "hand out"), (making, "make")):
     for file, number in sorted(Counter(entry.file for entry in entries).items()):
-        print(f"  {number:4} new lines in {file} that only {what} a name")
+        print(f"  {number:4} new lines in {file} that only {what} {'its table' if entries is making else 'a name'}")
 running = [(old, new) for old, new in moved if not old.is_definition]
 for old, new in running:
     print(f"RUNS WHILE LOADING, and moved: {' '.join(old.names)} ({old.file}:{old.line} -> {new.file}:{new.line})")
