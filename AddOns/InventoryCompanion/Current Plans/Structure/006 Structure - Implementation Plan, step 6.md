@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 6
 
-Status: approved by the coordinator on 1/1/27 as written, D1 to D4 included. Built, and waits for its review.
+Status: approved by the coordinator on 1/1/27 as written, D1 to D4 included. Built, reviewed clean and in `main` (d5d1b1b).
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -127,10 +127,10 @@ All three pass on the unchanged addon and on the trial. The sixth fault leaves t
 
 | Criterion | Proof in this step | Result |
 |---|---|---|
-| AC1 | For the move, `Compare-Moves.py` lists only what is under "Lines that change in the move". For `PopulateSingleGroupPane`, the review reads the old and the new code side by side. | The list is as planned; the review is pending |
+| AC1 | For the move, `Compare-Moves.py` lists only what is under "Lines that change in the move". For `PopulateSingleGroupPane`, the review reads the old and the new code side by side. | As it should be |
 | AC2 | The whole suite. Before: 617 of 617. After: 620. | 621 of 621, with one more test from the review of step 5 |
 | AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | No difference |
-| AC4 | The review checks the two files against the table. | Pending |
+| AC4 | The review checks the two files against the table. | As it should be |
 | AC7 | `Check-Loading.py`. | Clean |
 
 **A trial** of exactly these two commits, on scratch copies of 1375bb4 and of the tests: the suite gives 617 of 617 after dividing, with the tests unchanged, and 620 of 620 after the move, with the new ones. `Compare-Moves.py` lists the 8 changed and 2 new functions, and nothing else. 47 files load with 217 fetched names and no problem. There is no difference in the made-up cases and the 32 saved files. `Test-RealFileMigration.py` wasn't run on the trial.
@@ -153,3 +153,12 @@ All three pass on the unchanged addon and on the trial. The sixth fault leaves t
 The new tests passed on the unchanged addon first (621 of 621). The timing tests passed in all three runs. The 30 faults were put into the trial, and not again into the built code.
 
 The commit of the notes for Claude also mends an old path, which the review of step 5 found.
+
+**Review of step 6, 1/1/27,** by a fresh session, of d5d1b1b: nothing wrong in the addon's code, and one minor finding in the tests. They missed eight more faults in how the tab keeps and drops typed text, before this step as well. Five new tests notice the first five, one each:
+1. "Text typed in a group isn't saved when its box loses the focus after another group was selected"
+2. "Text typed in a group that is no longer selected isn't kept, and leaves the selected group's text alone"
+3. "Unsaved pattern text in the account's list doesn't show up in the character's list"
+4. "An unfinished filter goes when the player undoes the changes"
+5. "Unsaved pattern text is gone when the groups window opens again"
+
+All five pass on d5d1b1b and on 1375bb4, and each fails on a copy with its fault put in. The other three faults need no test, as the coordinator decided: two show only when an old handler runs after the tab was drawn again, and one makes no difference that the review could find.

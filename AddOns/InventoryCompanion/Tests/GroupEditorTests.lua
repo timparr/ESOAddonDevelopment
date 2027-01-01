@@ -1219,6 +1219,77 @@ function this.GetGroupEditorTests()
         assert(ok, err)
     end)
 
+    -- Two groups, with what the boxes of the first one do after the player has clicked the second.
+    local function LeaveDefaultGroup()
+        this.CreateCustomRule("other", "Other")
+        this.UpdateRulePatterns("other", { "x" })
+        this.RefreshGroupsEditor()
+        Click(controls["InventoryCompanion_GroupRow_1"])
+        Equal(Pattern(1):GetText(), "a", "The first group is shown")
+        local handlers = Pattern(1).handlers
+        local textChanged, focusLost = handlers.OnTextChanged, handlers.OnFocusLost
+        Click(controls["InventoryCompanion_GroupRow_2"])
+        Equal(Pattern(1):GetText(), "x", "The second group is shown")
+        return { text = "typed", GetText = function(self) return self.text end }, textChanged, focusLost
+    end
+
+    Add("Text typed in a group isn't saved when its box loses the focus after another group was selected", function()
+        local box, _, focusLost = LeaveDefaultGroup()
+        focusLost(box)
+        Equal(this.accountWide.trackedRules.default, nil, "The group that was left stays as it was")
+        Equal(this.GetRuntimeRules().other.patterns[1], "x", "So does the selected one")
+    end)
+
+    Add("Text typed in a group that is no longer selected isn't kept, and leaves the selected group's text alone", function()
+        local box, textChanged = LeaveDefaultGroup()
+        local edit = Pattern(1)
+        edit:SetText("unsaved")
+        edit.handlers.OnTextChanged(edit)
+        textChanged(box)
+        this.RefreshGroupsEditor()
+        Equal(Pattern(1):GetText(), "unsaved", "The selected group keeps its own text")
+        textChanged(box)
+        Click(controls["InventoryCompanion_GroupRow_1"])
+        Equal(Pattern(1):GetText(), "a", "The group that was left shows what is saved")
+    end)
+
+    Add("Unsaved pattern text in the account's list doesn't show up in the character's list", function()
+        local edit = Pattern(1)
+        edit:SetText("unsaved")
+        edit.handlers.OnTextChanged(edit)
+        this.character.useCharacterItemList = true
+        this.InvalidateRuleCache()
+        this.RefreshGroupsEditor()
+        Equal(Pattern(1):GetText(), "a", "The character's list shows its own pattern")
+    end)
+
+    Add("An unfinished filter goes when the player undoes the changes", function()
+        this.accountWide.fcoIntegrationState = "enabled"
+        this.RefreshTrackedItemsEditor, this.RefreshAutoCategoryEditor = function() end, function() end
+        this.EndEditorVisit(InventoryCompanion_GroupsWindow)
+        this.RefreshGroupsEditor()
+        local edit = Pattern(1)
+        edit:SetText("changed")
+        edit:LoseFocus()
+        Click(Right("BtnAddFilter"))
+        Equal(FilterRow(1).hidden, false, "The unfinished filter is shown")
+        Click(GetControl(InventoryCompanion_GroupsWindow, "BtnUndo"))
+        Equal(this.GetRuntimeRules().default.patterns[1], "a", "The change is undone")
+        Equal(FilterRow(1).hidden, true, "The unfinished filter is gone")
+    end)
+
+    Add("Unsaved pattern text is gone when the groups window opens again", function()
+        local edit = Pattern(1)
+        edit:SetText("unsaved")
+        edit.handlers.OnTextChanged(edit)
+        local updateLayout = this.UpdateEditorLayout
+        this.UpdateEditorLayout = function() end
+        InventoryCompanion_GroupsWindow.handlers.OnEffectivelyHidden()
+        InventoryCompanion_GroupsWindow.handlers.OnEffectivelyShown()
+        this.UpdateEditorLayout = updateLayout
+        Equal(Pattern(1):GetText(), "a", "The window shows what is saved")
+    end)
+
     Add("Missing maintained editor functions and controls fail at their use", function()
         local refresh = this.RefreshItemTrackerPanel
         this.RefreshItemTrackerPanel = nil
