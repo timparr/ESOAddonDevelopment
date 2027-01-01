@@ -86,7 +86,7 @@ Add("Change of the FCO ItemSaver integration forgets first, then redraws the tab
     With(this.AutoCategoryIntegration, { OnProfileChanged = Note("autocategory"), OnFCOAvailabilityChanged = Note("autocategory") }, function()
         With(this, { StartTrackerMarkerPolling = Note("polling") }, function()
             With(this.FCOItemSaver, { IsReady = function() return true end }, this.FCOItemSaver.Enable)
-            Expect("Turned on", "tracker forgets", "editor forgets", "autocategory", "autocategory",
+            Expect("Turned on", "editor forgets", "tracker forgets", "autocategory", "autocategory",
                 "items tab", "groups tab", "autocategory tab", "tracker", "events", "polling")
         end)
     end)
@@ -99,7 +99,7 @@ Add("Change of the Tamriel Trade Centre integration redraws the tabs, and leaves
                 this.TamrielTradeCentre.Enable)
         end)
     end)
-    Expect("Turned on", "tracker forgets", "editor forgets", "autocategory", "items tab", "groups tab", "autocategory tab", "scan", "events")
+    Expect("Turned on", "editor forgets", "tracker forgets", "autocategory", "items tab", "groups tab", "autocategory tab", "scan", "events")
 end)
 
 Add("Change of all groups by the clear command redraws the tabs and the tracker", function()
@@ -272,6 +272,12 @@ Add("Change of all panels' visibility by key redraws only the settings page", fu
     this.ToggleAllPanels()
     Expect("Hidden", "layout", "settings page")
     this.ToggleAllPanels()
+end)
+
+Add("Change announced under an unknown name, or signed up for without a function, stops at once", function()
+    assert(not pcall(this.Changes.Announce, "Grups"))
+    assert(not pcall(this.Changes.SignUp, "Grups", function() end))
+    assert(not pcall(this.Changes.SignUp, "Groups", nil))
 end)
 
 -- None of the panels is registered with PanelLayout here, as when the addon starts and the check is asked first.
