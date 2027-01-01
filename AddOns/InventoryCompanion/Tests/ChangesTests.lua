@@ -129,7 +129,7 @@ Add("Change undone in the Currencies tab redraws the Summary panel once", functi
             assert(this.RestoreEditorState("currencies", snapshot))
         end)
     end)
-    Expect("Undone", "scan", "summary entries", "notifications", "summary", "events")
+    Expect("Undone", "scan", "notifications", "summary", "events")
 end)
 
 Add("Change undone in the other tabs redraws the tracker, and the Summary panel only for groups", function(profile)
@@ -165,7 +165,7 @@ Add("Change of what the Summary panel shows redraws it once", function(profile)
         end
         Reset()
         this.SetCurrencyEditorShow(assert(group, "No group"), "both")
-        Expect("A group", "scan", "summary entries", "summary", "events")
+        Expect("A group", "scan", "summary", "events")
         Reset()
         this.SetCurrencyEditorShow(assert(capacity), "none")
         Expect("Bag space", "summary", "events")

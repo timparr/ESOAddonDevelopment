@@ -239,6 +239,9 @@ local function Setup(sizes, budget, expanded, wrapped, length)
     this.defaultsAccount = trackerTestDefaults
     this.PanelLayout = {
         IsNormalContext = function() return true end,
+        IsPanelHidden = function(key)
+            return (key == "Tracker" and InventoryCompanion_ItemTrackerFloat or InventoryCompanion_CurrencyFloat):IsHidden()
+        end,
         UpdateVisibility = function() end,
         OnMoveStop = function() end,
         OnMoveStart = function() end,
