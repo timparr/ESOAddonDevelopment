@@ -1155,6 +1155,70 @@ function this.GetGroupEditorTests()
         GetGameTimeMilliseconds = originalClock
     end)
 
+    Add("Group editor hides all rules for the special group, and shows them again after it", function()
+        this.accountWide.fcoIntegrationState = "enabled"
+        this.preLoadedRulesets.miscellaneous = {
+            displayName = "Miscellaneous", patterns = {},
+            display = { show = true, notify = false, bank = false, group = true, isExpanded = true, isHidden = false },
+        }
+        this.InvalidateRuleCache()
+        this.UpdateRuleMarkerConditions("default", { include = { 1 }, exclude = {} })
+        this.RefreshGroupsEditor()
+        local function Select(name)
+            for _, control in pairs(controls) do
+                if control.handlers.OnMouseDown and control.children.Name and control.children.Name.text == name then
+                    return control.handlers.OnMouseDown(control)
+                end
+            end
+            error("Group is not in the list: " .. name)
+        end
+        local function CheckHidden(hidden)
+            for _, name in ipairs({ "PatternScrollContainer", "BtnAddRule", "BtnAddMarker", "BtnAddFilter" }) do
+                Equal(Right(name).hidden, hidden, name)
+            end
+            Equal(controls.InventoryCompanion_PatternEditRow_1.hidden, hidden, "Pattern row")
+            Equal(MarkerRow(1).hidden, hidden, "Marker row")
+            Equal(controls.InventoryCompanion_GroupRuleSection_1.hidden, hidden, "Heading")
+            Equal(Right("DescriptionLabel").hidden, not hidden, "Description")
+        end
+        Select("Default")
+        CheckHidden(false)
+        Select("Miscellaneous")
+        CheckHidden(true)
+        Equal(Right("GroupTitleLabel").text, "Group Name: Miscellaneous (Special Group)", "Title of the special group")
+        Select("Default")
+        CheckHidden(false)
+    end)
+
+    Add("Group editor title counts patterns, markers and filters, with those not saved yet", function()
+        this.accountWide.fcoIntegrationState = "enabled"
+        this.UpdateRuleMarkerConditions("default", { include = { 1 }, exclude = { 2 } })
+        this.RefreshGroupsEditor()
+        Equal(Right("GroupTitleLabel").text, "Group Name: Default (5 patterns/rules)", "Patterns and markers")
+        Click(Right("BtnAddMarker"))
+        Click(Right("BtnAddFilter"))
+        Equal(Right("GroupTitleLabel").text, "Group Name: Default (7 patterns/rules)", "With drafts")
+    end)
+
+    Add("Group editor tells once that marker names are missing, until they have been there again", function()
+        this.accountWide.fcoIntegrationState = "enabled"
+        local getChoices, userError, messages = this.FCOItemSaver.GetAvailableMarkerChoices, LibTimsUtilities.Messages.UserError, 0
+        LibTimsUtilities.Messages.UserError = function() messages = messages + 1 end
+        local ok, err = pcall(function()
+            this.RefreshGroupsEditor()
+            for round = 1, 2 do
+                this.FCOItemSaver.GetAvailableMarkerChoices = function() return nil, "synthetic reason" end
+                this.RefreshGroupsEditor()
+                this.RefreshGroupsEditor()
+                Equal(messages, round, "Messages in round " .. round)
+                this.FCOItemSaver.GetAvailableMarkerChoices = getChoices
+                this.RefreshGroupsEditor()
+            end
+        end)
+        LibTimsUtilities.Messages.UserError = userError
+        assert(ok, err)
+    end)
+
     Add("Missing maintained editor functions and controls fail at their use", function()
         local refresh = this.RefreshItemTrackerPanel
         this.RefreshItemTrackerPanel = nil

@@ -45,6 +45,8 @@ def runtime_source(relative: str) -> str:
     path = source_path(relative)
     source = path.read_text(encoding="utf-8-sig")
     in_file = tests_root / "InFile" / path.name
+    if path.name == "EditPanelGroupsTab.lua" and "Tracking/EditPanelGroupsTabPatterns.lua" not in addon.files:
+        in_file = tests_root / "InFile" / "EditPanelGroupsTabPatterns.lua"  # Before that file was divided.
     if not relative.startswith("@Tests\\") and in_file.is_file():
         source += "\n" + in_file.read_text(encoding="utf-8-sig")
     return source

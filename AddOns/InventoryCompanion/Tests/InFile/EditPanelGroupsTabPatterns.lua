@@ -1,4 +1,4 @@
--- Run-RuleTests.py adds this to the end of Tracking/EditPanelGroupsTab.lua, so that it reaches that file's locals.
+-- Run-RuleTests.py adds this to the end of Tracking/EditPanelGroupsTabPatterns.lua, so that it reaches that file's locals.
 function this.RunGroupMarkerAcceptanceTests()
     local originalDrafts, originalGroup, originalProfile = draftMarkers, draftGroupName, draftProfile
     local results = {}

@@ -18,6 +18,9 @@ OLD_AUTOCATEGORY = "Tracking/AutoCategoryIntegration.lua"
 # The same for that file. Two of them also hold the last functions of ItemDatabase.lua.
 AUTOCATEGORY_PARTS = {"Tracking/AutoCategoryState.lua", "Tracking/AutoCategoryGroups.lua", "Tracking/AutoCategoryOrder.lua",
     "Tracking/AutoCategorySync.lua", "Tracking/AutoCategoryReports.lua", "Tracking/AutoCategoryWindows.lua", OLD_AUTOCATEGORY}
+OLD_GROUPS_TAB = "Tracking/EditPanelGroupsTab.lua"
+# The same for that file, which kept its name.
+GROUPS_TAB_PARTS = {"Tracking/EditPanelGroupsTabPatterns.lua", OLD_GROUPS_TAB}
 
 
 class AddonSource:
@@ -42,9 +45,11 @@ class AddonSource:
             ["git", "--no-pager", "show", f"{self.commit}:{name}"], cwd=self.root).decode("utf-8-sig")
 
     def with_successors(self, names) -> list[str]:
-        """The same list, with the files that replaced them in the place of ItemDatabase.lua and AutoCategoryIntegration.lua."""
+        """The same list, with the files that replaced them in the place of ItemDatabase.lua, AutoCategoryIntegration.lua
+        and EditPanelGroupsTab.lua."""
         successors = {OLD_DATABASE: self.database_files,
-            OLD_AUTOCATEGORY: [name for name in self.files if name in AUTOCATEGORY_PARTS]}
+            OLD_AUTOCATEGORY: [name for name in self.files if name in AUTOCATEGORY_PARTS],
+            OLD_GROUPS_TAB: [name for name in self.files if name in GROUPS_TAB_PARTS]}
         result = []
         for name in names:
             result.extend(successors.get(name.replace("\\", "/"), [name]))
