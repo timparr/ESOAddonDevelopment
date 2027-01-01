@@ -9,7 +9,7 @@ from time import perf_counter
 
 from lupa.lua51 import LuaRuntime
 
-from addon_source import AddonSource
+from addon_source import CURRENCY_PARTS, AddonSource
 from library_source import LibrarySource, addon_folder
 
 
@@ -687,10 +687,10 @@ scan_performance_lua = new_runtime()
 scan_performance_lua.globals().ScanPerformanceSource = (root / "Core\\ScanPerformance.lua").read_text(encoding="utf-8-sig")
 scan_performance_lua.execute((tests_root / "ScanPerformanceTests.lua").read_text(encoding="utf-8-sig"))
 currency_grid_lua = new_runtime()
-currency_grid_lua.globals().CurrencyGridSource = (root / "Tracking\\CurrencyPanel.lua").read_text(encoding="utf-8-sig")
+currency_grid_lua.globals().CurrencyGridSource = addon.currency_text()
 currency_grid_lua.globals().CurrencyInGameTestSource = (tests_root / "InGame" / "SyntheticTests.lua").read_text(encoding="utf-8-sig")
 currency_grid_lua.globals().CurrencyEditorSource = (root / "Tracking\\EditPanelCurrenciesTab.lua").read_text(encoding="utf-8-sig")
-currency_grid_lua.globals().CurrencyEditorDatabaseSource = addon.database_text()
+currency_grid_lua.globals().CurrencyEditorDatabaseSource = addon.database_text(leave_out=CURRENCY_PARTS)
 currency_grid_lua.execute((tests_root / "CurrencyGridColumnsTests.lua").read_text(encoding="utf-8-sig"))
 tests = []
 acceptance_lua = new_runtime()

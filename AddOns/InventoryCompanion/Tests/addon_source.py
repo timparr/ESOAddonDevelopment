@@ -7,7 +7,10 @@ OLD_DATABASE = "Tracking/ItemDatabase.lua"
 # The files that hold what Tracking/ItemDatabase.lua held before it was divided. Only those in the manifest count.
 DATABASE_PARTS = {"Core/SettingsChecks.lua", "Core/SettingsUpgrade.lua", "Core/CurrentSettings.lua",
     "Tracking/Groups.lua", "Tracking/GroupEditing.lua", "Tracking/ListsAndUndo.lua",
-    "Tracking/ItemMatching.lua", "Tracking/Notifications.lua", OLD_DATABASE}
+    "Tracking/ItemMatching.lua", "Tracking/Notifications.lua", OLD_DATABASE,
+    "Tracking/CurrencyChoices.lua"}  # Not from ItemDatabase, but Notifications needs it while it loads.
+# The same for Tracking/CurrencyPanel.lua, which kept its name.
+CURRENCY_PARTS = {"Tracking/CurrencyChoices.lua", "Tracking/Notifications.lua", "Tracking/CurrencyPanel.lua"}
 
 
 class AddonSource:
@@ -38,6 +41,12 @@ class AddonSource:
             result.extend(self.database_files if name.replace("\\", "/") == OLD_DATABASE else [name])
         return result
 
-    def database_text(self) -> str:
-        """All of those files as one text. Each keeps its locals to itself, as in the game."""
-        return "\n".join(f"do\n{self.read(name)}\nend" for name in self.database_files)
+    def joined(self, names) -> str:
+        """Several files as one text. Each keeps its locals to itself, as in the game."""
+        return "\n".join(f"do\n{self.read(name)}\nend" for name in names)
+
+    def database_text(self, leave_out=()) -> str:
+        return self.joined(name for name in self.database_files if name not in leave_out)
+
+    def currency_text(self) -> str:
+        return self.joined(name for name in self.files if name in CURRENCY_PARTS)
