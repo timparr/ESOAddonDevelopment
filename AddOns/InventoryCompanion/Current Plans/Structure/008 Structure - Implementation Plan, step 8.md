@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 8
 
-Status: written on 1/1/27, and waits for the coordinator's approval. No addon code is written outside a trial.
+Status: approved by the coordinator on 1/1/27, with two changes that are worked in here: D5 and the try-out. No addon code is written before the review of step 7 is clean.
 Issue: timparr/Issues#240
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -9,7 +9,7 @@ Mode: quiet build. Tim is asked before it goes into his game, and does one short
 Owner: @Tim-P
 Updated: 1/1/27
 
-Panels and windows sign up for what they show. Data and background code only says what has changed. Panels redraw as often as today. In three places the order changes: see "Choices for the coordinator".
+Panels and windows sign up for what they show. Data and background code only says what has changed. Panels redraw as often as today. In three places the order changes: see "Choices, as the coordinator approved them".
 
 ## Subtasks
 
@@ -18,7 +18,7 @@ Each is a commit of its own and leaves the whole addon working.
 - [ ] 1. The tests: 15 new ones in `ChangesTests.lua`, one for the AutoCategory windows and one for transfers, and the shared helper. Tested by: the whole suite on the unchanged addon.
 - [ ] 2. The order, still with direct calls: D1 to D3 below, and the bars after a changed currency limit (pair N). The expected lists of those tests change in the same commit, so that the change of order can be seen by itself. Tested by: all checks.
 - [ ] 3. `Core/Changes.lua`, and the pairs about the profile, groups, integrations and the tracked list: A to E, K and O. Tested by: all checks.
-- [ ] 4. The Summary panel and the counts: F to J. Tested by: all checks.
+- [ ] 4. The Summary panel and the counts: F to J, and the marker check asks `PanelLayout` (P). Tested by: all checks.
 - [ ] 5. Quick Transfers: L. Tested by: all checks.
 - [ ] 6. AutoCategory's state: M. Tested by: all checks.
 - [ ] 7. The script that counts what remains (AC5), and the new file in the addon's notes for Claude. Tested by: running it, and the faults.
@@ -83,8 +83,9 @@ this.Changes.Announce("Groups")                                            -- in
 | M | AutoCategory: State 40 and 359, Sync 755, Windows 105, 243, 311, 322, 348 and 350 | settings UI. A retry, repair, reset or set-up does it twice. | Ends. Same number. |
 | N | `RefreshProgressBarResourceDiscovery` (ProgressBarResources 165), which only `Events` calls | bars. Then `Events` redraws Summary, and the bars again. | Ends: that function only makes the list, and `Events` redraws the bars straight after it. No topic is needed, as `Events` may call panels. |
 | O | `ToggleAllPanels` (Init 97), a key | layout, settings page | Ends. Same order. |
+| P | `MarkerPollAllowed` (TrackingSnapshot 799) asks whether the tracker and the Summary panel are hidden | nothing | Ends. It asks `PanelLayout.IsPanelHidden(key)`, a new small function (D5). |
 
-`panelcalls2.py` counts 65 uses of a panel's function or window by other files in 2e479ea, leaving out `Events`, `PanelLayout` and the two test tools. In the trial 12 are left:
+`panelcalls2.py` counts 65 uses of a panel's function or window by other files in 2e479ea, leaving out `Events`, `PanelLayout` and the two test tools. In the trial 12 are left. Two of those were P, so 10 remain after the build:
 
 | What remains | Why |
 |---|---|
@@ -92,7 +93,6 @@ this.Changes.Announce("Groups")                                            -- in
 | `ToggleEditPanel` opens the editor (Init 86) | It is the player's key for that window. |
 | `ShowAutomaticItemTransfers` (ChestMerging 230) | The exception that the spec names. |
 | `ProgressBarResources` asks `IsProgressBarVisible`, twice | The same panel: that file holds the bars' own list, and only `Events` uses those answers. |
-| `MarkerPollAllowed` asks whether the tracker and the Summary panel are hidden (TrackingSnapshot 800 and 801) | It tells them nothing and redraws nothing. See D5. |
 
 Also not ended: panels that call panels, which the spec doesn't limit, and `Core/Tests.lua` and `Core/ScanPerformance.lua`, which only read and measure. The one name that is put together while the addon runs, `this[target.refresh]()` in `EditPanelTabManager`, is the editor calling its own tabs. `Notifications` asks `ProgressBarResources` for colours: neither is a panel.
 
@@ -109,6 +109,7 @@ Also not ended: panels that call panels, which the spec doesn't limit, and `Core
 | One announcement sets off another | The game's object allows it. It happens where panels already call each other today, such as the tracker asking for a scan. No sign-up announces the topic that it was called for. |
 | Many changes at once | Nothing is collected or put off, and nothing was. A transfer tells Quick Transfers once for each step, as today, and a profile switch is one announcement. |
 | A misspelt topic | An error at once, for both functions. |
+| The marker check before a panel is registered | `StartTrackerMarkerPolling` asks it while the addon starts, when the Summary panel isn't registered with `PanelLayout` yet. So `IsPanelHidden` looks at the window itself, which exists from the start, and not at the list of registered panels. |
 
 ## Tests
 
@@ -117,6 +118,10 @@ Also not ended: panels that call panels, which the spec doesn't limit, and `Core
 Two more tests go where a transfer and the AutoCategory windows are already played through:
 - **"Group transfers and chest merging tell Quick Transfers about each step, and pass what was just read"** (L)
 - **"AutoCategory retry, repair, reset and setup redraw the settings page and the editor as often as they should"** (M)
+
+Added after the approval, and not in the trial yet:
+- The marker check runs, or doesn't, for each combination of tracker and Summary panel hidden or shown, with and without groups in the Summary panel, and also before the Summary panel is registered.
+- The settings page signs up only once: one announcement gives one redraw of it. An announcement before it exists redraws neither the settings page nor any tab of the editor, as the "if it exists" of today does.
 
 **The shared helper.** Most other tests load only some files and put their own functions in the place of redraws. `AddChanges(addon)` in `addon_source.py` gives such a test the real `Core/Changes.lua`, with the real sign-up lines of all panels, read from their files. So no list is kept twice. For older versions of the addon it does nothing. `ZO_CallbackObject` gets a small stand-in. The new tests also pass with the game's own file in its place, which isn't copied into the repo.
 
@@ -129,6 +134,17 @@ Two more tests go where a transfer and the AutoCategory windows are already play
 A TEST addon in the Test Project, with six steps in two places. Before each step it sets up what is needed and names the exact item or group. It keeps a copy of the settings it touches, and puts them back.
 
 **By itself, as its unit tests:** InventoryCompanion's own in-game tests, and two new checks with the real panels: a change of profile settings and a marker change redraw each panel as often as the table above says. Also that the game loaded every file of the manifest, and that AutoCategory calls each of the addon's hooks once.
+
+**AutoCategory's own saved data.** Steps 1 and 2 change it, as the code stands today:
+- **Before:** for each of its seven inventory areas, AutoCategory's active profile has a list of assignments (`bags[type].rules`). It holds AutoCategory's own categories and one line for each group of the addon, marked `icOwned`, with its matching and display priority and whether it is hidden.
+- **After step 1:** the addon's lines are out of all seven lists. A copy of each is beside the list, in `icAssignmentTemplates`. AutoCategory's own lines stay, with the priorities that they had.
+- **After step 2:** the addon's lines are put back from those copies and the addon's own saved order.
+
+Before step 1 the walkthrough copies, for all seven areas, every assignment and the addon's display and matching order. After step 2 it waits until the integration says that it is available, compares both, and records each difference. Step 2 only passes if there is none. The copies in `icAssignmentTemplates` aren't compared, as they may stay there. Whether everything is the same after off and on is first tried outside the game.
+
+**Steps 5 and 6** pick a small group whose items are all in the backpack and may be banked, and check that the bank has room. If nothing fits, the step says so, and asks for nothing.
+
+**If Tim stops halfway or reloads,** the settings that the walkthrough touched are still put back: it saves its copy before it changes anything, and at each start puts back a copy that is still there. The run outside the game tries that after each step. The coordinator also copies the saved settings of both addons before the try-out.
 
 | | Place | What Tim does | What it proves |
 |---|---|---|---|
@@ -143,7 +159,7 @@ Step 3 only cancels, as choosing would replace the order that Tim has in AutoCat
 
 It first runs with `walkthrough outside the game`.
 
-## Choices for the coordinator
+## Choices, as the coordinator approved them
 
 I found nothing that a player would see differently in normal use. D1 to D4 are the places where the order or a call changes.
 
@@ -153,7 +169,7 @@ I found nothing that a player would see differently in normal use. D1 to D4 are 
 | D2 | In E and G, `Events` decides after the redraws. | The spec's fixed order. It can only mend something: after an undo in the Groups tab, `Events` now decides from the Summary panel as it was just drawn, and not as it was before. |
 | D3 | In A, the starting balances for notifications are set before the redraws. | They stood between two redraws. Nothing to notice. |
 | D4 | F and H no longer work out the number of columns separately. | Drawing the Summary panel begins with exactly that, from the same entries. Nothing to notice. |
-| D5 | `MarkerPollAllowed` stays. | AC5 says that no background part "calls" a panel, and the rule under "Which way calls may go" that none tells one to redraw. This only asks whether two windows are hidden, and saves work while they are. I recommend letting it stay. Otherwise `PanelLayout` can answer it, with one small function. |
+| D5 | `PanelLayout` answers `MarkerPollAllowed`'s question, with one small function. | The coordinator's decision: the spec lets only `Events` and `PanelLayout` ask panels what they show. Nothing to notice. |
 | D6 | The script for AC5 goes into the Tests folder as `List-PanelCalls.py`, and ends with 1 when a use isn't on its list of allowed ones. **Not in the spec.** | The proof can be repeated, and new code that breaks the rule shows up. |
 
 ## Scope check
@@ -161,6 +177,7 @@ I found nothing that a player would see differently in normal use. D1 to D4 are 
 | File | Change |
 |---|---|
 | `Core/Changes.lua`, the manifest | New, and one line. |
+| `PanelLayout` | `IsPanelHidden`. |
 | `Init`, `ContextMenus`, `FCOItemSaver`, `TamrielTradeCentre`, `ListsAndUndo`, `CurrencyChoices`, `TrackingSnapshot`, `ChestMerging`, `GroupTransfers`, `AutoCategoryState`, `AutoCategorySync`, `AutoCategoryWindows` | Announce instead of calling. |
 | `ResourceProgressBars`, `CurrencyPanel`, `ItemTrackerPanel`, `ItemTransfersPanel`, `EditPanelTabManager`, the Items, Groups and AutoCategory tabs, `Settings` | One to three sign-up lines each. |
 | `ProgressBarResources`, `Events` | Pair N. |
@@ -173,10 +190,10 @@ I found nothing that a player would see differently in normal use. D1 to D4 are 
 
 | Criterion | Proof | In the trial |
 |---|---|---|
-| AC2 | The whole suite. Before: 629. After: 646. | 646 of 646 |
+| AC2 | The whole suite. Before: 629. After: 646, and those added after the approval. | 646 of 646 |
 | AC3 | `Compare-Upgrade.py` and `Test-RealFileMigration.py`. Step 8 doesn't touch parts 1 to 4, so this only shows that nothing slipped in. | The 306 made-up cases and the 32 saved files give the same result. |
 | AC4 | The review. `Core/Changes.lua` has one job. | Pending |
-| AC5 | `List-PanelCalls.py`, before and after, with the tables above. `Count-Calls.py` as well. | 65 uses become 12. Two-way pairs: 46 become 36. |
+| AC5 | `List-PanelCalls.py`, before and after, with the tables above. `Count-Calls.py` as well. | 65 uses become 12, and 10 after the build. Two-way pairs: 46 become 36. |
 | AC6 | The tests and faults above, then the try-out. | 17 new tests pass. On the unchanged addon they pass with today's order. |
 | AC7 | `Check-Loading.py`. It reports one thing, as planned: `Core/Changes.lua` uses the global `ZO_CallbackObject`, which is new and is the game's. | As planned, 48 files |
 
