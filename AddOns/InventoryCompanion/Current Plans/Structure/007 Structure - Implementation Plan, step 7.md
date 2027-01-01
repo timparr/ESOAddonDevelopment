@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for step 7
 
-Status: written, waiting for the coordinator's approval. No addon code is written.
+Status: approved by the coordinator on 1/1/27 as written, D1 to D3 included. Not built yet: it waits for the review of step 6.
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
@@ -174,7 +174,7 @@ All three pass on the unchanged addon and on the trial.
 
 | Criterion | Proof in this step | Result |
 |---|---|---|
-| AC2 | The whole suite. Before: 620 of 620. After: 623. The trial on 1375bb4 has 617 and 620, as it lacks the three tests of step 6. | Pending |
+| AC2 | The whole suite. Before: 621 of 621. After: 624. The trial on 1375bb4 has 617 and 620, as it lacks the three tests of step 6 and one from the review of step 5. | Pending |
 | AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. | Pending |
 | AC4 | Nothing moves to another file. | Pending |
 | AC7 | `Check-Loading.py`, with the one line above. | Pending |

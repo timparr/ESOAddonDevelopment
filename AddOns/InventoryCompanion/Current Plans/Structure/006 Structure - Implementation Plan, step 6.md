@@ -1,10 +1,10 @@
 # InventoryCompanion structure: implementation plan for step 6
 
-Status: written, waiting for the coordinator's approval. No addon code is written.
+Status: approved by the coordinator on 1/1/27 as written, D1 to D4 included. Built, and waits for its review.
 Issue: timparr/Issues#205
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Pattern, file names and check scripts: [002 Structure - Implementation Plan](<002 Structure - Implementation Plan.md>)
-Code: branch `feature/structure`, from 1375bb4 (step 5, in review while this was written). All numbers below are from there.
+Code: branch `feature/structure`, from 1375bb4 (step 5, reviewed and in `main`). All numbers below are from there.
 Mode: quiet build. Tim tries nothing during it.
 Owner: @Tim-P
 Updated: 1/1/27
@@ -15,14 +15,14 @@ Step 6 divides `Tracking/EditPanelGroupsTab.lua` (1,435 lines) into two files. F
 
 **In the tests, before any addon code**
 
-- [ ] 1. The offline tests load the files that hold what `EditPanelGroupsTab.lua` held. Tested by: the whole suite on the unchanged addon.
-- [ ] 2. Three new tests, which pass on the old code first (see "New tests").
+- [x] 1. The offline tests load the files that hold what `EditPanelGroupsTab.lua` held. Tested by: the whole suite on the unchanged addon.
+- [x] 2. Three new tests, which pass on the old code first (see "New tests").
 
 **Addon code**
 
-- [ ] 3. Divide `PopulateSingleGroupPane`, in its file. Tested by: all checks, with the tests as they are after subtask 2.
-- [ ] 4. The move. Tested by: all checks, against the commit of subtask 3.
-- [ ] 5. The addon's notes for Claude name the new file. Then **stop** and report the exact commits for the review.
+- [x] 3. Divide `PopulateSingleGroupPane`, in its file. Tested by: all checks, with the tests as they are after subtask 2.
+- [x] 4. The move. Tested by: all checks, against the commit of subtask 3.
+- [x] 5. The addon's notes for Claude name the new file. Then **stop** and report the exact commits for the review.
 
 Dividing comes first, so that the move stays word for word. The other way round, the big function would need to reach nearly every variable of the new file.
 
@@ -127,14 +127,29 @@ All three pass on the unchanged addon and on the trial. The sixth fault leaves t
 
 | Criterion | Proof in this step | Result |
 |---|---|---|
-| AC1 | For the move, `Compare-Moves.py` lists only what is under "Lines that change in the move". For `PopulateSingleGroupPane`, the review reads the old and the new code side by side. | Pending |
-| AC2 | The whole suite. Before: 617 of 617. After: 620. | Pending |
-| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | Pending |
+| AC1 | For the move, `Compare-Moves.py` lists only what is under "Lines that change in the move". For `PopulateSingleGroupPane`, the review reads the old and the new code side by side. | The list is as planned; the review is pending |
+| AC2 | The whole suite. Before: 617 of 617. After: 620. | 621 of 621, with one more test from the review of step 5 |
+| AC3 | `Compare-Upgrade.py` with the saved files and `Test-RealFileMigration.py`. The step touches none of parts 1 to 4. | No difference |
 | AC4 | The review checks the two files against the table. | Pending |
-| AC7 | `Check-Loading.py`. | Pending |
+| AC7 | `Check-Loading.py`. | Clean |
 
 **A trial** of exactly these two commits, on scratch copies of 1375bb4 and of the tests: the suite gives 617 of 617 after dividing, with the tests unchanged, and 620 of 620 after the move, with the new ones. `Compare-Moves.py` lists the 8 changed and 2 new functions, and nothing else. 47 files load with 217 fetched names and no problem. There is no difference in the made-up cases and the 32 saved files. `Test-RealFileMigration.py` wasn't run on the trial.
 
 **What stays unproven until the game runs it:** that the game loads the new manifest, and how the tab looks. The tests use made-up controls.
 
 ## Implementation record and deviations
+
+**Built on 1/1/27,** as planned. The commits are f101c6e (dividing) and cd10f9e (the move). The notes for Claude have a commit of their own.
+
+| Check | f101c6e against 1375bb4 | cd10f9e against f101c6e |
+|---|---|---|
+| The whole suite | 621 of 621 | 621 of 621 |
+| `Compare-Moves.py` | `PopulateSingleGroupPane` changed, and 13 functions are new: those under "Dividing PopulateSingleGroupPane". Everything else is the same. | 50 statements moved word for word. 8 functions changed, none is missing and 2 are new: exactly those under "Lines that change in the move". |
+| `Check-Loading.py` | 46 files, 209 fetched names, no problem | 47 files, 217 fetched names, no problem |
+| `Compare-Upgrade.py` | No difference in 306 made-up cases and 32 saved files | The same |
+| `Test-RealFileMigration.py` | The same output for 7 real files | The same |
+| `Count-Calls.py` | As on 1375bb4 | 47 files, 342 one-way pairs, 46 two-way pairs, 43 files in the knot, as in the trial |
+
+The new tests passed on the unchanged addon first (621 of 621). The timing tests passed in all three runs. The 30 faults were put into the trial, and not again into the built code.
+
+The commit of the notes for Claude also mends an old path, which the review of step 5 found.
