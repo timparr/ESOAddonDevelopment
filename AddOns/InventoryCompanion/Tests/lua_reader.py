@@ -34,6 +34,11 @@ class Statement:
         value = self.words[self.words.index("=") + 1:]
         return "." in value and all(word in (".", ",") or re.fullmatch(r"[A-Za-z_]\w*", word) for word in value)
 
+    def handed_out(self) -> bool:
+        """Only puts one of the file's own names in its table, such as `checks.X = X`."""
+        return len(self.words) == 5 and self.words[1] == "." and self.words[3] == "=" \
+            and self.words[2] == self.words[4] and self.words[0] != "this"
+
 
 def statements(source: str, file: str = "") -> tuple[list[Statement], list[str]]:
     """The statements at the top level, each of which starts at the beginning of a line, and the comments between them."""

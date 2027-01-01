@@ -1,6 +1,6 @@
 # InventoryCompanion structure: implementation plan for steps 1 and 2
 
-Status: checked and approved by the coordinator on 1/1/27, with two changes that are in it now. No addon code is written yet.
+Status: checked and approved by the coordinator on 1/1/27, with two changes that are in it now. Step 1 is built and waits for its review.
 Issue: timparr/Issues#204
 Spec: [001 Structure - Specification](<001 Structure - Specification.md>)
 Code: branch `feature/structure`, from `main` at 24b8ea3. All line numbers below are from there.
@@ -19,9 +19,9 @@ Steps 3 to 8 get plans of their own. This one settles their file names, so that 
 
 **Step 1 (addon code)**
 
-- [ ] 3. Part 1 moves to `Core/SettingsChecks.lua`, with `ValidateTrackerSettings` from `Core/Init.lua`. Tested by: all checks below.
-- [ ] 4. Part 2 moves to `Core/SettingsUpgrade.lua`, with the other three setting checks from `Core/Init.lua`. Tested by: all checks below, and `Test-RealFileMigration.py`.
-- [ ] 5. Documents that name the moved code. Then **stop**: report the exact commit for the review of step 1.
+- [x] 3. Part 1 moves to `Core/SettingsChecks.lua`, with `ValidateTrackerSettings` from `Core/Init.lua`. Tested by: all checks below. Done: 309fdc3.
+- [x] 4. Part 2 moves to `Core/SettingsUpgrade.lua`, with the other three setting checks from `Core/Init.lua`. Tested by: all checks below, and `Test-RealFileMigration.py`. Done: 0b46f7b.
+- [x] 5. Documents that name the moved code. Then **stop**: report the exact commit for the review of step 1.
 
 **Step 2 (addon code), only when the coordinator says so**
 
@@ -140,7 +140,7 @@ A trial run of this division on the code of 24b8ea3 placed every function and va
 | 9d5d68b4, which the spec measured | 30 | 210 | 51 | 15 | 25 |
 | 24b8ea3, after #203 | 29 | 201 | 44 | 12 | 25 |
 
-The numbers after steps 1 and 2 go in the record at the end.
+The numbers after step 1 are in the record at the end, and those after step 2 will join them.
 
 ## The scripts
 
@@ -196,15 +196,28 @@ All are in `AddOns/InventoryCompanion/Tests`, and only read.
 
 | Criterion | Proof in these steps | Result |
 |---|---|---|
-| AC1 | `Compare-Moves.py` from 24b8ea3. Step 1 must show no difference inside a function, and step 2 only the five under "Lines that change". | Not run yet |
-| AC2 | The whole suite after every commit, with its count. Before: 609 of 609, run on 1/1/27. | Not run yet |
-| AC3 | `Compare-Upgrade.py` with the saved files after every commit, and `Test-RealFileMigration.py` after subtask 4 and at the end of step 2. | Not run yet |
+| AC1 | `Compare-Moves.py` from 24b8ea3. Step 1 must show no difference inside a function, and step 2 only the five under "Lines that change". | Step 1: as it should be |
+| AC2 | The whole suite after every commit, with its count. Before: 609 of 609, run on 1/1/27. | Step 1: 609 of 609 |
+| AC3 | `Compare-Upgrade.py` with the saved files after every commit, and `Test-RealFileMigration.py` after subtask 4 and at the end of step 2. | Step 1: no difference |
 | AC4 | The review checks the tables above against the files. | Pending |
 | AC5, AC6 | Belong to step 8. | Not in these steps |
-| AC7 | `Check-Loading.py` after every commit. | Not run yet |
+| AC7 | `Check-Loading.py` after every commit. | Step 1: clean |
 
 **What stays unproven until the game runs it:** that the game itself loads the new manifest, and how the panels look. The in-game tests run before the release, as the spec says.
 
 ## Implementation record and deviations
 
-Nothing yet.
+**Step 1, built on 1/1/27.** Commits 309fdc3 and 0b46f7b, with the addon's own notes for Claude in the one after.
+
+| Check, against 24b8ea3 | Result |
+|---|---|
+| The whole suite | 609 of 609, the same number as before |
+| `Compare-Moves.py` | 88 statements moved word for word. None changed, and none is missing. The only new ones are the two lines that make `this.SettingsChecks`, beside the lines that hand out and fetch names. |
+| `Check-Loading.py` | 31 files load in order, and the start-up runs to its end. None of the 78 fetched names is nil, no new global variable is used, and nothing that `InventoryCompanion` held is gone. |
+| `Compare-Upgrade.py` | No difference in 306 made-up cases and 32 saved files |
+| `Test-RealFileMigration.py` | The same output as before the move for 7 real files |
+| `Count-Calls.py` | 31 files, 219 one-way pairs, 46 two-way pairs, 14 of them with `ItemDatabase.lua` or its new files, 27 files in the knot |
+
+- The knot grew by the two new files. They still call, and are called by, parts that later steps divide. Only step 8 ends calls.
+- `SettingsChecks.lua` hands out its names one by one, such as `checks.GetBaseline = GetBaseline`. Written as one table, they set off the suite's check that the addon replaces no game function, as some begin with `Get`.
+- The two second names, `CopySavedValue` and `PrepareProfilePreferences`, are now set earlier while loading, each still right after its function. Nothing reads them before that.

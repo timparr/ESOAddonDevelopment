@@ -394,7 +394,7 @@ this.preLoadedRulesets = {
 }
 ```
 
-First, [`ValidateBuiltInVirtualNameCollisions()`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>)
+First, [`ValidateBuiltInVirtualNameCollisions()`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/SettingsUpgrade.lua>)
 checks that an ordinary built-in and a virtual group do not share a display
 name. This is a check between addon definitions; it does not inspect
 SavedVariables.
@@ -407,7 +407,7 @@ InventoryCompanion_SavedVariables.Default["<account>"]["$AccountWide"].trackedRu
 InventoryCompanion_SavedVariables.Default["<account>"]["<profile key>"].trackedRules
 ```
 
-[`FindBuiltInNameCollisions()`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>) builds a
+[`FindBuiltInNameCollisions()`](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/SettingsUpgrade.lua>) builds a
 name map from non-virtual built-ins. It then checks saved rule keys that are
 not already built-in keys, using the saved `displayName` (or the key if there
 is no display name):
@@ -473,7 +473,7 @@ previous login.
 
 - [Manifest and file load order](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/InventoryCompanion.txt>)
 - [Initialize and OnAddOnLoaded](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/Init.lua>)
-- [PrepareSavedVariables and candidate publication](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Tracking/ItemDatabase.lua>)
+- [PrepareSavedVariables and candidate publication](<../../../../../Users/timpa/OneDrive/Documents/Elder Scrolls Online/live/AddOns/InventoryCompanion/Core/SettingsUpgrade.lua>)
 - [SavedVariables preparation regression tests](../Tests/SavedVariablesTests.lua)
 - [Collision-repair feature specification](<../Archived Plans/FeatureSpecs/AutoCategoryNameCollisionMigration.md>)
 - [Collision-repair implementation record](<../Archived Plans/AutoCategory/BuiltInNameCollisionRepairImplementationPlan.md>)

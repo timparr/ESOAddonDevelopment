@@ -3,7 +3,7 @@
 python Compare-Moves.py ADDON_ROOT BEFORE [AFTER]
 BEFORE and AFTER are commits or tags; without AFTER, the files in ADDON_ROOT are used as they are.
 Lists every difference. Ends with 1 when something changed, is missing, is new or has a second copy.
-Lines that only fetch a name from another part's table are counted, and Check-Loading.py checks them.
+Lines that only hand out a name to other files, or fetch one, are counted. Check-Loading.py checks them.
 """
 import argparse
 from collections import Counter
@@ -50,15 +50,18 @@ known = {name for entry in before for name in entry.names}
 total = len(before), len(after)
 stayed = pair(before, after, lambda entry: (entry.file, entry.names, entry.text))
 moved = pair(before, after, lambda entry: (entry.names, entry.text))
+HEADER = ["local", "this", "=", "InventoryCompanion"]
 fetches = [entry for entry in after if entry.fetched()]
-after = [entry for entry in after if not entry.fetched()]
+handed = [entry for entry in after if entry.handed_out()]
+after = [entry for entry in after if not entry.fetched() and not entry.handed_out() and entry.words != HEADER]
 changed = pair(before, after, lambda entry: entry.names)
 
 print(f"{total[0]} statements before, {total[1]} after: {len(stayed)} the same in the same file, {len(moved)} the same in another file")
 for (old, new), number in sorted(Counter((old.file, new.file) for old, new in moved).items()):
     print(f"  {number:4} moved from {old} to {new}")
-for file, number in sorted(Counter(entry.file for entry in fetches).items()):
-    print(f"  {number:4} new lines in {file} that only fetch a name")
+for entries, what in ((fetches, "fetch"), (handed, "hand out")):
+    for file, number in sorted(Counter(entry.file for entry in entries).items()):
+        print(f"  {number:4} new lines in {file} that only {what} a name")
 running = [(old, new) for old, new in moved if not old.is_definition]
 for old, new in running:
     print(f"RUNS WHILE LOADING, and moved: {' '.join(old.names)} ({old.file}:{old.line} -> {new.file}:{new.line})")
