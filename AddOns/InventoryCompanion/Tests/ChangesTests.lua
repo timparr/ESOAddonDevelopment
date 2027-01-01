@@ -311,6 +311,18 @@ Add("Change of markers is looked for only while a panel that shows counts is vis
     this.StopTrackerMarkerPolling()
 end)
 
+Add("Change announced once redraws the settings page once, as it signs up only once", function()
+    local all = { "settings page", "currencies tab", "autocategory tab", "items tab", "groups tab" }
+    this.Changes.Announce("AutoCategoryStatus")
+    Expect("AutoCategory's state", unpack(all))
+    Reset()
+    this.Changes.Announce("AllPanelsHidden")
+    Expect("All panels", "settings page")
+    Reset()
+    this.Changes.Announce("ProfileSettings")
+    Expect("The profile", "bars", "summary", "tracker", unpack(all))
+end)
+
 Add("Change before the settings page exists redraws neither that page nor any tab of the editor", function()
     Expect("Nothing yet")
     assert(StatusBeforeSettings == "", StatusBeforeSettings)
