@@ -329,6 +329,7 @@ Built on 2 January 2027 on `feature/house-markers-display`: tasks 1 to 4 (30372b
   Of 12 deliberate mistakes in the walkthrough, 11 were noticed, two of them after the tests were extended. The twelfth was a condition that did nothing, which is gone.
 - Task 6, the texts: Tim saved all four on 2 January 2027. House Markers is written as a headline feature, as in earlier releases: first in the changelog, and at the top of the ReadMe in
   place of Tamriel Trade Centre, with a part of its own further down. The changelog's line on the right-click menu may still change with timparr/Issues#280.
+- Tim then dropped the user manual, as it wasn't published anywhere. Three of its points went into the ReadMe. It is in Git up to 63109a0.
 - Without LibMapPins, Show Map Pins stays greyed out with the reason in its tooltip. Tim considered a line of text on the page and decided against it.
 
 ### Final review

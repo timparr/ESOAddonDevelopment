@@ -507,7 +507,7 @@ current progress and checklist above.
   are an inventory, not proof that every move has been verified. (The former
   planning scratchpad is no longer on disk.)
 - Keep each addon's authoritative README header and body BBCode, current
-  changelog, user manual and their source assets in its addon checkout for
+  changelog and their source assets in its addon checkout for
   contributors. MAS reads these sources to prepare a release; do not maintain
   competing authoritative copies.
 

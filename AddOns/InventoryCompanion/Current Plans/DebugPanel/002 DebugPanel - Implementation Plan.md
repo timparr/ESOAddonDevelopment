@@ -112,7 +112,7 @@ filesystem settings were changed.
 Other expected edits: library owns `DebugPanel.xml`; no IC-local duplicate.
 Update IC manifest dependency/binding ordering and `Project\Tests\Run-RuleTests.py`
 library source loading,
-focused runner stubs if required, in-game test reference, user manual and
+focused runner stubs if required, in-game test reference and
 unreleased BBCode changelog. No new textures, build system or external library.
 Do not silently add unrelated cleanup/refactors. The extra diagnostic files are
 required by review finding DP3, not new tests or changes to product behavior.
