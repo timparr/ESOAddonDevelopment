@@ -70,5 +70,7 @@ def load(root):
 
 
     lua.globals().AddOurActions = add_our_actions
+    lua.globals().ReadTestFile = lambda name: (tests_root / name).read_text(encoding="utf-8")
+    lua.globals().ReadTestProjectFile = lambda name: (ADDON_ROOT.parent / "TimsPrivateTestSuite" / name).read_text(encoding="utf-8-sig")
     lua.globals().ReadAddonFile = lambda name: (root / name).read_text(encoding="utf-8")
     return lua, run

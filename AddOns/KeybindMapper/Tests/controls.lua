@@ -62,6 +62,7 @@ function methods:IsHidden() return self.hidden == true or (self.parent ~= nil an
 function methods:SetDimensions(width, height) self.width, self.height = width, height end
 function methods:GetWidth() return self.width end
 function methods:GetHeight() return self.height end
+function methods:GetScale() return self.scale end
 function methods:ClearAnchors() self.anchors = {} end
 function methods:SetAnchor(point, relativeTo, relativePoint, x, y)
     assert(#self.anchors < 2, "A third anchor")
