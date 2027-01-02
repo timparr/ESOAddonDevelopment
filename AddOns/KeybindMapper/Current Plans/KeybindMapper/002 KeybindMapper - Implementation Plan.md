@@ -25,12 +25,12 @@ does by itself at its first load while Votan's Keybinder is still on, and which 
 
 ## Subtasks
 
-- [ ] 1. Repo, `Keys.lua`, `Actions.lua`, `Bindings.xml`, and the stand-in for the game. Tested by: offline. Author tries it: no.
-- [ ] 2. `Store.lua`: the rules for shared and own keys, and every change to them. Tested by: offline, AC2, AC4, AC13. Author tries it: no.
-- [ ] 3. `Sync.lua` and saved data: load, put back, notice changes, fights, resets. Tested by: offline, AC3, AC12, AC14. Author tries it: no.
-- [ ] 4. `Catalogue.lua` and `Slots.lua`: the list of collectibles, their names, and the 100 actions. Tested by: offline, AC8. Author tries it: no.
-- [ ] 5. `Import.lua`: moving over from Votan's and TimCollectibles. Tested by: offline, with invented keys, AC6. Author tries it: no.
-- [ ] 6. `Use.lua`: tap, hold and the queue. Tested by: offline, with the scenarios of the test addon, AC9, AC10. Author tries it: no.
+- [x] 1. Repo, `Keys.lua`, `Actions.lua`, `Bindings.xml`, and the stand-in for the game. Tested by: offline. Author tries it: no.
+- [x] 2. `Store.lua`: the rules for shared and own keys, and every change to them. Tested by: offline, AC2, AC4, AC13. Author tries it: no.
+- [x] 3. `Sync.lua` and saved data: load, put back, notice changes, fights, resets. Tested by: offline, AC3, AC12, AC14. Author tries it: no.
+- [x] 4. `Catalogue.lua` and `Slots.lua`: the list of collectibles, their names, and the 100 actions. Tested by: offline, AC8. Author tries it: no.
+- [x] 5. `Import.lua`: moving over from Votan's and TimCollectibles. Tested by: offline, with invented keys, AC6. Author tries it: no.
+- [x] 6. `Use.lua`: tap, hold and the queue. Tested by: offline, with the scenarios of the test addon, AC9, AC10. Author tries it: no.
 - [ ] 7. `Layouts.lua` and the tool that makes it. Tested by: offline for every layout, AC7. Author tries it: no.
 - [ ] 8. The window: situations, modifiers, board, right side, buttons, bottom line, Undo. Tested by: offline, and a picture drawn from the controls. AC1, AC2, AC15, AC16. Author tries it: no.
 - [ ] 9. The finder, Rename, Wrong key?, Other keys, hidden parts and settings. Tested by: as 8. Author tries it: no.
@@ -175,4 +175,5 @@ The offline tests can't show how the window looks in the game, or that the game 
 
 ## Implementation record and deviations
 
-None yet.
+- **Subtasks 1 to 6, 2/1/27.** 31 offline tests pass. Breaking the key rules on purpose in 14 places made the tests fail for 12; the other two got a test each. They prove nothing about the game itself.
+- The names in the tests and all keys in them are invented. Importing from Votan's is tested against its layout of 1.4.6, as read from its code.
