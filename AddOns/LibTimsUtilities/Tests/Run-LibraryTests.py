@@ -40,7 +40,8 @@ entries = [
 ]
 expected = [
     "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua", "OldNames.lua", "Tables.lua",
-    "Dialogs.lua", "Interactions.lua", "RefreshQueue.lua", "Timing.lua", "IconPickerCatalog.lua", "IconTextureBounds.lua",
+    "Dialogs.lua", "Interactions.lua", "RefreshQueue.lua", "WorldMarkers.lua", "WorldMarkerPins.lua", "Timing.lua",
+    "IconPickerCatalog.lua", "IconTextureBounds.lua",
     "IconPicker.xml", "IconPicker.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua", "Bindings.xml",
 ]
 if entries != expected:
@@ -81,10 +82,16 @@ for variable, entry in (
     picker_lua.globals()[variable] = (root / entry).read_text(encoding="utf-8-sig")
 picker_lua.execute((tests_root / "IconPickerTests.lua").read_text(encoding="utf-8-sig"))
 
+marker_lua = LuaRuntime(unpack_returned_tuples=True)
+for variable, entry in (("WorldMarkersSource", "WorldMarkers.lua"), ("WorldMarkerPinsSource", "WorldMarkerPins.lua")):
+    marker_lua.globals()[variable] = (root / entry).read_text(encoding="utf-8-sig")
+marker_lua.execute((tests_root / "WorldMarkerTests.lua").read_text(encoding="utf-8-sig"))
+
 passed = total = 0
 suites = [
     lua.globals().GetLibraryTests(), picker_lua.globals().GetIconPickerTests(),
     lua.globals().GetSharedHelperTests(), lua.globals().GetInventoryCompanionHelperTests(),
+    marker_lua.globals().GetWorldMarkerTests(),
 ]
 for suite in suites:
     for index in range(1, len(suite) + 1):

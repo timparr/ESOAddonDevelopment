@@ -34,12 +34,12 @@ measures 3D textures while the camera turns.
 - [x] 0. 600 dots measured in the game, in two runs. The first way of drawing failed. 3D textures are likely to pass.
 - [ ] 0b. 3D textures measured again with repeats, also while the camera turns, and priority between the two ways of drawing looked at. Tested
       by: the temporary addon. Author tries it: yes, about 2 minutes.
-- [ ] 1. Sets and markers, drawn in the world. Tested by: offline tests. Author tries it: in task 4.
-- [ ] 2. Map pins. Tested by: offline tests. Author tries it: in task 4.
-- [ ] 3. Tests in the game: a unit test in the library, and a temporary walkthrough with the speed test of the real library.
+- [ ] 1. Sets and markers, drawn in the world. **Built but for the drawing of dots, which waits for 0b.** Tested by: offline tests. Author tries it: in task 4.
+- [x] 2. Map pins. Tested by: offline tests. Author tries it: in task 4.
+- [ ] 3. Tests in the game: a unit test in the library (**built**), and a temporary walkthrough with the speed test of the real library.
       Tested by: offline, against the Test Project's real code. Author tries it: in task 4.
 - [ ] 4. One round in the game, and what it shows put right. Author tries it: about five steps, in one house and at a bank.
-- [ ] 5. Changelog and ReadMe of the library. Tested by: reading. Author tries it: no.
+- [x] 5. Changelog and ReadMe of the library. Tested by: reading. Author tries it: no.
 
 ## What must stay true
 
@@ -284,4 +284,10 @@ Offline: `python AddOns/LibTimsUtilities/Tests/Run-LibraryTests.py --addon-root 
 
 ## Implementation record and deviations
 
-Nothing is built yet.
+- What the plan names `GrowthAt`, `AlphaAt`, `IsActive` and `Pins` is in one table, `WorldMarkers.Internal`, so that addon authors see that none of it is for
+  them. Its `Draw` is `OnFrame` without the check for a hidden window, for the unit test in the library.
+- `Pins` has `Update(marker)`, also after a removal, and `RefreshAll()`. A changed text needs no new pin, as the text is read when the pin is pointed at.
+- A position that the game can't place on a map gives the same answer for two places 10 m apart. That counts as not on the map.
+- Offline, 21 new tests pass, 86 in all. Eight deliberate mistakes in the code were each noticed by at least one.
+- To add for dots: a drawing beside `drawings[Looks.Place]` in `WorldMarkers.lua` with the same seven functions, and `Looks.Dot`. A dot refuses text. The README
+  then says so.

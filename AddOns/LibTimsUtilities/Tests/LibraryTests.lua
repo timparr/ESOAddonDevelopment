@@ -80,6 +80,29 @@ function CENTER_SCREEN_ANNOUNCE:CreateMessageParams(category)
 end
 function CENTER_SCREEN_ANNOUNCE:DisplayMessage(params) alerts[#alerts + 1] = params end
 
+-- Just enough of the world for the library's own test of world markers. WorldMarkerTests.lua tests them in detail.
+local worldControl = setmetatable({}, { __index = function() return function() return 0, 0, 0 end end })
+WINDOW_MANAGER = {
+    CreateControl = function() return worldControl end,
+    CreateTopLevelWindow = function() return worldControl end,
+}
+function EVENT_MANAGER:RegisterForUpdate() end
+function EVENT_MANAGER:UnregisterForUpdate() end
+ZO_HUDFadeSceneFragment = { New = function() return {} end }
+local worldScene = { AddFragment = function() end, RemoveFragment = function() end }
+HUD_SCENE, HUD_UI_SCENE, HOUSING_EDITOR_HUD_SCENE, HOUSING_EDITOR_HUD_UI_SCENE = worldScene, worldScene, worldScene, worldScene
+function GetUnitRawWorldPosition() return 1, 1000, 1000, 1000 end
+function WorldPositionToGuiRender3DPosition(x, y, z) return x / 100, y / 100, z / 100 end
+function Set3DRenderSpaceToCurrentCamera() end
+function GetCameraForward() return 0, 0, 1 end
+zo_sqrt, zo_atan2, zo_round = math.sqrt, math.atan2, function(value) return math.floor(value + 0.5) end
+function zo_distance3D() return 0 end
+function ZO_ShallowTableCopy(source)
+    local copy = {}
+    for key, value in pairs(source) do copy[key] = value end
+    return copy
+end
+
 function GetLibraryTests()
     local lib = LibTimsUtilities
     local text = lib.Text
@@ -342,7 +365,7 @@ function GetLibraryTests()
         assert(lib.Diagnostics.releaseSuite.testReports == previousReport)
         local details = lib.Diagnostics.unitTestResults
         assert(details.timestamp == 123456 and details.libraryVersion == lib.Version)
-        assert(details.state == "complete" and details.outcome == "pass" and #details.tests == 5)
+        assert(details.state == "complete" and details.outcome == "pass" and #details.tests == 6)
         for _, result in ipairs(details.tests) do
             assert(result.name ~= "" and result.status == "pass" and result.detail == nil)
         end
@@ -360,7 +383,7 @@ function GetLibraryTests()
         local details = lib.Diagnostics.unitTestResults
         assert(details ~= previous and details.state == "complete" and details.outcome == "fail")
         assert(lib.Diagnostics.releaseSuite.testReports == summary)
-        assert(#details.tests == 5 and details.tests[4].name == "formatting and geometry")
+        assert(#details.tests == 6 and details.tests[4].name == "formatting and geometry")
         assert(details.tests[4].status == "fail")
         assert(details.tests[4].detail:find("expected 1m 1s, got unexpected", 1, true))
         assert(details.tests[5].status == "pass")
@@ -376,7 +399,7 @@ function GetLibraryTests()
         local ok, result = pcall(lib.reviewtests.TriggerUnitTests, "review-error")
         text.FormatTime = originalFormat
         d = oldChat
-        assert(ok and result.reviewId == "review-error" and result.passed == 0 and result.total == 5)
+        assert(ok and result.reviewId == "review-error" and result.passed == 0 and result.total == 6)
         assert(result.failures[1]:find("synthetic chat failure", 1, true))
         assert(lib.Diagnostics.releaseSuite.unitSuite == result and advanced == "unitTests")
         assert(lib.Diagnostics.releaseSuite.testReports == summary)
