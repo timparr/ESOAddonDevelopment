@@ -480,6 +480,42 @@ function GetWorldMarkerTests()
         assert(not places[2].control.hidden and places[2].control.TransformOffset[1] == 600, "also a set that was hidden")
     end)
 
+    Add("a marker is in the right place when the drawing origin moved and came back unseen", function()
+        local markers = Load()
+        local shown, hidden = markers.CreateSet(Options()), markers.CreateSet(Options())
+        shown.AddMarker(Spec(10))
+        hidden.Hide()
+        local marker = hidden.AddMarker(Spec(12))
+        Frame()
+        shown.Hide()
+        Frame()
+        assert(IsOff())
+        game.origin = 500
+        marker.Move(10000, 1000, 9000)
+        hidden.AddMarker(Spec(14))
+        game.origin = 0
+        shown.Show()
+        hidden.Show()
+        Frame()
+        for number, place in ipairs(PlaceControls()) do assert(place.control.TransformOffset[1] == 100, "marker " .. number) end
+    end)
+
+    Add("the camera is left alone while no marker is visible", function()
+        local markers = Load()
+        markers.CreateSet(Options()).AddMarker(Spec(10))
+        Frame()
+        game.zoneId = 2
+        Frame(300)
+        local original, reads = GetCameraForward, 0
+        GetCameraForward = function(...) reads = reads + 1 return original(...) end
+        for _ = 1, 50 do Frame() end
+        local readsElsewhere = reads
+        game.zoneId = 1
+        Frame(300)
+        GetCameraForward = original
+        assert(readsElsewhere == 0 and reads == 1 and not PlaceControls()[1].control.hidden)
+    end)
+
     Add("positions between whole cm are rounded", function()
         local markers = Load()
         markers.CreateSet(Options()).AddMarker(Spec(10, { x = 10000.6 }))
@@ -500,12 +536,19 @@ function GetWorldMarkerTests()
         FailsAt(function() set.ChangeOptions({ showPins = 1 }) end, "Wrong value for showPins")
         FailsAt(function() set.AddMarker(Spec(1, { look = "square" })) end, "WorldMarkers.Looks")
         FailsAt(function() set.AddMarker(Spec(1, { x = "1" })) end, "needs a position")
+        for _, value in ipairs({ 0 / 0, 1 / 0, -1 / 0 }) do
+            FailsAt(function() set.AddMarker(Spec(1, { z = value })) end, "needs a position")
+        end
         FailsAt(function() set.AddMarker(Spec(1, { color = { 1, 2, 3 } })) end, "needs a colour")
+        game.zoneId = 0
+        FailsAt(function() set.AddMarker(Spec(1)) end, "once the player has arrived")
+        game.zoneId = 1
         FailsAt(function() set.AddMarker(Spec(1, { text = "" })) end, "isn't empty")
         FailsAt(function() set.AddMarker(Spec(1, { hasPriority = 1 })) end, "priority")
         FailsAt(function() set.AddMarker(Spec(1, { size = 1 })) end, "no field size")
         assert(IsOff() and #game.controls == 0, "nothing was made")
         local marker = set.AddMarker(Spec(1))
+        FailsAt(function() marker.Move(1, 2, 0 / 0) end, "needs a position")
         local caller = assert(loadstring("local marker = ...\nmarker.Move(1, 2)", "@Caller.lua"))
         assert(FailsAt(function() caller(marker) end, "needs a position"):find("Caller.lua:2:", 1, true))
         marker.Remove()
@@ -569,6 +612,23 @@ function GetWorldMarkerTests()
         assert(game.pinsCreated == 6, "the text is read when it is pointed at")
         first.Remove()
         assert(CountPins() == 4 and game.pinsCreated == 6)
+    end)
+
+    Add("a change that doesn't concern pins leaves them alone", function()
+        local markers = Load(true)
+        local with, without = markers.CreateSet(Options({ showPins = true })), markers.CreateSet(Options())
+        for i = 1, 5 do with.AddMarker(Spec(i)) end
+        without.AddMarker(Spec(10))
+        local created = game.pinsCreated
+        with.ChangeOptions(Options({ showPins = true, textSize = 110 }))
+        without.ChangeOptions(Options({ textSize = 110 }))
+        without.ChangeOptions({ minMapShare = 0.5 })
+        without.Hide()
+        without.Show()
+        without.Remove()
+        assert(game.pinsCreated == created and CountPins() == 5)
+        with.ChangeOptions({ minMapShare = 0.001 })
+        assert(game.pinsCreated == created + 5 and CountPins() == 5)
     end)
 
     Add("pins show only where their place is on the map, in the player's zone, on detailed maps", function()

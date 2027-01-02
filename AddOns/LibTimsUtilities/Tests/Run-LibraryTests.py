@@ -66,6 +66,7 @@ ET.parse(root / "Bindings.xml")
 
 lua = LuaRuntime(unpack_returned_tuples=True)
 lua.execute((tests_root / "LibraryTests.lua").read_text(encoding="utf-8-sig"))
+lua.execute((tests_root / "WorldStandIns.lua").read_text(encoding="utf-8-sig"))
 for entry in entries:
     if entry.endswith(".lua"):
         lua.execute((root / entry).read_text(encoding="utf-8-sig"), name=entry)

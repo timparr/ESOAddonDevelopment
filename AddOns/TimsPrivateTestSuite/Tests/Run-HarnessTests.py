@@ -179,12 +179,26 @@ for index in range(1, count + 1):
         print(f"PASS {test['name']}")
 
 
+# The library is a version behind in the game's folder while a new one is being built, so its manifest says what there is to load.
+library_manifest = (library_root / "LibTimsUtilities.txt").read_text(encoding="utf-8-sig").split()
+library_files = [
+    entry for entry in (
+        "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua", "WorldMarkers.lua", "WorldMarkerPins.lua",
+        "Timing.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua",
+    ) if entry in library_manifest
+]
+library_unit_tests = 6 if "WorldMarkers.lua" in library_manifest else 5
+world_stand_ins = (mas_root / "AddOns/LibTimsUtilities/Tests/WorldStandIns.lua").read_text(encoding="utf-8-sig")
+
+
 def run_real_library_integration(name, prepare_lua, library_files, lua_test):
     global count, passed
     count += 1
     try:
         lua = LuaRuntime(unpack_returned_tuples=True)
         lua.execute(harness_source)
+        lua.execute(world_stand_ins)
+        lua.globals().libraryUnitTests = library_unit_tests
         if prepare_lua:
             lua.execute(prepare_lua)
         for entry in library_files:
@@ -203,10 +217,7 @@ def run_real_library_integration(name, prepare_lua, library_files, lua_test):
 run_real_library_integration(
     "contract unit suite with real library",
     "function ZO_CreateStringId() end",
-    (
-        "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua",
-        "Timing.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua",
-    ),
+    library_files,
     """
         FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
         FireEvent(EVENT_PLAYER_ACTIVATED)
@@ -219,7 +230,7 @@ run_real_library_integration(
         unitRow:GetNamedChild("Button").handlers.OnClicked()
         local suite = LibTimsUtilities.Diagnostics.releaseSuite
         assert(unitRow:GetNamedChild("Status").text == "Passed")
-        assert(suite.unitSuite.reviewId == reviewId and suite.unitSuite.passed == 5)
+        assert(suite.unitSuite.reviewId == reviewId and suite.unitSuite.passed == libraryUnitTests)
         assert(suite.testReports:match("| IN PROGRESS$"))
         assert(suite.testReportsReviewId == reviewId)
         assert(suite.testReportsApiVersion == 101051)
@@ -253,10 +264,7 @@ run_real_library_integration(
         end
         function CENTER_SCREEN_ANNOUNCE:DisplayMessage(params) alerts[#alerts + 1] = params end
     """,
-    (
-        "LibTimsUtilities.lua", "Messages.lua", "Formatting.lua", "Geometry.lua",
-        "Timing.lua", "LibTimsUtilities_UnitTests.lua", "LibTimsUtilities_ObservedTests.lua",
-    ),
+    library_files,
     """
         FireEvent(EVENT_ADD_ON_LOADED, "TimsPrivateTestSuite")
         LibTimsUtilities.IconPicker = {

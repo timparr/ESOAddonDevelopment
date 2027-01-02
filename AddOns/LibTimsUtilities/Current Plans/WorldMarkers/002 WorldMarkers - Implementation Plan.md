@@ -61,8 +61,9 @@ measures 3D textures while the camera turns.
 |---|---|---|---|---|
 | `LibTimsUtilities-markers/LibTimsUtilities.txt` | Manifest | Two new files after `RefreshQueue.lua`, and `## OptionalDependsOn: LibMapPins-1.0` | None | No |
 | `LibTimsUtilities-markers/LibTimsUtilities_UnitTests.lua` | The library's tests in the game | One more test | None | No |
+| [AddOns/TimsPrivateTestSuite/Tests/Run-HarnessTests.py](<../../../TimsPrivateTestSuite/Tests/Run-HarnessTests.py>) | The private suite's offline tests, which also run the library's unit tests | Loads the two new files when the library has them, and expects 6 unit tests then | None | No |
 | `LibTimsUtilities-markers/README.md` | Describes the functions for addon authors | A section on `WorldMarkers` | None | No |
-| [AddOns/LibTimsUtilities/Tests/LibraryTests.lua](<../../Tests/LibraryTests.lua>) | Offline tests, which also run the library's unit tests and count them | The count goes from 5 to 6, with the stand-ins that the new test needs | None | No |
+| [AddOns/LibTimsUtilities/Tests/LibraryTests.lua](<../../Tests/LibraryTests.lua>) | Offline tests, which also run the library's unit tests and count them | The count goes from 5 to 6 | None | No |
 | `LibTimsUtilities-markers/Project/Publishing/Source Documents/Changelog.bbcode` | Changelog | One line under `[current version]` | None | No |
 | `LibTimsUtilities-markers/Project/Publishing/Source Documents/ReadMe-Body.bbcode` | Listing text | One line in the list for addon authors | None | No |
 | [AddOns/LibTimsUtilities/Tests/Run-LibraryTests.py](<../../Tests/Run-LibraryTests.py>) | Offline test runner | The expected manifest, and the new suite | None | No |
@@ -74,6 +75,7 @@ measures 3D textures while the camera turns.
 | `LibTimsUtilities-markers/WorldMarkers.lua` | New | Sets, markers and drawing them in the world |
 | `LibTimsUtilities-markers/WorldMarkerPins.lua` | New | The same markers as pins on the map, through LibMapPins |
 | [AddOns/LibTimsUtilities/Tests/WorldMarkerTests.lua](<../../Tests/WorldMarkerTests.lua>) | New | Offline tests |
+| [AddOns/LibTimsUtilities/Tests/WorldStandIns.lua](<../../Tests/WorldStandIns.lua>) | New | The stand-ins that the library's own unit test needs, for both suites that run it |
 | `AddOns/LibTimsUtilities/Tests/TESTWorldMarkers/` | New, from `Templates/Walkthrough` | The temporary try-out addon |
 
 `Run-LibraryTests.py --addon-root C:/git/LibTimsUtilities-markers` tests the clone. Without that option the runner tests the
@@ -271,14 +273,14 @@ None. Settings belong to the addon that uses the library.
 | Spec criterion | Implementation task | Test / command | Expected result | Actual result |
 |---|---|---|---|---|
 | AC1 | 1, 4 | In-game step 2 | Seen from every side and through the wall | not run yet |
-| AC2 | 1, 4 | Offline, in-game step 3 | The sums are right, and a change shows at once | not run yet |
-| AC3 | 1 | Offline | Never smaller | not run yet |
-| AC4 | 1 | Offline | Other markers unchanged | not run yet |
-| AC5 | 1 | Offline | The other set unchanged | not run yet |
+| AC2 | 1, 4 | Offline, in-game step 3 | The sums are right, and a change shows at once | Offline: passes. In-game: not run yet |
+| AC3 | 1 | Offline | Never smaller | Passes |
+| AC4 | 1 | Offline | Other markers unchanged | Passes |
+| AC5 | 1 | Offline | The other set unchanged | Passes |
 | AC6 | 0b, 3, 4 | In-game, before the build and with the finished library | At least 90% | One sample before the build: 97%. Repeats not run yet |
-| AC7 | 1, 2 | Offline | Nothing registered | not run yet |
-| AC8 | 2, 4 | Offline with and without LibMapPins, in-game step 5 | Right colour and text, no error | not run yet |
-| AC9 | 1, 4 | In-game step 4 | Hidden in menus and at a bank, shown in the editor | not run yet |
+| AC7 | 1, 2 | Offline | Nothing registered | Passes |
+| AC8 | 2, 4 | Offline with and without LibMapPins, in-game step 5 | Right colour and text, no error | Offline: passes. In-game: not run yet |
+| AC9 | 1, 4 | In-game step 4 | Hidden in menus and at a bank, shown in the editor | Offline, for the scenes: passes. In-game: not run yet |
 
 Offline: `python AddOns/LibTimsUtilities/Tests/Run-LibraryTests.py --addon-root C:/git/LibTimsUtilities-markers`
 
@@ -291,3 +293,18 @@ Offline: `python AddOns/LibTimsUtilities/Tests/Run-LibraryTests.py --addon-root 
 - Offline, 21 new tests pass, 86 in all. Eight deliberate mistakes in the code were each noticed by at least one.
 - To add for dots: a drawing beside `drawings[Looks.Place]` in `WorldMarkers.lua` with the same eight functions, and `Looks.Dot`. A dot refuses text. The README
   then says so.
+
+### Review round 1, 2 January 2027, without the dots
+
+A fresh session reviewed 0c43a28 and found nothing serious. Mended, each with a test unless it says otherwise:
+
+- The private suite's tests failed, as they loaded a fixed list of library files. Both failures had that cause. They now load what the library's manifest
+  has, so they pass against the installed version and against the new one.
+- A change to one set remade the pins of all sets. Now that happens only when something about that set's pins changes.
+- A marker could stand in the wrong place when the drawing origin moved and came back while nothing was shown. The origin is now followed before each marker is placed.
+- The camera was read on every frame even when no marker was visible.
+- A marker made before the player has arrived, and a position of 0/0 or infinity, are refused.
+- **The interface scale:** nothing is corrected for it. The game's own card game draws cards with text in the world at one fixed scale, `ZO_TRIBUTE_CARD_WORLD_SCALE`, which
+  fits them to a board in the world without regard to the interface scale. So controls in the world almost certainly keep their size. That is evidence from the game's
+  Lua code, not proof, as the drawing itself isn't in it. CrutchAlerts does correct the text on its 3D drawings, but those are render spaces, which place markers don't use. One short look in the
+  game settles it. No test was added for this one.

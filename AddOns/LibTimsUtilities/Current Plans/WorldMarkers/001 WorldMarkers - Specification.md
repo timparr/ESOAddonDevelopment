@@ -1,6 +1,7 @@
 # World markers: feature spec
 
-Status: accepted by Tim on 2 January 2027, nothing is built. Tim decides when it is built.
+Status: accepted by Tim on 2 January 2027, and being built since. Sets, place markers and map pins are built and tested outside the game.
+Dots wait for a measurement. Nothing is released.
 Issue: timparr/Issues#277
 Owner: @Tim-P
 Updated: 2 January 2027
