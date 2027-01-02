@@ -764,6 +764,15 @@ house_markers_lua.globals().HouseMarkersConstantsSource = addon.read("Core/Const
 house_markers_lua.globals().HouseMarkersSource = addon.joined(("Core/InventoryScanner.lua", "Banking/TransferState.lua",
     "Banking/ChestMerging.lua", "Banking/AssistantRoles.lua", "Banking/HouseMarkers.lua"))
 house_markers_lua.execute((tests_root / "HouseMarkersTests.lua").read_text(encoding="utf-8-sig"), name="Tests\\HouseMarkersTests.lua")
+# The walkthrough for the game, against the Test Project's real code
+walkthrough = tests_root / "TESTHouseMarkers"
+assert (walkthrough / "Walkthrough.lua").read_text(encoding="utf-8") == (mas_root / "Templates" / "Walkthrough" / "Walkthrough.lua").read_text(encoding="utf-8"), \
+    "TESTHouseMarkers/Walkthrough.lua has to be a copy of the template"
+house_markers_lua.globals().GuidedTestsSource = (addon_folder("TimsPrivateTestSuite", None) / "GuidedTests.lua").read_text(encoding="utf-8-sig")
+house_markers_lua.globals().WalkthroughSources = house_markers_lua.table_from([
+    (walkthrough / line).read_text(encoding="utf-8")
+    for line in (walkthrough / "TESTHouseMarkers.txt").read_text(encoding="utf-8").splitlines() if line.endswith(".lua")])
+house_markers_lua.execute((tests_root / "HouseMarkersWalkthroughTests.lua").read_text(encoding="utf-8"), name="Tests\\HouseMarkersWalkthroughTests.lua")
 tests = []
 acceptance_lua = new_runtime()
 acceptance_lua.execute("""
@@ -829,6 +838,7 @@ if not args.item_editor_only:
         library_lua.globals().GetLibraryTests(),
         changes_lua.globals().GetChangesTests(),
         house_markers_lua.globals().GetHouseMarkersTests(),
+        house_markers_lua.globals().GetHouseMarkersWalkthroughTests(),
         changes_lua.globals().GetHouseMarkersPageTests(),
     )
 for suite in suites:

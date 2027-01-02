@@ -1,0 +1,15 @@
+## APIVersion: 101051
+## Title: TEST House markers
+## Description: Temporary guided test of InventoryCompanion's house markers. Delete it afterwards.
+## Author: @Tim-P
+## Version: 1.0.0
+## AddOnVersion: 10000
+## DependsOn: InventoryCompanion LibMapPins-1.0
+## OptionalDependsOn: TimsPrivateTestSuite
+## SavedVariables: TESTHouseMarkers_Diagnostics TESTHouseMarkers_Log
+
+Walkthrough.lua
+House.lua
+Automatic.lua
+Steps.lua
+Main.lua

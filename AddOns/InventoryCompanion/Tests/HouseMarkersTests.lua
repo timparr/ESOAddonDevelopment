@@ -15,7 +15,7 @@ SPACE_WORLD, DL_BACKGROUND, DEFAULT_SCENE_TRANSITION_TIME, GuiRoot = 1, 0, 200, 
 ZO_MAP_TOOLTIP_MODE = { INFORMATION = 1 }
 ZO_ColorDef = { New = function(_, ...) return { ... } end }
 SI_COLLECTIBLE_NAME_FORMATTER = "<<1>>"
-function zo_strformat(format, text) assert(format == "<<1>>"); return (text:gsub("%^.*", "")) end
+function zo_strformat(format, text) assert(format == "<<1>>" or format == "<<t:1>>"); return (text:gsub("%^.*", "")) end
 zo_sqrt, zo_atan2 = math.sqrt, math.atan2
 function zo_round(value) return math.floor(value + 0.5) end
 function zo_distance3D(x1, y1, z1, x2, y2, z2) return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2 + (z1 - z2) ^ 2) end
@@ -201,6 +201,7 @@ local function CreateLibMapPins()
         game.pins[marker] = { x = x, y = y, GetPinTypeAndTag = function() return 77, marker end }
     end
     function library:RemoveCustomPin(_, marker) game.pins[marker] = nil end
+    function library:FindCustomPin(_, marker) return game.pins[marker] end
     function library:RefreshPins()
         game.pins = {}
         if game.pinsEnabled then game.layout() end
@@ -570,5 +571,9 @@ Add("only chests have pins, in their colour and with their text, and none on a m
     Advance(1000)
     assert(select(2, Drawn()) == 1 and next(game.pins) == nil)
 end)
+
+-- The same house, for the tests of the walkthrough
+HouseMarkersWorld = { Start = Start, Arrive = Arrive, Advance = Advance, Fire = Fire, Place = Place, PutAway = PutAway, Put = Put,
+    GetGame = function() return game end, CHEST = CHEST, SECOND_CHEST = SECOND_CHEST, VAULT = VAULT, BANKER = BANKER }
 
 function GetHouseMarkersTests() return tests end

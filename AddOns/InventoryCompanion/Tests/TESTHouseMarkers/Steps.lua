@@ -1,0 +1,285 @@
+-- What Tim does by hand. Describe() gives the text for how things stand now, and is asked again twice a second while the step
+-- is open; nil leaves the text as it is. Check() returns what is wrong. Nothing here changes a setting or moves an item.
+local addon = TESTHouseMarkers
+local house = addon.House
+local IC = InventoryCompanion
+
+local LOOK_MS = 500
+local MERGE_MS = 1500 -- Auto-Merge has started by then, and its work tells when it has ended.
+local SETTINGS = { enabled = "Enable House Markers", showNames = "Show Names", showDepositNumbers = "Show Deposit Numbers",
+    showMapPins = "Show Map Pins" }
+
+-- What has to be put right before a step or the automatic part makes sense
+function addon.FindMissing(settingKeys)
+    if not house.IsOwn() then
+        return "Go to your Grand Gallery of Tamriel: in Collections, under Housing, choose it and travel to it."
+    end
+    for _, key in ipairs(settingKeys) do
+        if not IC.accountWide.houseMarkers[key] then
+            return "Turn on " .. SETTINGS[key] .. " in InventoryCompanion's settings, under House Markers."
+        end
+    end
+    if #house.FindChests() == 0 then return "Place a storage chest in this house." end
+end
+
+local function Plural(count, singular, plural)
+    return count .. " " .. (count == 1 and singular or plural)
+end
+
+local function FindChestInBag(bagId)
+    for _, chest in ipairs(house.FindChests()) do
+        if chest.bagId == bagId then return chest end
+    end
+end
+
+-- Step 1: looking
+local look = {}
+
+function look.Describe()
+    local missing = addon.FindMissing({ "enabled", "showNames" })
+    if missing then return missing end
+    local counts = { chest = 0, assistant = 0, vault = 0 }
+    for _, thing in ipairs(house.FindThings()) do counts[thing.kind] = counts[thing.kind] + 1 end
+    return "Walk past your " .. Plural(counts.chest, "storage chest", "storage chests")
+        .. (counts.assistant > 0 and ", " .. Plural(counts.assistant, "assistant", "assistants") or "")
+        .. (counts.vault > 0 and ", and the furnishing vault" or "")
+        .. ". Chests are gold or grey, and the others light blue. The names show from 20 metres, unless you changed that."
+        .. " Does each have a marker just above it, with the right name?"
+end
+
+function look.Check()
+    local missing = addon.FindMissing({ "enabled", "showNames" })
+    if missing then return missing end
+    local problems = house.FindProblems()
+    if #problems > 0 then return table.concat(problems, "; ") end
+end
+
+-- Step 2: a chest with deposits is opened
+local open = {}
+local OPEN_NEEDS = { "enabled", "showNames", "showDepositNumbers" }
+local closedChests, opened, suggestion
+
+function open.Begin()
+    closedChests, opened, suggestion = {}, nil, nil
+end
+
+-- How each chest with deposits is before it is opened: what its marker says and what is in it
+local function RememberClosedChests()
+    closedChests = {}
+    for _, chest in ipairs(house.FindChests()) do
+        local marker = house.FindMarker(chest)
+        if marker and marker.detail then
+            closedChests[chest.bagId] = { bagId = chest.bagId, name = house.NameOf(chest), detail = marker.detail,
+                items = house.CountItems(chest.bagId) }
+        end
+    end
+end
+
+local function CountMoved(chest)
+    local moved = 0
+    for name, count in pairs(house.CountItems(chest.bagId)) do
+        if count > (chest.items[name] or 0) then
+            moved = moved + 1
+            addon.Log("MOVED", name, count - (chest.items[name] or 0))
+        end
+    end
+    return moved
+end
+
+function open.Watch()
+    if opened and not opened.moved then
+        local isDone = GetGameTimeMilliseconds() - opened.at >= MERGE_MS and IC.ChestMerging.GetChestTransferWork() == nil
+        if isDone then
+            opened.moved = CountMoved(opened)
+            addon.Log("OPENED", opened.name, "marker said " .. opened.detail, "moved " .. opened.moved)
+        end
+    elseif not opened then
+        RememberClosedChests()
+    end
+end
+
+function addon.OnBankOpened(bagId)
+    if addon.openStep and addon.openStep.part == open and not opened and closedChests[bagId] then
+        opened = closedChests[bagId]
+        opened.at = GetGameTimeMilliseconds()
+    end
+end
+
+-- A stack to take one out of, so that its chest gets something to add
+local function FindSuggestion()
+    for _, chest in ipairs(house.FindChests()) do
+        for slot = 0, GetBagSize(chest.bagId) - 1 do
+            if GetItemId(chest.bagId, slot) ~= 0 and GetSlotStackSize(chest.bagId, slot) > 1 then
+                return { chest = house.NameOf(chest), item = zo_strformat("<<t:1>>", GetItemLinkName(GetItemLink(chest.bagId, slot))) }
+            end
+        end
+    end
+end
+
+function open.Describe()
+    if opened then
+        if not opened.moved then return "Auto-Merge is filling " .. opened.name .. ". Wait a moment." end
+        return "The marker of " .. opened.name .. " said " .. opened.detail .. ", and Auto-Merge put in "
+            .. Plural(opened.moved, "different item", "different items") .. ". Close the chest. Is its marker grey now, without a number?"
+    end
+    if IsBankOpen() then return nil end
+    local missing = addon.FindMissing(OPEN_NEEDS)
+    if missing then return missing end
+    if not IC.accountWide.autoMergeChests then return "Turn on Auto-Merge Chest Stacks in InventoryCompanion's settings." end
+    for _, chest in ipairs(house.FindChests()) do -- In the order of the house, so that the name doesn't jump about
+        local closed = closedChests[chest.bagId]
+        if closed then return "Open " .. closed.name .. ". Its marker says " .. closed.detail .. ", which Auto-Merge then puts in." end
+    end
+    if GetNumBagFreeSlots(BAG_BACKPACK) == 0 then return "Your backpack is full. Make room for one item." end
+    suggestion = suggestion or FindSuggestion()
+    if not suggestion then return "Put half of any stack from your backpack into a chest, keep the other half, and close the chest." end
+    return "No chest has anything to add, so make one: open " .. suggestion.chest .. ", right-click " .. suggestion.item
+        .. ", choose Withdraw 1, and close the chest."
+end
+
+function open.Check()
+    if not opened then return "No chest with deposits was opened" end
+    if not opened.moved then return "Auto-Merge was still busy" end
+    local said = tonumber(opened.detail:match("^%d+"))
+    if said ~= opened.moved then return "The marker said " .. opened.detail .. ", and " .. opened.moved .. " went in" end
+    local chest = FindChestInBag(opened.bagId)
+    local marker = chest and house.FindMarker(chest)
+    if not marker then return opened.name .. " has no marker" end
+    if marker.detail or not LibTimsUtilities.ValuesEqual(marker.color, house.GREY) then
+        return "The marker of " .. opened.name .. " is still " .. house.DescribeMarker(marker)
+    end
+end
+
+-- Step 3: a chest is put away and placed again
+local move = {}
+local moving
+
+function move.Begin()
+    moving = nil
+end
+
+function move.Watch()
+    if not house.IsOwn() then return end
+    if moving and moving.houseId ~= GetCurrentZoneHouseId() then moving = nil end
+    if not moving then
+        local chest = house.FindChests()[1]
+        if not chest then return end
+        moving = { houseId = GetCurrentZoneHouseId(), bagId = chest.bagId, name = house.NameOf(chest), position = { house.PositionOf(chest) } }
+    end
+    moving.isPlaced = FindChestInBag(moving.bagId) ~= nil
+    if not moving.isPlaced then
+        moving.wasAway = true
+        local x, y, z = unpack(moving.position)
+        if not house.FindMarkerAt(x, y, z, 1) then moving.wasMarkerGone = true end
+    end
+end
+
+function move.Describe()
+    if not moving then return addon.FindMissing({ "enabled", "showNames" }) end
+    if not house.IsOwn() then return addon.FindMissing({}) end
+    if not moving.wasAway then return "In the housing editor, put " .. moving.name .. " away. What is in it stays in it." end
+    if not moving.isPlaced then
+        return "The marker of " .. moving.name .. " should be gone. Now place it again, a few steps from where it was."
+    end
+    return "Is there a marker above " .. moving.name .. " at its new place?"
+end
+
+function move.Check()
+    if not moving or not moving.wasAway then return "No chest was put away" end
+    if not moving.wasMarkerGone then return "The marker stayed while " .. moving.name .. " was away" end
+    if not moving.isPlaced then return moving.name .. " hasn't been placed again" end
+    return look.Check()
+end
+
+-- Step 4: the pins
+local map = {}
+local MAP_NEEDS = { "enabled", "showNames", "showMapPins" }
+local houseId, hasOwnMap, pinCount, chestCount
+
+function map.Begin()
+    houseId, hasOwnMap, pinCount, chestCount = nil, nil, nil, nil
+end
+
+function map.Watch()
+    local chests = house.FindChests()
+    if houseId ~= GetCurrentZoneHouseId() then
+        map.Begin()
+        houseId = GetCurrentZoneHouseId()
+    end
+    if #chests == 0 then return end
+    local isOwnMap = house.HasOwnMap(chests[1])
+    if isOwnMap == nil then return end -- Another map is open.
+    hasOwnMap = isOwnMap
+    if not ZO_WorldMap_IsWorldMapShowing() then return end
+    pinCount, chestCount = 0, #chests
+    for _, chest in ipairs(chests) do
+        if house.HasPin(chest) then pinCount = pinCount + 1 end
+    end
+end
+
+function map.Describe()
+    local missing = addon.FindMissing(MAP_NEEDS)
+    if missing then return missing end
+    if hasOwnMap == false then
+        return "This house only has the map of the land around it, which shows no pins. Go to your Grand Gallery of Tamriel."
+    end
+    local chests = house.FindChests()
+    return "Open the map, and point at the pin of " .. house.NameOf(chests[1]) .. ". It is one of "
+        .. Plural(#chests, "pin", "pins") .. ", gold or grey like the markers. Is it where the chest stands, and does its name show?"
+end
+
+function map.Check()
+    local missing = addon.FindMissing(MAP_NEEDS)
+    if missing then return missing end
+    if hasOwnMap == false then return "This house has no map of its own" end
+    if not pinCount then return "The map of this house wasn't opened" end
+    if pinCount ~= chestCount then return pinCount .. " of " .. chestCount .. " chests had a pin" end
+end
+
+addon.Lists = {
+    { id = "house", label = "House", steps = {
+        { text = "Look at the markers.", part = look },
+        { text = "Open a chest that has deposits.", part = open },
+        { text = "Put a chest away and place it again.", part = move },
+        { text = "Look at the pins on the map.", part = map },
+    } },
+}
+
+local shownText
+
+local function Look()
+    local part = addon.openStep.part
+    if part.Watch then part.Watch() end
+    return part.Describe()
+end
+
+local function OnUpdate()
+    local text = Look()
+    if text and text ~= shownText then
+        shownText = text
+        addon.reviewtests.ShowStepText(text)
+    end
+end
+
+local function StopLooking()
+    EVENT_MANAGER:UnregisterForUpdate(addon.Name)
+end
+
+function addon.BeforeStep(step)
+    StopLooking()
+    addon.openStep = step
+    if step.part.Begin then step.part.Begin() end
+    shownText = Look()
+    EVENT_MANAGER:RegisterForUpdate(addon.Name, LOOK_MS, OnUpdate)
+    return shownText
+end
+
+function addon.CheckStep(step)
+    if step.part.Watch then step.part.Watch() end
+    return step.part.Check()
+end
+
+function addon.AfterList()
+    StopLooking()
+    addon.openStep = nil
+end

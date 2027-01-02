@@ -23,9 +23,9 @@ Paths without a folder in front are in the addon's clone. `Tests/` is `AddOns/In
 - [x] 3. Markers and pins in an owned house, with listeners that exist only while they are needed. Tested by: offline tests against the
       library's real code. Author tries it: in task 7.
 - [x] 4. The House Markers section in Settings. Tested by: offline tests. Author tries it: no.
-- [ ] 5. `TESTHouseMarkers`, the walkthrough for the game. Tested by: offline, against the Test Project's real code. Author tries it: in task 7.
+- [x] 5. `TESTHouseMarkers`, the walkthrough for the game. Tested by: offline, against the Test Project's real code. Author tries it: in task 7.
 - [ ] 6. Changelog, ReadMe and manual. Tested by: reading. Author tries it: no.
-- [ ] 7. One round in the game, and what it shows put right. Author tries it: four steps, three in one house and one in another.
+- [ ] 7. One round in the game, and what it shows put right. Author tries it: four steps, all in Grand Gallery of Tamriel.
 
 Not in the spec, and small: a collectible's name loses the game's grammar codes, such as `^f` in German, also in the existing message "Opened ..."
 and in the names that the right-click menu uses (task 1).
@@ -323,3 +323,7 @@ Built on 2 January 2027 on `feature/house-markers-display`: tasks 1 to 4 (30372b
 - The sliders' names end with their unit, "(m)" or "(%)", like "Item Transfer Delay (ms)". The specification's names have none.
 - The page has its own test file, `HouseMarkersPageTests.lua`, as it needs the whole addon loaded.
 - The tests in this repo now need the new code. Against `feature/house-markers` at 2bc6f45, or the game's folder, the runner stops or fails until the new version is there.
+- Task 5, the walkthrough: all four steps can be done in one house, as all eight chests now stand in Grand Gallery of Tamriel (house 114), which has its own map. The
+  addon names no house number and works in any owned house with a chest. It depends on LibMapPins, because the Test Project loads only what is ticked and what that needs.
+- It has its own test file, `HouseMarkersWalkthroughTests.lua`, which uses the house of `HouseMarkersTests.lua` and the installed Test Project's real `GuidedTests.lua`. 682 tests pass.
+  Of 12 deliberate mistakes in the walkthrough, 11 were noticed, two of them after the tests were extended. The twelfth was a condition that did nothing, which is gone.
