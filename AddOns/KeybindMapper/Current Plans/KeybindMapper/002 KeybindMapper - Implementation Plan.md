@@ -34,7 +34,7 @@ does by itself at its first load while Votan's Keybinder is still on, and which 
 - [x] 7. `Layouts.lua`, `Board.lua` and the tool that makes it. Tested by: offline for every layout, AC7. Author tries it: no.
 - [x] 8. The window: situations, modifiers, board, right side, buttons, bottom line, Undo. Tested by: offline, and a picture drawn from the controls. AC1, AC2, AC15, AC16. Author tries it: no.
 - [x] 9. The finder, Rename, Wrong key?, Other keys, hidden parts and settings. Tested by: as 8. Author tries it: no.
-- [ ] 10. The game's own binding screen. Tested by: offline against the game's own Lua files, AC5. Author tries it: no.
+- [x] 10. The game's own binding screen. Tested by: offline against the game's own Lua files, AC5. Author tries it: no.
 - [ ] 11. In-game autotests, the read-only look, the readme with the credits, and the manifest. Tested by: offline. Author tries it: one `/reloadui`, so that the look runs. With Votan's on, the autotests that set keys say that they have to wait.
 - [ ] 12. The autotests that set TEST keys (AC2, AC3), once Votan's is off, and the try-out in the Test Project, after the final review. Author tries it: yes, with Tim's own keys, after one copy of `SavedVariables/VotansKeybinder.lua`.
 
@@ -182,3 +182,5 @@ The offline tests can't show how the window looks in the game, or that the game 
   `Tools/draw_window.py` draws the window as a picture outside the game. `Tests/controls.lua` refuses functions that the game's documentation doesn't name for a kind of control. The tests found one crash, with Votan's on.
 - Settings and what the move did show on the right, in place of the key. The window has a Close button, which the mock-up didn't have.
 - A hidden action that alone holds a combination is named there, without buttons. So is a fixed key.
+- **Subtask 10:** tested with the game's own `keybindings_manager.lua` and `keybindings.lua` running in the offline tests. Bind and Unbind in the game's box go through `CallSecureProtected`, as the test in the game proved that way.
+  The game's line "x of 100 keys saved" is hidden, as the limit no longer holds. While the screen waits for a key to find, `KeybindMapper_KeyCatcher` lies over it.

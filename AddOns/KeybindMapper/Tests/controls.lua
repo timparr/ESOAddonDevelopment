@@ -33,6 +33,7 @@ local meta = { __index = function(control, name)
     if not IsAllowed(control, name) then error("The game has no " .. name .. " for a " .. KIND_NAMES[control.kind], 2) end
     return method
 end }
+function Game.Create(...) return Game.CreateControl(...) end
 local function Create(name, parent, kind)
     assert(not name or _G[name] == nil or Game.replaceControls, tostring(name) .. " is there already")
     local control = setmetatable({ kind = kind, name = name, parent = parent, children = {}, handlers = {}, anchors = {}, width = 0, height = 0, alpha = 1, scale = 1, level = 0 }, meta)
@@ -85,6 +86,7 @@ function methods:GetTextHeight()
 end
 function MeasureText(text, size) return #text:gsub("[\128-\191]", "") * size * .46 end
 
+Game.CreateControl = Create
 GuiRoot = Create("GuiRoot", nil, CT_CONTROL)
 GuiRoot.width, GuiRoot.height = 1920, 1080
 InformationTooltip = {}
@@ -116,33 +118,38 @@ WINDOW_MANAGER = {
 }
 
 -- The game's list: only the rows in view have a control.
-function ZO_ScrollList_AddDataType(list, typeId, template, height, setup) list.types[typeId] = { template = template, height = height, setup = setup } end
-function ZO_ScrollList_Clear(list) list.data = {} end
+Game.templates = {}
+function ZO_ScrollList_AddDataType(list, typeId, template, height, setup) list.types[typeId] = { template = template, height = height, setupCallback = setup, rows = {} } end
+function ZO_ScrollList_GetDataTypeTable(list, typeId) return list.types[typeId] end
+function ZO_ScrollList_Clear(list) for index = #list.data, 1, -1 do list.data[index] = nil end end
 function ZO_ScrollList_GetDataList(list) return list.data end
 function ZO_ScrollList_CreateDataEntry(typeId, data) return { typeId = typeId, data = data } end
 local function Lay(list)
+    local size = Game.GetRect(list)
     for _, row in ipairs(list.rows) do row.hidden = true end
-    local y, used = -list.offset, 0
+    local y, used = -list.offset, {}
     for _, entry in ipairs(list.data) do
         local kind = list.types[entry.typeId]
-        if y + kind.height > 0 and y < list.height then
-            used = used + 1
-            local row = list.rows[used]
+        if y + kind.height > 0 and y < size.height then
+            used[kind] = (used[kind] or 0) + 1
+            local row = kind.rows[used[kind]]
             if not row then
-                row = Create(nil, list, CT_CONTROL)
-                list.rows[used] = row
+                row = Create(nil, list, kind.template:find("Header") and CT_LABEL or CT_CONTROL)
+                row.width, row.height = size.width - 16, kind.height
+                if Game.templates[kind.template] then Game.templates[kind.template](row) end
+                kind.rows[used[kind]], list.rows[#list.rows + 1] = row, row
             end
             row.hidden, row.anchors = false, { { TOPLEFT, list, TOPLEFT, 0, y } }
-            row.width, row.height = list.width - 16, kind.height
-            kind.setup(row, entry.data)
+            kind.setupCallback(row, entry.data)
         end
         y = y + kind.height
     end
     list.total = y + list.offset
+    return size.height
 end
 function ZO_ScrollList_Commit(list)
-    Lay(list)
-    local last = math.max(0, list.total - list.height)
+    local height = Lay(list)
+    local last = math.max(0, list.total - height)
     if list.offset > last then list.offset = last; Lay(list) end
 end
 function ZO_ScrollList_ResetToTop(list) list.offset = 0; Lay(list) end
@@ -150,14 +157,25 @@ function ZO_ScrollList_RefreshVisible(list) Lay(list) end
 function ZO_ScrollList_ScrollDataToCenter(list, index)
     local y = 0
     for other = 1, index - 1 do y = y + list.types[list.data[other].typeId].height end
-    list.offset = math.max(0, math.min(y - list.height / 2, list.total - list.height))
+    local height = Game.GetRect(list).height
+    list.offset = math.max(0, math.min(y - height / 2, list.total - height))
     Lay(list)
 end
 
 -- scenes
 SCENE_SHOWING, SCENE_SHOWN, SCENE_HIDDEN, SCENE_FRAGMENT_SHOWING, SCENE_FRAGMENT_HIDDEN = "showing", "shown", "hidden", "showing", "hidden"
 FRAGMENT_GROUP = { MOUSE_DRIVEN_UI_WINDOW = {} }
-ZO_FadeSceneFragment = { New = function(_, control) return { control = control } end }
+ZO_FadeSceneFragment = { New = function(_, control)
+    local fragment = { control = control, callbacks = {} }
+    function fragment:RegisterCallback(_, run) self.callbacks[#self.callbacks + 1] = run end
+    function fragment:IsShowing() return self.isShowing == true end
+    -- Only for a fragment that is shown by itself, as the game's binding screen is
+    function fragment:Show(isShown)
+        self.isShowing, self.control.hidden = isShown, not isShown
+        for _, run in ipairs(self.callbacks) do run(nil, isShown and SCENE_FRAGMENT_SHOWING or SCENE_FRAGMENT_HIDDEN) end
+    end
+    return fragment
+end }
 local scenes = {}
 ZO_Scene = { New = function(_, name)
     local scene = { name = name, fragments = {}, callbacks = {} }
@@ -187,9 +205,10 @@ function Game.Reload(...)
     GuiRoot.children, focus, SCENE_MANAGER.current, Game.heldKeys = {}, nil, nil, {}
     for _, name in ipairs(AddonTopLevels) do
         local control = Create(name, GuiRoot, CT_CONTROL)
-        control:SetAnchor(CENTER, GuiRoot, CENTER, 0, 0)
+        if name ~= "KeybindMapper_KeyCatcher" then control:SetAnchor(CENTER, GuiRoot, CENTER, 0, 0) end
         control.hidden = true
     end
+    Game.BeforeAddons = Game.MakeBindingScreen
     return reload(...)
 end
 

@@ -213,12 +213,6 @@ end
 function ResetKeyboardBindsToDefault() Reset(false) end
 function ResetGamepadBindsToDefault() Reset(true) end
 function ClearBindsForUnknownActions() end
-KEYBINDINGS_MANAGER = {
-    SetChordingAlwaysEnabled = function(self, on) self.chording = on end,
-    InitializeKeybindData = function(self) self.reads = (self.reads or 0) + 1 end,
-    RegisterCallback = function() end,
-}
-
 -- saving and loading
 ZO_SavedVars = { NewAccountWide = function(_, name, version, _, defaults)
     _G[name] = _G[name] or {}
@@ -270,6 +264,7 @@ function Game.Reload(character, off)
     for _, layer in ipairs(Game.layers) do for _, category in ipairs(layer.categories) do for _, action in ipairs(category.actions) do
         if action[2] and _G["SI_BINDING_NAME_" .. action[1]] == nil then ZO_CreateStringId("SI_BINDING_NAME_" .. action[1], action[2]) end
     end end end
+    Game.BeforeAddons()
     if off then return end
     LoadAddon()
     Game.Fire(EVENT_ADD_ON_LOADED, "KeybindMapper")

@@ -1,6 +1,8 @@
 """Draws Keybind Mapper's window as a picture, from the controls that its code makes outside the game.
 
-python draw_window.py <picture.png> [Lua code to run before drawing]
+python draw_window.py <picture.png> [--binding-screen] [Lua code to run before drawing]
+
+With --binding-screen it is the game's own screen with our changes.
 
 The actions and keys are the mock-up's examples. Fonts and the game's own parts only come close.
 """
@@ -41,12 +43,15 @@ for action in examples["ACTS"]:
     game.Game.AddActions(layer, action["cat"] or "", lua.table_from([lua.table_from({1: action["id"], 2: action["name"], "defaults": keys})]))
 game.AddOurActions()
 game.Game.Reload()
-lua.execute("KeybindMapper.Window.Toggle()")
+is_binding_screen = "--binding-screen" in sys.argv
+if is_binding_screen:
+    sys.argv.remove("--binding-screen")
+lua.execute("KEYBINDINGS_FRAGMENT:Show(true)" if is_binding_screen else "KeybindMapper.Window.Toggle()")
 if len(sys.argv) > 2:
     lua.execute(" ".join(sys.argv[2:]))
 
-picture = Image.new("RGB", (1600, 940), "#39434a")
-shift_x, shift_y = -160, -70
+picture = Image.new("RGB", (1705, 820) if is_binding_screen else (1600, 940), "#11120f" if is_binding_screen else "#39434a")
+shift_x, shift_y = (-210, -150) if is_binding_screen else (-160, -70)
 
 
 def color(value, alpha=1):

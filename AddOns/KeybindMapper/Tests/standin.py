@@ -9,6 +9,11 @@ tests_root = Path(__file__).resolve().parent
 ADDON_ROOT = Path.home() / "OneDrive/Documents/Elder Scrolls Online/live/AddOns/KeybindMapper"
 
 
+# The game's own code for its binding screen, from a copy of its interface files
+GAME_ROOT = Path("C:/git/EsoUi/esoui/esoui/ingame/keybindings")
+GAME_FILES = ("keybindings_manager.lua", "keyboard/keybindings.lua")
+
+
 def load(root):
     """Returns Lua with the addon ready to be loaded by Game.Reload, and a function that runs a file."""
     manifest = next((root / name for name in ("KeybindMapper.txt", "KeybindMapper.manifest.txt") if (root / name).is_file()), None)
@@ -42,13 +47,15 @@ def load(root):
 
     run(tests_root / "game.lua")
     run(tests_root / "controls.lua")
+    lua.globals().GameBindingScreen = lua.table_from([compile_lua((GAME_ROOT / file).read_text(encoding="utf-8"), file) for file in GAME_FILES])
+    run(tests_root / "bindingscreen.lua")
     sources = [(compile_lua((root / file).read_text(encoding="utf-8"), file)) for file in files if file.endswith(".lua")]
 
 
     def load_addon():
         for source in sources[:-1]:
             source()
-        lua.execute("for _, name in ipairs({ 'GameScreen', 'Tests' }) do KeybindMapper[name] = KeybindMapper[name] or { Initialize = function() end } end")
+        lua.execute("for _, name in ipairs({ 'Tests' }) do KeybindMapper[name] = KeybindMapper[name] or { Initialize = function() end } end")
         sources[-1]()
 
 
