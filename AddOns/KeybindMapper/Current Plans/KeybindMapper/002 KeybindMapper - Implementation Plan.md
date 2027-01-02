@@ -31,7 +31,7 @@ does by itself at its first load while Votan's Keybinder is still on, and which 
 - [x] 4. `Catalogue.lua` and `Slots.lua`: the list of collectibles, their names, and the 100 actions. Tested by: offline, AC8. Author tries it: no.
 - [x] 5. `Import.lua`: moving over from Votan's and TimCollectibles. Tested by: offline, with invented keys, AC6. Author tries it: no.
 - [x] 6. `Use.lua`: tap, hold and the queue. Tested by: offline, with the scenarios of the test addon, AC9, AC10. Author tries it: no.
-- [ ] 7. `Layouts.lua` and the tool that makes it. Tested by: offline for every layout, AC7. Author tries it: no.
+- [x] 7. `Layouts.lua`, `Board.lua` and the tool that makes it. Tested by: offline for every layout, AC7. Author tries it: no.
 - [ ] 8. The window: situations, modifiers, board, right side, buttons, bottom line, Undo. Tested by: offline, and a picture drawn from the controls. AC1, AC2, AC15, AC16. Author tries it: no.
 - [ ] 9. The finder, Rename, Wrong key?, Other keys, hidden parts and settings. Tested by: as 8. Author tries it: no.
 - [ ] 10. The game's own binding screen. Tested by: offline against the game's own Lua files, AC5. Author tries it: no.
@@ -66,7 +66,7 @@ characters   = { ["<character id>"] = {
                    met  = { ["MOVE_FORWARD"] = true } } }           -- which actions this character has had since ours came
 fromVotans   = { ["MOVE_FORWARD"] = true }                          -- shared by Votan's at the move
 collectibles = { [1] = "c6376", [2] = "e182" }                      -- action number to collectible or emote
-settings     = { layout = "auto", names = { [90] = "G6" }, places = { ["Q"] = 32 }, hidden = { numpad = true }, seen = { [88] = true }, holdMs = 500 }
+settings     = { layout = "auto", names = { [90] = "G6" }, places = { uk = { ["Q"] = 32 } }, hidden = { numpad = true }, seen = { [88] = true }, holdMs = 500 }
 started, importedAt
 ```
 
@@ -177,3 +177,4 @@ The offline tests can't show how the window looks in the game, or that the game 
 
 - **Subtasks 1 to 6, 2/1/27.** 31 offline tests pass. Breaking the key rules on purpose in 14 places made the tests fail for 12; the other two got a test each. They prove nothing about the game itself.
 - The names in the tests and all keys in them are invented. Importing from Votan's is tested against its layout of 1.4.6, as read from its code.
+- **Subtask 7:** all 30 layouts are told apart by the characters that the game gives for the keys, but for Polish, which types the same as US. Keys moved with "Wrong key?" are kept for each layout, as a place means another key on another layout.

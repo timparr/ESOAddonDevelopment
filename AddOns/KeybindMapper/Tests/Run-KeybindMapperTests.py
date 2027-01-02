@@ -40,7 +40,7 @@ sources = [(load((root / file).read_text(encoding="utf-8"), file)) for file in f
 def load_addon():
     for source in sources[:-1]:
         source()
-    lua.execute("for _, name in ipairs({ 'Board', 'Window', 'GameScreen', 'Tests' }) do KeybindMapper[name] = KeybindMapper[name] or { Initialize = function() end, ForgetUndo = function() end } end")
+    lua.execute("for _, name in ipairs({ 'Window', 'GameScreen', 'Tests' }) do KeybindMapper[name] = KeybindMapper[name] or { Initialize = function() end, ForgetUndo = function() end, Refresh = function() end } end")
     sources[-1]()
 
 
