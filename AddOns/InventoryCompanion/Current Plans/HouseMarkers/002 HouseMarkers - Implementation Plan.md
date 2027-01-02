@@ -24,7 +24,7 @@ Paths without a folder in front are in the addon's clone. `Tests/` is `AddOns/In
       library's real code. Author tries it: in task 7.
 - [x] 4. The House Markers section in Settings. Tested by: offline tests. Author tries it: no.
 - [x] 5. `TESTHouseMarkers`, the walkthrough for the game. Tested by: offline, against the Test Project's real code. Author tries it: in task 7.
-- [ ] 6. Changelog, ReadMe and manual. Tested by: reading. Author tries it: no.
+- [x] 6. Changelog, ReadMe and manual. Tested by: reading. Author tries it: no.
 - [ ] 7. One round in the game, and what it shows put right. Author tries it: four steps, all in Grand Gallery of Tamriel.
 
 Not in the spec, and small: a collectible's name loses the game's grammar codes, such as `^f` in German, also in the existing message "Opened ..."
@@ -327,6 +327,9 @@ Built on 2 January 2027 on `feature/house-markers-display`: tasks 1 to 4 (30372b
   addon names no house number and works in any owned house with a chest. It depends on LibMapPins, because the Test Project loads only what is ticked and what that needs.
 - It has its own test file, `HouseMarkersWalkthroughTests.lua`, which uses the house of `HouseMarkersTests.lua` and the installed Test Project's real `GuidedTests.lua`. 682 tests pass.
   Of 12 deliberate mistakes in the walkthrough, 11 were noticed, two of them after the tests were extended. The twelfth was a condition that did nothing, which is gone.
+- Task 6, the texts: Tim saved all four on 2 January 2027. House Markers is written as a headline feature, as in earlier releases: first in the changelog, and at the top of the ReadMe in
+  place of Tamriel Trade Centre, with a part of its own further down. The changelog's line on the right-click menu may still change with timparr/Issues#280.
+- Without LibMapPins, Show Map Pins stays greyed out with the reason in its tooltip. Tim considered a line of text on the page and decided against it.
 
 ### Final review
 
