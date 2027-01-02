@@ -119,7 +119,7 @@ end
 function GetCollectibleIdFromFurnitureId(id) return game.furniture[ReadId(id)].collectibleId end
 function HousingEditorGetFurnitureWorldBounds(id)
     local thing = game.furniture[ReadId(id)]
-    if not thing then return 0, 0, 0, 0, 0, 0 end
+    assert(thing, "Asked for the position of something that is gone")
     return thing.x - 50, 1000, thing.z - 100, thing.x + 50, 1100, thing.z + 100
 end
 function GetCollectibleForBag(bagId) return game.collectibleOfBag[bagId] or 0 end
@@ -543,6 +543,18 @@ Add("settings can change with the feature off or away from a house, and the Defa
             assert(select(2, Drawn()) == (place == "house" and 1 or 0))
         end
     end
+end)
+
+Add("nothing that was put away is asked for its position, whether it is followed or an update was waiting", function()
+    Start()
+    Place(CHEST, 1000, 2000)
+    Place(BANKER, 1000, 3000)
+    Arrive()
+    Advance(1000)
+    MoveThing(1, 1100, 2000)
+    PutAway(2)
+    Advance(1000)
+    assert(select(2, Drawn()) == 1 and At(1100, 2000) and not game.updates.InventoryCompanion_HouseMarkersFollow)
 end)
 
 Add("only chests have pins, in their colour and with their text, and none on a map of the whole zone", function()

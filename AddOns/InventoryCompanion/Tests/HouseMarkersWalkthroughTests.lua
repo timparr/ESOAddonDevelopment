@@ -134,6 +134,18 @@ Add("the automatic part notices what is wrong, and puts the settings back even t
     set.markers[extra] = true
     _, _, failures = addon.RunUnitTests()
     assert(failures[1]:find("There are 5 markers for 4 things", 1, true), failures[1])
+    local ChangeSetting = InventoryCompanion.HouseMarkers.ChangeSetting
+    for _, failsAlways in ipairs({ false, true }) do
+        InventoryCompanion.HouseMarkers.ChangeSetting = function(key, value)
+            if failsAlways and value == before[key] then error("Broken before it saved") end
+            settings[key] = value
+            if failsAlways or value ~= before[key] then error("Broken") end
+            ChangeSetting(key, value)
+        end
+        _, _, failures = addon.RunUnitTests()
+        assert(table.concat(failures):find("Broken", 1, true) and LibTimsUtilities.ValuesEqual(settings, before))
+    end
+    InventoryCompanion.HouseMarkers.ChangeSetting = ChangeSetting
     InventoryCompanion.HouseMarkers.CountDeposits = function() Advance(20); return 0 end
     _, _, failures = addon.RunUnitTests()
     assert(table.concat(failures):find("One count took", 1, true))
@@ -151,16 +163,18 @@ Add("all four steps can be passed in one house, in order", function()
     Advance(600)
     Says("Wait a moment")
     Advance(4000)
-    Says("said 1 deposit, and Auto-Merge put in 1 different item.")
+    Says("Close Maps.")
     CloseBank()
+    Advance(600)
+    Says("said 1 deposit, and Auto-Merge put in 1 different item. Is its marker grey now")
     CheckPass()
     Says("put Storage Chest away")
     world.PutAway(1)
     Advance(1500)
-    Says("should be gone. Now place it again")
-    world.Place(world.CHEST, 1500, 2500)
+    Says("should be gone. Now place it back where it stood")
+    world.Place(world.CHEST, 1010, 2010)
     Advance(1500)
-    Says("Is there a marker above Storage Chest at its new place?")
+    Says("Is there a marker above Storage Chest again?")
     CheckPass()
     Says("Open the map, and point at the pin of Maps. It is one of 2 pins")
     game.isMapOpen = true
@@ -185,20 +199,91 @@ Add("a step says what is missing first: the house, a setting, a chest, and somet
     InventoryCompanion.accountWide.autoMergeChests = false
     Advance(600); Says("Turn on Auto-Merge Chest Stacks")
     InventoryCompanion.accountWide.autoMergeChests = true
-    Advance(600); Says("Put half of any stack")
+    Advance(600); Says("Nothing in your chests or backpack fits")
     Put(BAG_HOUSE_BANK_ONE, 4, "Ore", 20)
-    game.fullBag = BAG_BACKPACK
-    Advance(600); Says("backpack is full")
-    game.fullBag = nil
-    Advance(600); Says("open Storage Chest, right-click Ore")
+    Advance(600)
+    GoTo(2); Says("Open Storage Chest."); assert(not Text():find("Withdraw", 1, true))
+    OpenBank(BAG_HOUSE_BANK_TWO)
+    Advance(600); Says("This isn't Storage Chest. Close it.")
+    CloseBank()
+    Advance(600); Says("Open Storage Chest.")
     OpenBank(BAG_HOUSE_BANK_ONE)
+    Advance(600); Says("Right-click Ore and choose Withdraw 1.")
     Put(BAG_HOUSE_BANK_ONE, 4, "Ore", 19); Put(BAG_BACKPACK, 3, "Ore", 1)
-    Advance(3000); Says("right-click Ore")
+    Advance(600); Says("Close Storage Chest.")
     CloseBank()
     Advance(1000); Says("Open Storage Chest. Its marker says 1 deposit")
     OpenBank(BAG_HOUSE_BANK_ONE)
-    Advance(4000); Says("put in 1 different item.")
+    Advance(4000); Says("Close Storage Chest.")
+    CloseBank()
+    Advance(600); Says("put in 1 different item.")
     CheckPass()
+end)
+
+Add("with nothing to take out of a chest, a stack of the backpack is named, and a full backpack first gets room", function()
+    local game = Start()
+    Put(BAG_BACKPACK, 0, "Stolen", 9, true); Put(BAG_BACKPACK, 1, "Ore", 5)
+    GoTo(2); Says("Open Storage Chest.")
+    OpenBank(BAG_HOUSE_BANK_ONE)
+    Advance(600); Says("Right-click Ore and choose Deposit 1.")
+    Put(BAG_BACKPACK, 1, "Ore", 4); Put(BAG_HOUSE_BANK_ONE, 0, "Ore", 1)
+    Advance(600); Says("Close Storage Chest.")
+    CloseBank()
+    Advance(1000); Says("Its marker says 1 deposit")
+
+    game = Start()
+    game.fullBag = BAG_BACKPACK
+    Put(BAG_HOUSE_BANK_ONE, 0, "Ore", 9); Put(BAG_BACKPACK, 0, "Sword", 1)
+    GoTo(2)
+    OpenBank(BAG_HOUSE_BANK_ONE)
+    Advance(600); Says("Right-click Sword and choose Deposit.")
+    game.fullBag = nil
+    Put(BAG_BACKPACK, 0, "Sword", 0); Put(BAG_HOUSE_BANK_ONE, 1, "Sword", 1)
+    Advance(600); Says("Close Storage Chest.")
+    CloseBank()
+    Advance(3000); Says("Open Storage Chest.")
+    OpenBank(BAG_HOUSE_BANK_ONE)
+    Advance(600); Says("Right-click Ore and choose Withdraw 1.")
+end)
+
+Add("a chest that an earlier run left put away is asked for first, also after a reload", function()
+    Start()
+    GoTo(3)
+    world.PutAway(1)
+    Advance(1000)
+    Says("Now place it back")
+    -- As a reload does: the addon's files run again, and its log comes back from disk.
+    addon.AfterList()
+    for _, source in ipairs(WalkthroughSources) do
+        if source:find("-- What Tim does by hand", 1, true) then assert(loadstring(source, "Steps.lua"))() end
+    end
+    for number = 1, 4 do
+        GoTo(number); Says("Place Storage Chest back where it stood")
+    end
+    assert(addon.RunUnitTests() == 0)
+    GoTo(3)
+    world.Place(world.CHEST, 1000, 2000)
+    Advance(1500)
+    Says("In the housing editor, put ")
+    assert(TESTHouseMarkers_Log.chestPutAway == nil)
+end)
+
+Add("the marker of a chest gets time to come back, and not for ever", function()
+    Start()
+    GoTo(3)
+    world.PutAway(1)
+    Advance(1000)
+    world.Place(world.CHEST, 1000, 2000)
+    CheckRefusal("before the marker had time")
+    GoTo(3)
+    Advance(1000)
+    local name = Text():match("put (.+) away")
+    world.PutAway(name == "Maps" and 2 or 5)
+    Advance(1000)
+    InventoryCompanion.HouseMarkers.ChangeSetting("enabled", false)
+    world.Place(name == "Maps" and world.SECOND_CHEST or world.CHEST, 1000, 2000)
+    Advance(600); Says("Wait a moment.")
+    Advance(3000); Says("Is there a marker above " .. name .. " again?")
 end)
 
 Add("opening a chest fails the step when nothing was opened, the number was wrong or the marker stays gold", function()
@@ -252,7 +337,7 @@ Add("moving a chest fails the step when it wasn't put away, its marker stayed, o
     Says("put Storage Chest away")
     world.PutAway(5)
     Advance(1000)
-    Says("Now place it again")
+    Says("Now place it back")
     world.GetGame().houseId = 31
     Advance(1000)
     Says("put Maps away")

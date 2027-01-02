@@ -271,7 +271,7 @@ InventoryCompanion_SavedVariables.Default["@account"]["$AccountWide"] = {
 - Steps in the house with the chests:
   1. Look at the markers: is there one over every chest, assistant and the vault, with the right name? `CheckStep` compares with the placed furniture.
   2. Open the chest that the step names. If no marker is gold, the step first names an item to take part of from a named chest. `CheckStep` compares the number with the different items that moved, and looks for grey.
-  3. In the housing editor, put the named chest away and place it again somewhere near. Is its marker above it at the new place? `CheckStep` sees the marker go and come back.
+  3. In the housing editor, put the named chest away and place it back where it stood. Is its marker above it again? `CheckStep` sees the marker go and come back.
 - Step in Grand Gallery of Tamriel (house 114), which has its own map:
   4. Open the map: is there a pin where the named chest stands, and does pointing at it show its name? The addon names a chest that is placed there, or asks Tim to place one.
 - The rest is proved offline or by the library's own try-out: looks, fading, sizes, walls and menus.
@@ -327,3 +327,16 @@ Built on 2 January 2027 on `feature/house-markers-display`: tasks 1 to 4 (30372b
   addon names no house number and works in any owned house with a chest. It depends on LibMapPins, because the Test Project loads only what is ticked and what that needs.
 - It has its own test file, `HouseMarkersWalkthroughTests.lua`, which uses the house of `HouseMarkersTests.lua` and the installed Test Project's real `GuidedTests.lua`. 682 tests pass.
   Of 12 deliberate mistakes in the walkthrough, 11 were noticed, two of them after the tests were extended. The twelfth was a condition that did nothing, which is gone.
+
+### Final review
+
+Round 1, 2 January 2027, by a fresh session on 18bb715 and ee06360: nothing serious, and no finding in the addon's own code. Mended afterwards, and checked by the coordinator instead of a second round:
+
+- The walkthrough's automatic part puts a setting back whatever fails, also when applying the change or putting it back raises an error.
+- Step 2 asks for one action at a time and names the chest and the item, also with nothing to take out of a chest or with a full backpack.
+- Step 3 has the chest placed back where it stood. A chest that a stopped run left put away is asked for first, also after a reload. The marker gets two seconds to come back.
+- The addon no longer asks for the position of anything between a chest, an assistant or the vault being placed or put away and the rebuild half a second later. The game's source
+  doesn't show what it returns for something that is gone.
+- The changelog's line on grammar codes now names the message in which they showed.
+
+After the mends, 686 offline tests pass, and `Check-Loading.py` still names exactly the expected 12 names.

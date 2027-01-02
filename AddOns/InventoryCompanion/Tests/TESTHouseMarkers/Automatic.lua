@@ -26,10 +26,14 @@ end
 local function WithSetting(key, value, check)
     local settings = IC.accountWide.houseMarkers
     local before = settings[key]
-    IC.HouseMarkers.ChangeSetting(key, value)
-    local passed, failure = pcall(check)
-    IC.HouseMarkers.ChangeSetting(key, before)
+    local passed, failure = pcall(function()
+        IC.HouseMarkers.ChangeSetting(key, value)
+        check()
+    end)
+    local isRestored, restoreFailure = pcall(IC.HouseMarkers.ChangeSetting, key, before)
+    settings[key] = before -- Also when ChangeSetting failed before it saved
     CheckThat(passed, failure)
+    CheckThat(isRestored, restoreFailure)
     CheckMarkers()
 end
 

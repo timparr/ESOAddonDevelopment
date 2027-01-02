@@ -6,14 +6,30 @@ local IC = InventoryCompanion
 
 local LOOK_MS = 500
 local MERGE_MS = 1500 -- Auto-Merge has started by then, and its work tells when it has ended.
+local MARKER_MS = 2000 -- More than a marker needs to follow a change
 local SETTINGS = { enabled = "Enable House Markers", showNames = "Show Names", showDepositNumbers = "Show Deposit Numbers",
     showMapPins = "Show Map Pins" }
+
+-- The chest that step 3 had put away, if it still is, also after a reload: { houseId, bagId, name, position }
+local function GetChestPutAway()
+    local chest = TESTHouseMarkers_Log.chestPutAway
+    if not chest or not house.IsOwn() or chest.houseId ~= GetCurrentZoneHouseId() then return nil end
+    for _, placed in ipairs(house.FindChests()) do
+        if placed.bagId == chest.bagId then
+            TESTHouseMarkers_Log.chestPutAway = nil
+            return nil
+        end
+    end
+    return chest
+end
 
 -- What has to be put right before a step or the automatic part makes sense
 function addon.FindMissing(settingKeys)
     if not house.IsOwn() then
         return "Go to your Grand Gallery of Tamriel: in Collections, under Housing, choose it and travel to it."
     end
+    local chest = GetChestPutAway()
+    if chest then return "Place " .. chest.name .. " back where it stood. An earlier run had you put it away." end
     for _, key in ipairs(settingKeys) do
         if not IC.accountWide.houseMarkers[key] then
             return "Turn on " .. SETTINGS[key] .. " in InventoryCompanion's settings, under House Markers."
@@ -105,36 +121,77 @@ function addon.OnBankOpened(bagId)
     end
 end
 
--- A stack to take one out of, so that its chest gets something to add
+local function ItemAt(bagId, slot)
+    return GetItemLinkName(GetItemLink(bagId, slot))
+end
+
+-- One move that gives a chest something to add, or that makes room for it in a full backpack:
+-- { bagId, chest, item, action, name, count }, where count is how many the chest holds before the move
+local function CreateSuggestion(chest, bagId, slot, action)
+    local name = ItemAt(bagId, slot)
+    return { bagId = chest.bagId, chest = house.NameOf(chest), item = zo_strformat("<<t:1>>", name), action = action, name = name,
+        count = house.CountItems(chest.bagId)[name] or 0 }
+end
+
+local function FindStack(bagId, smallest)
+    for slot = 0, GetBagSize(bagId) - 1 do
+        if GetItemId(bagId, slot) ~= 0 and GetSlotStackSize(bagId, slot) >= smallest and not IsItemStolen(bagId, slot) then return slot end
+    end
+end
+
 local function FindSuggestion()
-    for _, chest in ipairs(house.FindChests()) do
-        for slot = 0, GetBagSize(chest.bagId) - 1 do
-            if GetItemId(chest.bagId, slot) ~= 0 and GetSlotStackSize(chest.bagId, slot) > 1 then
-                return { chest = house.NameOf(chest), item = zo_strformat("<<t:1>>", GetItemLinkName(GetItemLink(chest.bagId, slot))) }
-            end
+    local chests = house.FindChests()
+    local isBackpackFull = GetNumBagFreeSlots(BAG_BACKPACK) == 0
+    if not isBackpackFull then
+        for _, chest in ipairs(chests) do
+            local slot = FindStack(chest.bagId, 2)
+            if slot then return CreateSuggestion(chest, chest.bagId, slot, "Withdraw 1") end
         end
     end
+    for _, chest in ipairs(chests) do
+        if GetNumBagFreeSlots(chest.bagId) > 0 then
+            local slot = FindStack(BAG_BACKPACK, 2)
+            if slot then return CreateSuggestion(chest, BAG_BACKPACK, slot, "Deposit 1") end
+            slot = isBackpackFull and FindStack(BAG_BACKPACK, 1)
+            if slot then return CreateSuggestion(chest, BAG_BACKPACK, slot, "Deposit") end
+        end
+    end
+end
+
+-- One action at a time: open the chest, move the item, close the chest
+local function DescribeSuggestion()
+    if suggestion and suggestion.movedAt and not IsBankOpen() then
+        if GetGameTimeMilliseconds() - suggestion.movedAt < MARKER_MS then return "Wait a moment." end
+        suggestion = nil
+    end
+    suggestion = suggestion or FindSuggestion()
+    if not suggestion then return "Nothing in your chests or backpack fits this step. Press Fail." end
+    if not IsBankOpen() then return "No chest has anything to add yet. Open " .. suggestion.chest .. "." end
+    if GetBankingBag() ~= suggestion.bagId then return "This isn't " .. suggestion.chest .. ". Close it." end
+    if (house.CountItems(suggestion.bagId)[suggestion.name] or 0) ~= suggestion.count then
+        suggestion.movedAt = suggestion.movedAt or GetGameTimeMilliseconds()
+        return "Close " .. suggestion.chest .. "."
+    end
+    return "Right-click " .. suggestion.item .. " and choose " .. suggestion.action .. "."
 end
 
 function open.Describe()
     if opened then
         if not opened.moved then return "Auto-Merge is filling " .. opened.name .. ". Wait a moment." end
+        if IsBankOpen() then return "Close " .. opened.name .. "." end
         return "The marker of " .. opened.name .. " said " .. opened.detail .. ", and Auto-Merge put in "
-            .. Plural(opened.moved, "different item", "different items") .. ". Close the chest. Is its marker grey now, without a number?"
+            .. Plural(opened.moved, "different item", "different items") .. ". Is its marker grey now, without a number?"
     end
-    if IsBankOpen() then return nil end
     local missing = addon.FindMissing(OPEN_NEEDS)
     if missing then return missing end
     if not IC.accountWide.autoMergeChests then return "Turn on Auto-Merge Chest Stacks in InventoryCompanion's settings." end
-    for _, chest in ipairs(house.FindChests()) do -- In the order of the house, so that the name doesn't jump about
-        local closed = closedChests[chest.bagId]
-        if closed then return "Open " .. closed.name .. ". Its marker says " .. closed.detail .. ", which Auto-Merge then puts in." end
+    if not IsBankOpen() then
+        for _, chest in ipairs(house.FindChests()) do -- In the order of the house, so that the name doesn't jump about
+            local closed = closedChests[chest.bagId]
+            if closed then return "Open " .. closed.name .. ". Its marker says " .. closed.detail .. ", which Auto-Merge then puts in." end
+        end
     end
-    if GetNumBagFreeSlots(BAG_BACKPACK) == 0 then return "Your backpack is full. Make room for one item." end
-    suggestion = suggestion or FindSuggestion()
-    if not suggestion then return "Put half of any stack from your backpack into a chest, keep the other half, and close the chest." end
-    return "No chest has anything to add, so make one: open " .. suggestion.chest .. ", right-click " .. suggestion.item
-        .. ", choose Withdraw 1, and close the chest."
+    return DescribeSuggestion()
 end
 
 function open.Check()
@@ -162,13 +219,19 @@ function move.Watch()
     if not house.IsOwn() then return end
     if moving and moving.houseId ~= GetCurrentZoneHouseId() then moving = nil end
     if not moving then
+        if GetChestPutAway() then return end -- From an earlier run. Describe asks for it first.
         local chest = house.FindChests()[1]
         if not chest then return end
         moving = { houseId = GetCurrentZoneHouseId(), bagId = chest.bagId, name = house.NameOf(chest), position = { house.PositionOf(chest) } }
     end
-    moving.isPlaced = FindChestInBag(moving.bagId) ~= nil
-    if not moving.isPlaced then
-        moving.wasAway = true
+    local placed = FindChestInBag(moving.bagId)
+    moving.isPlaced = placed ~= nil
+    moving.hasMarker = placed ~= nil and house.FindMarker(placed) ~= nil
+    if placed then
+        moving.placedAt = moving.placedAt or GetGameTimeMilliseconds()
+    else
+        moving.wasAway, moving.placedAt = true, nil
+        TESTHouseMarkers_Log.chestPutAway = moving
         local x, y, z = unpack(moving.position)
         if not house.FindMarkerAt(x, y, z, 1) then moving.wasMarkerGone = true end
     end
@@ -179,15 +242,19 @@ function move.Describe()
     if not house.IsOwn() then return addon.FindMissing({}) end
     if not moving.wasAway then return "In the housing editor, put " .. moving.name .. " away. What is in it stays in it." end
     if not moving.isPlaced then
-        return "The marker of " .. moving.name .. " should be gone. Now place it again, a few steps from where it was."
+        return "The marker of " .. moving.name .. " should be gone. Now place it back where it stood."
     end
-    return "Is there a marker above " .. moving.name .. " at its new place?"
+    if not moving.hasMarker and GetGameTimeMilliseconds() - moving.placedAt < MARKER_MS then return "Wait a moment." end
+    return "Is there a marker above " .. moving.name .. " again?"
 end
 
 function move.Check()
     if not moving or not moving.wasAway then return "No chest was put away" end
     if not moving.wasMarkerGone then return "The marker stayed while " .. moving.name .. " was away" end
     if not moving.isPlaced then return moving.name .. " hasn't been placed again" end
+    if not moving.hasMarker and GetGameTimeMilliseconds() - moving.placedAt < MARKER_MS then
+        return "Pass was pressed before the marker had time to come back"
+    end
     return look.Check()
 end
 
