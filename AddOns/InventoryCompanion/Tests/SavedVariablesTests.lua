@@ -107,6 +107,7 @@ local function LoadAddon(saved, releaseReader, development, packagedRelease)
     addon.StartTrackerMarkerPolling = function() end
     addon.TrackingSnapshot = { UpdateConsumers = function() end }
     addon.TTCViewKeybind = { Initialize = function() end }
+    addon.HouseMarkers = { Initialize = function() end }
     if releaseReader then
         addon.InitCutsceneTicker = function() calls.modules = calls.modules + 1 end
     end
@@ -200,8 +201,104 @@ local function NewCollisionOrder()
     } } }
 end
 
+-- As ZO_SavedVars fills what is missing, also in a table inside a table.
+local function FillDefaults(saved, defaults)
+    for key, value in pairs(defaults) do
+        if type(value) == "table" then
+            if not saved[key] then saved[key] = {} end
+            if type(saved[key]) == "table" then FillDefaults(saved[key], value) end
+        elseif saved[key] == nil then
+            saved[key] = value
+        end
+    end
+end
+
+local houseMarkerDefaults = { enabled = true, showMapPins = true, showNames = true, showDepositNumbers = true,
+    visibleUpTo = 200, startFadingAt = 5, showTextWithin = 20, nameSize = 100, depositNumberSize = 100 }
+
+local function RealAccountDefaults()
+    local before = InventoryCompanion
+    InventoryCompanion = {}
+    assert(loadstring(SavedVariablesConstantsSource))()
+    local defaults = InventoryCompanion.defaultsAccount
+    InventoryCompanion = before
+    return defaults
+end
+
 function GetSavedVariablesTests()
     return {
+        {
+            name = "House marker settings are optional, and get the specified defaults where they are missing",
+            run = function()
+                local defaults = { houseMarkers = RealAccountDefaults().houseMarkers }
+                assert(LibTimsUtilities.ValuesEqual(defaults.houseMarkers, houseMarkerDefaults))
+                for _, settings in ipairs({ false, {}, { showNames = false, nameSize = 155, unrelated = "keep" } }) do
+                    settings = settings or nil
+                    local account = { version = 17, trackedRules = {}, houseMarkers = settings }
+                    local addon, calls = LoadAddon({ Default = { account = { ["$AccountWide"] = account } } })
+                    local expected = addon.CopySavedValue(houseMarkerDefaults)
+                    for key, value in pairs(settings or {}) do expected[key] = value end
+                    calls.initialize()
+                    assert(addon.SettingsVersion == 17 and account.houseMarkers == settings)
+                    FillDefaults(account, defaults)
+                    assert(LibTimsUtilities.ValuesEqual(account.houseMarkers, expected))
+                end
+            end,
+        },
+        {
+            name = "House marker settings that are damaged, or in a character's profile, stop the start without a change",
+            run = function()
+                local function Check(settings, problem)
+                    local good = { version = 17, trackedRules = {}, houseMarkers = { nameSize = 100 } }
+                    local saved = { Default = { first = { ["$AccountWide"] = good },
+                        account = { ["$AccountWide"] = { version = 17, trackedRules = {}, houseMarkers = settings } } } }
+                    local addon, calls = LoadAddon(saved)
+                    local goodBefore, before = addon.CopySavedValue(good), addon.CopySavedValue({ settings })[1]
+                    if problem then
+                        AssertStopped(addon, calls, problem)
+                        assert(LibTimsUtilities.ValuesEqual(good, goodBefore), "The other account has changed")
+                    else
+                        addon.PrepareSavedVariables()
+                        assert(LibTimsUtilities.ValuesEqual(settings, before))
+                    end
+                end
+                Check("on", ".houseMarkers must be a table")
+                for _, key in ipairs({ "enabled", "showMapPins", "showNames", "showDepositNumbers" }) do
+                    Check({ [key] = 1 }, key .. " must be boolean")
+                    Check({ [key] = false })
+                end
+                for key, range in pairs({ visibleUpTo = { 10, 200 }, startFadingAt = { 5, 200 }, showTextWithin = { 2, 50 },
+                    nameSize = { 50, 300 }, depositNumberSize = { 50, 300 } }) do
+                    for _, value in ipairs({ range[1] - 1, range[2] + 1, range[1] + 0.5, 0 / 0, 1 / 0, tostring(range[1]), true }) do
+                        Check({ [key] = value }, key .. " must be an integer from " .. range[1] .. " to " .. range[2])
+                    end
+                    for _, value in ipairs({ range[1], range[1] + 1, range[2] }) do Check({ [key] = value }) end
+                end
+
+                local saved = { Default = { account = { ["$AccountWide"] = { version = 17, trackedRules = {} },
+                    character = { version = 17, trackedRules = {}, houseMarkers = {} } } } }
+                local addon, calls = LoadAddon(saved)
+                AssertStopped(addon, calls, ".houseMarkers is account-wide")
+            end,
+        },
+        {
+            name = "House marker settings survive the released 1.11.3, which doesn't know them",
+            run = function()
+                local current = {}
+                for name, source in pairs(Release1113Sources) do current[name], _G[name] = _G[name], source end
+                local ok, failure = pcall(function()
+                    local settings = { enabled = false, visibleUpTo = 57 }
+                    local account = { version = 17, trackedRules = {}, houseMarkers = settings }
+                    local addon, calls = LoadAddon({ Default = { account = { ["$AccountWide"] = account } } })
+                    assert(addon.Version == "1.11.3")
+                    calls.initialize()
+                    assert(addon.state.isLoaded and account.houseMarkers == settings)
+                    assert(LibTimsUtilities.ValuesEqual(settings, { enabled = false, visibleUpTo = 57 }))
+                end)
+                for name, source in pairs(current) do _G[name] = source end
+                assert(ok, failure)
+            end,
+        },
         {
             name = "TTC settings migrate all accounts atomically and preserve unrelated data",
             run = function()

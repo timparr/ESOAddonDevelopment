@@ -3,6 +3,7 @@ r"""Run isolated addon tests with Lua 5.1: python -m pip install lupa; python .\
 from pathlib import Path
 import argparse
 import re
+import struct
 import subprocess
 import xml.etree.ElementTree as ET
 from time import perf_counter
@@ -392,6 +393,16 @@ saved_variables_lua.globals().SavedVariablesIntegrationSource = addon.autocatego
 saved_variables_lua.globals().SavedVariablesFCOSource = (
     root / "Core\\FCOItemSaver.lua"
 ).read_text(encoding="utf-8-sig")
+# The released 1.11.3, which reads settings that are newer than it is.
+release_1113 = AddonSource(root, "5dd1b69")
+saved_variables_lua.globals().Release1113Sources = saved_variables_lua.table_from({
+    "SavedVariablesInitSource": release_1113.read("Core/Init.lua"),
+    "SavedVariablesConstantsSource": release_1113.read("Core/Constants.lua"),
+    "SavedVariablesTTCSource": release_1113.read("Core/TamrielTradeCentre.lua"),
+    "SavedVariablesItemFiltersSource": release_1113.read("Tracking/ItemFilters.lua"),
+    "SavedVariablesDatabaseSource": release_1113.database_text(),
+    "SavedVariablesIntegrationSource": release_1113.autocategory_text(),
+})
 # Unmodified same-schema DEV reader from immediately before TTC implementation.
 for field, relative in (
     ("Schema17DevInitSource", "Core/Init.lua"),
@@ -707,7 +718,7 @@ EVENT_MANAGER.RegisterForEvent = function(manager, name, event, callback)
     if name == "InventoryCompanion_ItemMenu" then PlayerActivatedForItemMenu = callback end
     return register(manager, name, event, callback)
 end
-LibAddonMenu2 = { RegisterAddonPanel = function() return {} end, RegisterOptionControls = function() end }
+LibAddonMenu2 = { RegisterAddonPanel = function() return {} end, RegisterOptionControls = function(_, _, data) SettingsPage = data end }
 """)
 for relative in addon.files:
     changes_lua.execute(addon.read(relative), name="@" + relative)
@@ -742,6 +753,17 @@ function BeforeStart()
 end
 """)
 changes_lua.execute((tests_root / "ChangesTests.lua").read_text(encoding="utf-8-sig"), name="Tests\\ChangesTests.lua")
+changes_lua.execute((tests_root / "HouseMarkersPageTests.lua").read_text(encoding="utf-8-sig"), name="Tests\\HouseMarkersPageTests.lua")
+house_markers_lua = new_runtime()
+# A furniture ID as the game gives it to Lua: 64 bits that aren't a valid number.
+house_markers_lua.globals().MakeId = lambda number: struct.unpack("<d", struct.pack("<Q", 0xFFFFFFFF00000000 + int(number)))[0]
+house_markers_lua.globals().ReadId = lambda value: struct.unpack("<Q", struct.pack("<d", value))[0] - 0xFFFFFFFF00000000
+house_markers_lua.globals().WorldMarkersSource = library.files["WorldMarkers.lua"]
+house_markers_lua.globals().WorldMarkerPinsSource = library.files["WorldMarkerPins.lua"]
+house_markers_lua.globals().HouseMarkersConstantsSource = addon.read("Core/Constants.lua")
+house_markers_lua.globals().HouseMarkersSource = addon.joined(("Core/InventoryScanner.lua", "Banking/TransferState.lua",
+    "Banking/ChestMerging.lua", "Banking/AssistantRoles.lua", "Banking/HouseMarkers.lua"))
+house_markers_lua.execute((tests_root / "HouseMarkersTests.lua").read_text(encoding="utf-8-sig"), name="Tests\\HouseMarkersTests.lua")
 tests = []
 acceptance_lua = new_runtime()
 acceptance_lua.execute("""
@@ -806,6 +828,8 @@ if not args.item_editor_only:
         autocategory_lua.globals().InventoryCompanion.GetAutoCategoryEditorTests(),
         library_lua.globals().GetLibraryTests(),
         changes_lua.globals().GetChangesTests(),
+        house_markers_lua.globals().GetHouseMarkersTests(),
+        changes_lua.globals().GetHouseMarkersPageTests(),
     )
 for suite in suites:
     tests.extend(suite[index] for index in range(1, len(suite) + 1))

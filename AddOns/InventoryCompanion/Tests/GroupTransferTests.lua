@@ -663,7 +663,8 @@ function GetGroupTransferTests()
                     -- The check gives the same answer with the chest closed, and changes nothing.
                     e.bankOpen, e.bank = false, nil
                     local planned = 0
-                    for _, entry in ipairs(e.addon.ChestMerging.BuildChestMergePlan(BAG_HOUSE_BANK_ONE)) do
+                    for _, entry in ipairs(e.addon.ChestMerging.BuildChestMergePlan(
+                        BAG_HOUSE_BANK_ONE, e.addon.ChestMerging.ReadBackpack())) do
                         for _, target in ipairs(entry.targets) do planned = planned + target.transferAmount end
                     end
                     assert(#e.calls == 0 and #e.callbacks == 0 and not e.addon.IsSharedTransferWorkRunning())
@@ -674,7 +675,9 @@ function GetGroupTransferTests()
                         assert(e.bags[BAG_HOUSE_BANK_ONE][slot].count == stack.count)
                     end
                     e.bankOpen, e.bank = true, BAG_HOUSE_BANK_ONE
+                    e.scans = 0
                     e.start.chest()
+                    assert(e.scans == 2, "Opening a chest reads each of the two bags once")
                     e.drain()
                     local moved = {}
                     for _, call in ipairs(e.calls) do
@@ -700,6 +703,24 @@ function GetGroupTransferTests()
 
                 moved, e = Merge({ { count = 50, link = "a" } }, { { count = 200, link = "a" } })
                 assert(next(moved) == nil and e.autoOpens == nil, "A full chest stack still starts a merge")
+            end,
+        },
+        {
+            name = "Chest merge names a chest by its nickname, or else by its own name without grammar codes",
+            run = function()
+                local e = CreateOverlapEnvironment()
+                local nickname = ""
+                GetCollectibleForHouseBankBag = function() return 4673 end
+                GetCollectibleNickname = function(id) assert(id == 4673); return nickname end
+                GetCollectibleName = function(id) assert(id == 4673); return "Truhe^f" end
+                SI_COLLECTIBLE_NAME_FORMATTER = "<<1>>"
+                zo_strformat = function(format, text) assert(format == "<<1>>"); return (text:gsub("%^.*", "")) end
+                e.start.chest()
+                assert(e.addon.accountWide.houseBankNames[BAG_HOUSE_BANK_ONE] == "Truhe")
+                e.drain()
+                nickname = "Maps"
+                e.start.chest()
+                assert(e.addon.accountWide.houseBankNames[BAG_HOUSE_BANK_ONE] == "Maps")
             end,
         },
         {

@@ -16,13 +16,13 @@ Paths without a folder in front are in the addon's clone. `Tests/` is `AddOns/In
 
 ## Subtasks
 
-- [ ] 1. Auto-Merge's check can be asked for several chests with one reading of the backpack. No change in what moves. Tested by: the
+- [x] 1. Auto-Merge's check can be asked for several chests with one reading of the backpack. No change in what moves. Tested by: the
       existing chest-merge tests. Author tries it: no.
-- [ ] 2. The settings, with their defaults and the check on loading. Tested by: offline tests, also with the released 1.11.3 reading the
+- [x] 2. The settings, with their defaults and the check on loading. Tested by: offline tests, also with the released 1.11.3 reading the
       new settings. Author tries it: no.
-- [ ] 3. Markers and pins in an owned house, with listeners that exist only while they are needed. Tested by: offline tests against the
+- [x] 3. Markers and pins in an owned house, with listeners that exist only while they are needed. Tested by: offline tests against the
       library's real code. Author tries it: in task 7.
-- [ ] 4. The House Markers section in Settings. Tested by: offline tests. Author tries it: no.
+- [x] 4. The House Markers section in Settings. Tested by: offline tests. Author tries it: no.
 - [ ] 5. `TESTHouseMarkers`, the walkthrough for the game. Tested by: offline, against the Test Project's real code. Author tries it: in task 7.
 - [ ] 6. Changelog, ReadMe and manual. Tested by: reading. Author tries it: no.
 - [ ] 7. One round in the game, and what it shows put right. Author tries it: four steps, three in one house and one in another.
@@ -315,4 +315,11 @@ Once the new suite is in, the runner needs a library with world markers. Against
 
 ## Implementation record and deviations
 
-Nothing built yet.
+Built on 2 January 2027 on `feature/house-markers-display`: tasks 1 to 4 (30372bb, ca280ee, and the two commits after them). Offline, 675 tests pass, 19 of them new, and
+`Check-Loading.py` names exactly the expected 12 names. 22 deliberate mistakes in the code were each noticed by at least one test.
+
+- Entering a house always registers its listeners anew, so there is no separate `UpdateListeners`. `Rebuild` is `LeaveHouse` and then `EnterHouse`.
+- Turning on in the settings also asks for positions and counts once more, as an arrival does.
+- The sliders' names end with their unit, "(m)" or "(%)", like "Item Transfer Delay (ms)". The specification's names have none.
+- The page has its own test file, `HouseMarkersPageTests.lua`, as it needs the whole addon loaded.
+- The tests in this repo now need the new code. Against `feature/house-markers` at 2bc6f45, or the game's folder, the runner stops or fails until the new version is there.
