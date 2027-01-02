@@ -120,14 +120,14 @@ None.
 
 ### The list of assistants
 
-Keybind Mapper's list (`KeybindMapper/Collectibles/Catalogue.lua`, commit e9d5cf1) has 19 assistants with five jobs: banker, merchant, fence, armory and deconstructor. Its roles came from
-a mock-up and aren't checked against the game yet. That session has a check waiting for Tim's next reload and will send the corrected list. Two
-assistants, Siluruz (13063) and Cammio (14204), have no known role. As the spec says, they show their full name.
+Keybind Mapper's list (`KeybindMapper/Collectibles/Catalogue.lua`, commit e9d5cf1) had 19 assistants with five jobs: banker, merchant, fence, armory and deconstructor. Its roles came from
+a mock-up. On 2 January 2027 InventoryCompanion's copy was checked against the game's own descriptions: Hoarfrost (11059) and Pyroclast (11097) were swapped, and eight
+were missing, among them Siluruz (13063, deconstructor) and Cambio Zammes (14204, fence). It now has 27, all with a known role.
 
 - InventoryCompanion gets `Banking/AssistantRoles.lua` with the same IDs and the same words, with a capital: Banker, Merchant, Fence, Armory, Deconstructor.
 - Neither addon reads the other's list, and it doesn't go into the library, as Keybind Mapper's spec says that it needs none of Tim's addons. A comment in the file names the other list.
   No check compares them (coordinator, 2 January 2027): the list changes rarely, and a missing assistant only shows its full name.
-- The corrected list goes in when Keybind Mapper's session sends it. Nothing waits for it.
+- The corrected list is in (2 January 2027).
 
 ### Required library version
 
