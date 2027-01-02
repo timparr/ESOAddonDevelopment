@@ -78,6 +78,8 @@ be given priority, and is then drawn in front of those without it, whichever set
 ### Cost
 
 - Only markers within "visible up to" are drawn.
+- 600 dots in range is the target. Dots are made for large numbers. Place markers are drawn in a way that costs more: 30 with text cost
+  nothing that could be measured, but 150 dots drawn in that way took about 12% of the frame rate.
 - With no markers in any set, the library does no work at all: no updates and no listeners.
 
 ## Preservation and compatibility
@@ -101,7 +103,7 @@ be given priority, and is then drawn in front of those without it, whichever set
 | AC8 | Pins have the right colour and text with LibMapPins. Without it there are no pins and no error. | Offline, and one look in-game |
 | AC9 | Markers hide in menus and at a bank, and show in the housing editor. | In-game |
 
-AC6 comes first in the build. Nobody has measured it yet, and if it fails, the way of drawing has to change before anything is
+AC6 comes first in the build. It was measured before any code was written, as the feasibility notes say. If it fails later, the way of drawing has to change before anything is
 built on it. If a limit on the number of dots turns out to be the answer, that goes back to Tim.
 
 ## Options and product decisions
@@ -120,4 +122,10 @@ built on it. If a limit on the number of dots turns out to be the answer, that g
 Proved in the game on 2 January 2027 with a temporary addon: drawing with `SetSpace(SPACE_WORLD)` and the `SetTransform...`
 functions, text at a readable size, fading, growth measured from the camera, and the sliders for all of them.
 
-Not tried: 600 markers at once, and pins on a map of a house.
+Measured in the game on 2 January 2027, as the share of the frame rate without markers:
+
+- 600 dots drawn in the way above: 36%, which fails AC6. Turning each one to the camera is what costs.
+- 600 dots as 3D textures, each with its own render space: 97%, in one sample of 4 seconds. So dots are to be drawn that way, once repeats confirm it.
+- 30 place markers with text, drawn in the way above: 100%. So place markers stay as they were.
+
+Not tried: 600 dots while the camera turns, priority between the two ways of drawing, and pins on a map of a house.
