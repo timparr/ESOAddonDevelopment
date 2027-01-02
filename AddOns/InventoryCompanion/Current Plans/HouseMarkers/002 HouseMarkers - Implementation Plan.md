@@ -1,12 +1,13 @@
 # House markers: implementation plan
 
-Status: planned. Checked by a fresh session on 2 January 2027, and its findings are in. No code before the coordinator says so.
+Status: planned. Checked by a fresh session on 2 January 2027, and its findings are in. Approved by the coordinator on 2 January 2027.
 Issue: timparr/Issues#26
 Spec: [001 HouseMarkers - Specification](<001 HouseMarkers - Specification.md>)
 Owner: @Tim-P
 Updated: 2 January 2027
 
-Code: the clone `C:/git/InventoryCompanion-markers`, branch `feature/house-markers`, from 2bc6f45 (timparr/Issues#279 and #280).
+Code: the clone `C:/git/InventoryCompanion-markers`, branch `feature/house-markers-display`, from 2bc6f45 on `feature/house-markers` (timparr/Issues#279 and #280). That
+branch stays where it is for mends to those two, which the coordinator announces and which are then merged into this one.
 Library: the clone `C:/git/LibTimsUtilities-markers` from 0c43a28 (timparr/Issues#277), read only.
 Tests and documents: this repo, on the branch it is on.
 Before the build, all 656 offline tests pass with these two clones.
@@ -113,7 +114,7 @@ None.
 | D2 | Count each chest by itself, spread over frames, or all in one go with the backpack read once | In one go. With 10 chests, `BuildChestMergePlan` as it is would read the backpack 10 times: about 2,100 slots and 450 in the chests. Reading it once makes that about 660. Spreading would also need an answer for a backpack that changes halfway. |
 | D3 | On a change, mend only what changed, or make all markers anew | Anew when a chest, an assistant or the vault is placed or put away, which is rare. Ordinary furniture is ignored by its collectible ID of 0, so decorating costs nothing. The library replaces markers within a frame without a blink. Moving and counting change the existing markers. |
 | D4 | Follow assistants once a second, as in the try-out, or more often | Every 200 ms, the library's own rhythm, and only while an assistant is placed. It is one call for each, and the marker moves only when the position has changed. Once a second would let the marker lag by more than a metre. |
-| D5 | One list of assistants for InventoryCompanion and Keybind Mapper | Each addon has its own copy, and a small offline check in this repo compares the two. See "The list of assistants" below. The check is for the coordinator to decide. |
+| D5 | One list of assistants for InventoryCompanion and Keybind Mapper | Each addon has its own copy, with a comment that names the other. See "The list of assistants" below. |
 | D6 | A flat setting for each, or one table | One table, `houseMarkers`, as `ttcIntegration` is. |
 | D7 | The section in Settings as a header with nine controls, or folded in | Folded in (a submenu), like the panels and integrations, as the last item under the heading Account-wide Settings. Not after Auto-Merge Chest Stacks: on the page that one comes under Profile Settings, because the profile's controls are put in above it. |
 
@@ -124,10 +125,9 @@ a mock-up and aren't checked against the game yet. That session has a check wait
 assistants, Siluruz (13063) and Cammio (14204), have no known role. As the spec says, they show their full name.
 
 - InventoryCompanion gets `Banking/AssistantRoles.lua` with the same IDs and the same words, with a capital: Banker, Merchant, Fence, Armory, Deconstructor.
-- Recommendation: neither addon reads the other's list, and it doesn't go into the library, as Keybind Mapper's spec says that it needs none of Tim's addons. Instead
-  an offline check in this repo compares the IDs and jobs of both files and names each difference. It changes nothing in Keybind Mapper. Without it
-  the lists can drift apart unnoticed.
-- **Not built until the coordinator agrees.** Nothing else in this plan depends on it.
+- Neither addon reads the other's list, and it doesn't go into the library, as Keybind Mapper's spec says that it needs none of Tim's addons. A comment in the file names the other list.
+  No check compares them (coordinator, 2 January 2027): the list changes rarely, and a missing assistant only shows its full name.
+- The corrected list goes in when Keybind Mapper's session sends it. Nothing waits for it.
 
 ### Required library version
 
@@ -279,7 +279,7 @@ InventoryCompanion_SavedVariables.Default["@account"]["$AccountWide"] = {
 
 ### Task 6: texts
 
-- `Changelog.bbcode` under `[current version]`: the four points of the spec's overview. "Before upgrading" with the library's version comes at the release.
+- `Changelog.bbcode` under `[current version]`: the four points of the spec's overview, and a line on the grammar codes for players in other languages. "Before upgrading" with the library's version comes at the release.
 - `ReadMe-Header.bbcode`: LibMapPins among the optional integrations. The library's version comes at the release.
 - `ReadMe-Body.bbcode`: one line in the list of features, and a short part under "Bank and chest helpers".
 - `UserManual.bbcode`: a part after Auto-Merge Chest Stacks with the settings, and House Markers in the list of what stays account-wide when a profile is copied.
