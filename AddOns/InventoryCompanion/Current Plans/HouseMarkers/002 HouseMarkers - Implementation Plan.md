@@ -330,7 +330,8 @@ Built on 2 January 2027 on `feature/house-markers-display`: tasks 1 to 4 (30372b
 
 ### Final review
 
-Round 1, 2 January 2027, by a fresh session on 18bb715 and ee06360: nothing serious, and no finding in the addon's own code. Mended afterwards, and checked by the coordinator instead of a second round:
+Round 1, 2 January 2027, by a fresh session on 18bb715 and ee06360: nothing serious, and no finding in the addon's own code. Mended afterwards in ac01434 and a323a53. The coordinator read all the mends and ran the tests
+on 2 January 2027, and found them good. That ends the final review. The mends:
 
 - The walkthrough's automatic part puts a setting back whatever fails, also when applying the change or putting it back raises an error.
 - Step 2 asks for one action at a time and names the chest and the item, also with nothing to take out of a chest or with a full backpack.
