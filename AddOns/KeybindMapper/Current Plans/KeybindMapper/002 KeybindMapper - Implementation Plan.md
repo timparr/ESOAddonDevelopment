@@ -177,4 +177,4 @@ The offline tests can't show how the window looks in the game, or that the game 
 
 - **Subtasks 1 to 6, 2/1/27.** 31 offline tests pass. Breaking the key rules on purpose in 14 places made the tests fail for 12; the other two got a test each. They prove nothing about the game itself.
 - The names in the tests and all keys in them are invented. Importing from Votan's is tested against its layout of 1.4.6, as read from its code.
-- **Subtask 7:** all 30 layouts are told apart by the characters that the game gives for the keys, but for Polish, which types the same as US. Keys moved with "Wrong key?" are kept for each layout, as a place means another key on another layout.
+- **Subtask 7:** all 29 layouts are told apart by the characters that the game gives for the keys. US International was left out, as its board is the same as US. Keys moved with "Wrong key?" are kept for each layout, as a place means another key on another layout.

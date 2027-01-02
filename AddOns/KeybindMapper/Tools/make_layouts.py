@@ -23,7 +23,6 @@ NOTELLSHELL = 0x80
 LAYOUTS = [
     ("uk", "English (UK)", "00000809", "iso"),
     ("us", "English (US)", "00000409", "ansi"),
-    ("us_international", "English (US, International)", "00020409", "ansi"),
     ("german", "German", "00000407", "iso"),
     ("swiss_german", "German (Switzerland)", "00000807", "iso"),
     ("french", "French", "0000040C", "iso"),

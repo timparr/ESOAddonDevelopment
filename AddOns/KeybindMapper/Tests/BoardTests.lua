@@ -8,7 +8,7 @@ end
 local function Find(id) for _, layout in ipairs(KeybindMapper.LayoutList) do if layout.id == id then return layout end end end
 
 Test("every layout is told apart and has each key once, without overlaps", function()
-    local Board = Start()
+    local Board, alike = Start(), {}
     for _, layout in ipairs(Board.GetLayouts()) do
         Use(layout)
         local found = Board.GetLayout()
@@ -16,7 +16,12 @@ Test("every layout is told apart and has each key once, without overlaps", funct
         local isSame = true
         for key, character in pairs(layout.characters) do if found.characters[key] ~= character then isSame = false end end
         if not isSame then error(layout.id .. " was taken for " .. found.id) end
-        if found ~= layout then Equal(layout.id, "polish", "a layout that looks like " .. found.id) end
+        if found ~= layout then
+            local differences = {}
+            if found.shape ~= layout.shape then differences[1] = "shape" end
+            for place, key in pairs(layout.keys) do if found.keys[place] ~= key then differences[#differences + 1] = place end end
+            alike[#alike + 1] = layout.id .. "=" .. found.id .. (#differences > 0 and " but for " .. table.concat(differences, " ") or "")
+        end
         Board.SetLayout(layout.id)
         Equal(Board.GetLayout(), layout)
         local seen, spots = {}, Board.GetSpots()
@@ -35,6 +40,7 @@ Test("every layout is told apart and has each key once, without overlaps", funct
         Equal(#spots, layout.shape == "iso" and 110 or 109, layout.id .. ": keys on the board")
         Board.SetLayout("auto")
     end
+    Equal(table.concat(alike, ", "), "", "layouts that can't be told apart")
     Game.keyNames = Game.Copy(usNames)
 end)
 
