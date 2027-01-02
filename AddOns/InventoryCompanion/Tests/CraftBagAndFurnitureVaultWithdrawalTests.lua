@@ -72,6 +72,8 @@ local function CreateContextMenuEnvironment(bagId, stackCount, bankOpen, guildBa
             menuCallback = callback
         end,
     }
+    ZO_Menu = { items = {} }
+    ZO_PreHook = function(name) assert(name == "ShowMenu") end
     EVENT_PLAYER_ACTIVATED = 589824
     local activated, later
     EVENT_MANAGER = {

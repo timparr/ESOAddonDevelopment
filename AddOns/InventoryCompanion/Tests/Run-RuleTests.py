@@ -576,6 +576,9 @@ storage_transfer_lua.globals().ContextMenusSource = (
     root / "Core\\ContextMenus.lua"
 ).read_text(encoding="utf-8-sig")
 storage_transfer_lua.globals().BankTransfersSource = addon.transfer_text()
+item_menu_lua = new_runtime()
+item_menu_lua.globals().ContextMenusSource = (root / "Core\\ContextMenus.lua").read_text(encoding="utf-8-sig")
+item_menu_lua.execute((tests_root / "ItemMenuOrderTests.lua").read_text(encoding="utf-8-sig"), name="Tests\\ItemMenuOrderTests.lua")
 storage_transfer_lua.execute(
     (tests_root / "CraftBagAndFurnitureVaultWithdrawalTests.lua").read_text(encoding="utf-8-sig")
 )
@@ -830,6 +833,7 @@ if not args.item_editor_only:
         saved_variables_lua.globals().GetScenePlacementInvestigationTests(),
         currency_discovery_lua.globals().GetCurrencyDiscoveryInvestigationTests(),
         storage_transfer_lua.globals().GetCraftBagAndFurnitureVaultWithdrawalTests(),
+        item_menu_lua.globals().GetItemMenuOrderTests(),
         group_transfer_lua.globals().GetGroupTransferTests(),
         transfer_panel_lua.globals().GetItemTransferPanelTests(),
         tracker_lua.globals().InventoryCompanion.GetTrackerPanelTests(),
