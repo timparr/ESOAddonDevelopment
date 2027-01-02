@@ -32,8 +32,8 @@ does by itself at its first load while Votan's Keybinder is still on, and which 
 - [x] 5. `Import.lua`: moving over from Votan's and TimCollectibles. Tested by: offline, with invented keys, AC6. Author tries it: no.
 - [x] 6. `Use.lua`: tap, hold and the queue. Tested by: offline, with the scenarios of the test addon, AC9, AC10. Author tries it: no.
 - [x] 7. `Layouts.lua`, `Board.lua` and the tool that makes it. Tested by: offline for every layout, AC7. Author tries it: no.
-- [ ] 8. The window: situations, modifiers, board, right side, buttons, bottom line, Undo. Tested by: offline, and a picture drawn from the controls. AC1, AC2, AC15, AC16. Author tries it: no.
-- [ ] 9. The finder, Rename, Wrong key?, Other keys, hidden parts and settings. Tested by: as 8. Author tries it: no.
+- [x] 8. The window: situations, modifiers, board, right side, buttons, bottom line, Undo. Tested by: offline, and a picture drawn from the controls. AC1, AC2, AC15, AC16. Author tries it: no.
+- [x] 9. The finder, Rename, Wrong key?, Other keys, hidden parts and settings. Tested by: as 8. Author tries it: no.
 - [ ] 10. The game's own binding screen. Tested by: offline against the game's own Lua files, AC5. Author tries it: no.
 - [ ] 11. In-game autotests, the read-only look, the readme with the credits, and the manifest. Tested by: offline. Author tries it: one `/reloadui`, so that the look runs. With Votan's on, the autotests that set keys say that they have to wait.
 - [ ] 12. The autotests that set TEST keys (AC2, AC3), once Votan's is off, and the try-out in the Test Project, after the final review. Author tries it: yes, with Tim's own keys, after one copy of `SavedVariables/VotansKeybinder.lua`.
@@ -178,3 +178,7 @@ The offline tests can't show how the window looks in the game, or that the game 
 - **Subtasks 1 to 6, 2/1/27.** 31 offline tests pass. Breaking the key rules on purpose in 14 places made the tests fail for 12; the other two got a test each. They prove nothing about the game itself.
 - The names in the tests and all keys in them are invented. Importing from Votan's is tested against its layout of 1.4.6, as read from its code.
 - **Subtask 7:** all 29 layouts are told apart by the characters that the game gives for the keys. US International was left out, as its board is the same as US. Keys moved with "Wrong key?" are kept for each layout, as a place means another key on another layout.
+- **Subtasks 8 and 9:** built together, as they draw in one window. `Window/Editor.lua` holds what is chosen and every change, and draws nothing. `Usage.lua` says what each key does, and the other files in `Window` draw.
+  `Tools/draw_window.py` draws the window as a picture outside the game. `Tests/controls.lua` refuses functions that the game's documentation doesn't name for a kind of control. The tests found one crash, with Votan's on.
+- Settings and what the move did show on the right, in place of the key. The window has a Close button, which the mock-up didn't have.
+- A hidden action that alone holds a combination is named there, without buttons. So is a fixed key.
