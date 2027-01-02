@@ -1,0 +1,124 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Keybind Mapper mock-up</title><style>
+:root{--line:#4d4a3f;--gold:#c9bd93;--txt:#e9e6da;--dim:#a19d8f;--own:#2f6f9f;--mod:#7a559c}
+*{box-sizing:border-box}body{color-scheme:dark;margin:0;background:#22262a;color:var(--txt);font:15px "Univers 57 Condensed","Arial Narrow","Segoe UI",sans-serif;overflow:auto}
+#note{padding:8px 16px;color:var(--dim);width:1560px}
+#win{width:1560px;height:850px;margin:0 16px 16px;background:#11120f;border:1px solid var(--line);display:grid;grid-template:50px 318px 1fr 46px/1186px 1fr}
+button{font:inherit;color:var(--txt);background:#25251f;border:1px solid var(--line);border-radius:3px;padding:4px 11px;cursor:pointer}
+button:hover{border-color:var(--gold)}button.on{background:var(--gold);color:#15140f;border-color:var(--gold)}.chip{font-style:normal;border:1px solid var(--line);border-radius:3px;padding:1px 6px;white-space:nowrap}.chip.on{border-color:var(--gold);color:var(--gold)}button.go{border-color:var(--gold);color:var(--gold)}[hidden]{display:none!important}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#top{grid-column:1/3;display:flex;align-items:center;gap:6px;padding:0 14px;border-bottom:1px solid var(--line)}
+#top h1{font-size:20px;font-weight:600;color:var(--gold);margin:0 18px 0 0}.gap{width:26px}.push{margin-left:auto}
+#board{position:relative;border-bottom:1px solid var(--line)}
+.k{position:absolute;height:42px;padding:3px 5px;text-align:left;font-size:13px;line-height:1.1;background:#1b1b17;overflow:hidden}
+.k.own{background:var(--own)}.k.mod{background:var(--mod)}.k.both{background:linear-gradient(var(--own) 0 62%,var(--mod) 62%)}
+.k.m{color:var(--dim);background:#1b1b17}.k.m.on{background:var(--gold);color:#15140f}.k.sel{outline:3px solid #fff;outline-offset:0;z-index:2}.k.hit{box-shadow:0 0 0 3px var(--gold);z-index:2}
+.k i{position:absolute;bottom:2px;left:5px;font:10px "Segoe UI";letter-spacing:1px}.k b{position:absolute;right:5px;top:4px;width:6px;height:6px;border-radius:50%;background:#d8d3bf}
+#legend{position:absolute;left:14px;bottom:7px;display:flex;gap:18px;color:var(--dim);font-size:14px}#legend span{display:flex;align-items:center;gap:6px}#legend em{width:16px;height:16px;border:1px solid var(--line);border-radius:2px;position:relative}
+#side{grid-row:2/4;grid-column:2;border-left:1px solid var(--line);padding:12px 14px;overflow:auto}
+h2{font-size:18px;color:var(--gold);margin:0 0 8px;font-weight:600}h3{font-size:14px;color:var(--dim);margin:16px 0 4px;font-weight:400}
+.combo{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center;padding:5px 6px;border-top:1px solid #2b2a23;cursor:pointer;min-height:38px}.combo:hover{background:#1e1e19}.combo.sel{background:#33301f}
+.combo small,.row small{color:var(--dim);font-size:13px}.free{color:var(--dim)}
+#find{display:grid;grid-template:46px 1fr/210px 1fr;min-height:0}#bar{grid-column:1/3;display:flex;gap:8px;align-items:center;padding:0 14px}
+#q{font:inherit;font-size:16px;width:380px;padding:5px 9px;background:#000;color:var(--txt);border:1px solid var(--line);border-radius:3px}
+#area{display:flex;flex-direction:column;min-height:0;padding-left:14px}#sq{font:inherit;padding:4px 8px;margin:0 6px 6px 0;background:#000;color:var(--txt);border:1px solid var(--line);border-radius:3px}#srcs{overflow:auto;flex:1;padding:0 6px 8px 0}#srcs button{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:4px 7px;text-align:left}#srcs button.on{background:#33301f;color:var(--txt)}#srcs small{color:var(--dim)}
+#res{overflow:auto;padding:0 14px 8px 6px}.grp{position:sticky;top:0;background:#11120f;color:var(--gold);padding:6px 4px 3px}
+.row{display:grid;grid-template-columns:1fr 260px 230px;gap:10px;padding:5px 8px;border-top:1px solid #24231d;cursor:pointer;align-items:center}.row:hover{background:#1e1e19}.row.sel{background:#33301f}
+#foot{grid-column:1/3;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px}#msg{flex:1}
+</style></head><body>
+<div id="note">MOCK-UP of Keybind Mapper. The bindings and the addons in it are examples. Nothing you do here changes the game.</div>
+<div id="win"><div id="top"><h1>Keybind Mapper</h1><span id="ctx" style="display:flex;gap:6px"></span><span class="gap"></span><span id="mods" style="display:flex;gap:6px"></span></div>
+<div id="board"></div><div id="side"></div>
+<div id="find"><div id="bar"><input id="q" aria-label="Find an action" placeholder="Find an action, such as: bank deposit"><button id="nokey">Without a key</button><button id="all">All</button><span id="n" style="color:var(--dim)"></span></div><div id="area"><input id="sq" aria-label="Filter the areas" placeholder="Filter areas"><div id="srcs"></div></div><div id="res"></div></div>
+<div id="foot"><span id="msg"></span><button id="undo">Undo</button><button id="stop">Cancel</button></div></div>
+<script src="data.js"></script><script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CT=[['normal','Normal play'],['menus','Menus'],['popups','Pop-up boxes'],['housing','Housing editor'],['siege','Siege'],['bg','Battlegrounds'],['other','Other']];
+const MN={C:'Ctrl',A:'Alt',S:'Shift'},COMBOS=['','S','C','A','CS','AS','CA','CAS'],norm=m=>[...'CAS'].filter(c=>m.includes(c)).join('');
+const label=(k,m)=>[...norm(m)].map(c=>MN[c]).concat(KEYS[k]).join(' + ');
+let ctx='normal',stuck='',held='',key=null,combo=null,act=null,src=null,nokey=true,undo=[],said='',from=null; // from: the key the picked action would leave
+const mods=()=>norm(stuck+held);
+// [code or modifier letter, x, y, width] in key units
+const P=[];const line=(y,x,a)=>a.forEach(([c,w=1])=>{if(c!=null)P.push([c,x,y,w]);x+=w});
+line(0,0,[[12],[null],[75],[76],[77],[78],[null,.5],[79],[80],[81],[82],[null,.5],[83],[84],[85],[86],[null,.25],[20],[21],[10]]);
+line(1.2,0,[[193],[23],[24],[25],[26],[27],[28],[29],[30],[31],[22],[99],[100],[1,2],[null,.25],[18],[17],[14],[null,.25],[68],[71],[69],[70]]);
+line(2.2,0,[[2,1.5],[48],[54],[36],[49],[51],[56],[52],[40],[46],[47],[101],[102],[null,1.75],[19],[16],[15],[null,.25],[65],[66],[67]]);
+line(3.2,0,[[11,1.75],[32],[50],[35],[37],[38],[39],[41],[42],[43],[104],[109],[105],[3,1.25],[null,3.5],[62],[63],[64]]);
+line(4.2,0,[['S',1.25],[103],[57],[55],[34],[53],[33],[45],[44],[106],[107],[108],['S',2.75],[null,1.25],[112],[null,1.25],[59],[60],[61]]);
+line(5.2,0,[['C',1.25],[null,1.25],['A',1.25],[13,6.25],['A',1.25],[null,2.5],['C',1.25],[null,.25],[110],[113],[111],[null,.25],[58,2],[72]]);
+P.push([73,21.5,2.2,1,2],[74,21.5,4.2,1,2]);
+[[114,0,0],[116,1,0],[115,2,0],[121,0,1],[120,1,1],[119,2,1],[117,0,2],[118,1,2]].forEach(([c,x,y])=>P.push([c,22.8+x,1.2+y,1]));
+const SHORT={121:'Wheel up',120:'Wheel down',119:'Both',1:'Back space',20:'Print',21:'Scroll',10:'Pause',110:'←',111:'→',112:'↑',113:'↓',14:'Page Up',15:'Page Down',68:'Num Lock',72:'Num .',103:'\\'};Object.assign(KEYS,{103:'\\',105:'#',109:"'",193:'`'});
+const users=(c,k,m)=>ACTS.filter(a=>a.ctx==c&&a.b.some(b=>b[0]==k&&b[1]==m));
+const keysOf=a=>a.b.map(b=>label(...b)).join(', ');
+function draw(){const M=mods();
+ $('ctx').innerHTML=CT.map(([i,n])=>`<button data-ctx="${i}" class="${i==ctx?'on':''}">${n}</button>`).join('');
+ $('mods').innerHTML=[...'SCA'].map(c=>`<button data-mod="${c}" class="${M.includes(c)?'on':''}" aria-pressed="${M.includes(c)}">${MN[c]}</button>`).join('');
+ const use={},els={};ACTS.forEach(a=>a.b.forEach(([k,m])=>{(a.ctx==ctx?use:els)[k]??=new Set;(a.ctx==ctx?use:els)[k].add(m)}));
+ const hit=new Set(act?act.b.map(b=>b[0]):[]);
+ $('board').innerHTML=P.map(([c,x,y,w,h=1])=>{const st=`left:${14+x*45}px;top:${10+y*45}px;width:${w*45-3}px;height:${h*45-3}px`;
+  if(MN[c])return`<button class="k m ${M.includes(c)?'on':''}" data-mod="${c}" style="${st}">${MN[c]}</button>`;
+  const u=use[c]||new Set,own=u.has(M),ex=!M&&[...u].filter(m=>m),cl=own&&ex&&ex.length?'both':own?'own':ex&&ex.length?'mod':'';
+  const e=els[c]&&[...els[c]].some(m=>!M||m==M);
+  const tip=label(c,M)+': '+(users(ctx,c,M).map(a=>a.name+' ('+a.src+')').join('; ')||'free');
+  return`<button class="k ${cl} ${key==c?'sel':''} ${hit.has(c)?'hit':''}" data-key="${c}" title="${esc(tip)}" style="${st}">${esc(SHORT[c]||KEYS[c].replace('Num ','').replace('Mouse',''))}${ex&&ex.length?`<i>${[...'SCA'].filter(l=>ex.some(m=>m.includes(l))).join('')}</i>`:''}${e?'<b></b>':''}</button>`}).join('')+
+ `<div id="legend"><span><em></em>Free</span><span><em style="background:var(--own)"></em>${M?'Used with '+[...M].map(c=>MN[c]).join(' + '):'Used on its own'}</span>${M?'':'<span><em style="background:var(--mod)"></em>Only with Shift (S), Ctrl (C) or Alt (A)</span><span><em style="background:linear-gradient(var(--own) 0 62%,var(--mod) 62%)"></em>Both</span>'}<span><em style="border:0"><b style="position:absolute;left:5px;top:5px;width:6px;height:6px;border-radius:50%;background:#d8d3bf"></b></em>Also used in another situation</span></div>`;
+ side();foot()}
+function side(){if(key==null){$('side').innerHTML='<h2>No key chosen</h2><p class="free">Click a key to see everything it does, or find an action below to see its keys.</p>';return}
+ const cn=CT.find(c=>c[0]==ctx)[1];
+ const ot=CT.filter(c=>c[0]!=ctx).flatMap(([c,n])=>ACTS.filter(a=>a.ctx==c).flatMap(a=>a.b.filter(b=>b[0]==key).map(b=>`<div class="combo" style="cursor:default"><span>${esc(label(...b))}</span><span>${esc(a.name)}<br><small>${n}</small></span></div>`)));
+ $('side').innerHTML=`<h2>${esc(KEYS[key])} in ${cn.toLowerCase()}</h2>`+COMBOS.map(m=>{const u=users(ctx,key,m);return`<div class="combo ${combo==m?'sel':''}" data-combo="${m}" tabindex="0"><span>${esc(label(key,m))}</span><span>${u.length?u.map(a=>`<div data-one="${esc(a.id)}">${esc(a.name)}<br><small>${esc(a.src)}</small></div>`).join(''):'<span class="free">Free</span>'}</span><span style="white-space:nowrap">${btns(m,u)}</span></div>`}).join('')+(ot.length?`<h3>In other situations</h3>`+ot.join(''):'')}
+function list(){const q=$('q').value.toLowerCase().split(/\s+/).filter(Boolean);
+ const pool=ACTS.filter(a=>a.ctx==ctx).filter(a=>{const t=(a.name+' '+a.cat+' '+a.src+' '+a.id.replace(/_/g,' ')).toLowerCase();return q.every(w=>t.includes(w))}).filter(a=>!nokey||!a.b.length||q.length);
+ const by={};pool.forEach(a=>(by[a.src]??=[]).push(a));if(src&&!by[src])by[src]=[];
+ const nm=Object.keys(by).sort((a,b)=>(b=='The game')-(a=='The game')||a.localeCompare(b));
+ $('srcs').innerHTML=`<button data-src="" class="${src?'':'on'}"><span>Everything</span><small>${pool.length}</small></button>`+nm.filter(s=>s==src||s.toLowerCase().includes($('sq').value.trim().toLowerCase())).map(s=>`<button data-src="${esc(s)}" class="${s==src?'on':''}"><span>${esc(s)}</span><small>${by[s].length}</small></button>`).join('');
+ const sh=src?[src]:nm;$('n').textContent=(src?by[src].length:pool.length)+' actions';
+ $('res').innerHTML=sh.map(s=>`<div class="grp">${esc(s)}</div>`+by[s].map(a=>`<div class="row ${act==a?'sel':''}" data-act="${esc(a.id)}" tabindex="0"><span>${esc(a.name)}</span><small>${esc(a.cat)}</small><span>${a.b.length?a.b.map((b,i)=>`<em class="chip ${act==a&&from&&from[0]==b[0]&&from[1]==b[1]?'on':''}" data-chip="${i}">${esc(label(...b))}</em>`).join(' '):'<small>No key</small>'}</span></div>`).join('')).join('')||'<p class="free">Nothing matches in this situation.</p>';
+ $('nokey').className=nokey?'on':'';$('all').className=nokey?'':'on'}
+function foot(){let t=said;
+ if(!t&&act)t=from?`${act.name} is on ${label(...from)}. Click the key it should go to, then choose on the right.`:`${act.name} has no key. ${key==null?'Click a key.':'Choose a combination on the right, or click another key.'}`;
+ else if(!t)t=key==null?'Click a key, or choose an action below.':'Click something on the right to move it, or choose an action below.';
+ $('msg').textContent=t;$('stop').hidden=!act;$('undo').disabled=!undo.length}
+const names=s=>users(ctx,s.k,s.m).map(a=>a.name).join(', ');
+const take=(k,m)=>users(ctx,k,m).forEach(a=>a.b=a.b.filter(b=>!(b[0]==k&&b[1]==m)));
+const has=(a,k,m)=>a.b.some(b=>b[0]==k&&b[1]==m);
+function pickAct(a,b){act=a;from=b||a.b[0]||null;said=''}
+function jump(){if(!document.querySelector(`.row[data-act="${CSS.escape(act.id)}"]`)){nokey=false;$('q').value='';if(src&&src!=act.src)src=null;list()}
+ list();const e=document.querySelector(`.row[data-act="${CSS.escape(act.id)}"]`);if(e)e.scrollIntoView({block:'center'})}
+function btns(m,u){
+ if(!act)return u.length?`<button data-clear="${m}">Clear</button>`:'';
+ if(has(act,key,m))return from&&from[0]==key&&from[1]==m?`<button data-clear="${m}">Clear</button>`:'<small>Has it too</small>';
+ if(!from)return`<button class="go" data-bind="${m}">${u.length?'Replace':'Bind'}</button>`;
+ if(u.length)return`<button class="go" data-swap="${m}">Swap</button>`;
+ return(act.b.length<4?`<button data-bind="${m}">Add</button> `:'')+`<button class="go" data-to="${m}">Move here</button>`}
+const save=()=>undo.push(JSON.stringify(ACTS.map(a=>a.b)));
+function pick(k,m){key=+k;combo=m;said='';draw()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-clear],[data-ctx],[data-mod],[data-key],[data-combo],[data-act],[data-src],#nokey,#all,#undo,#stop,[data-bind],[data-move],[data-to],[data-swap]');if(!t)return;const d=t.dataset;
+ const fin=(m,s)=>{combo=m;act=from=null;draw();said=s;foot();list()};
+ if(d.clear!=null){save();take(key,d.clear);return fin(d.clear,label(key,d.clear)+' is free now.')}
+ if(d.bind!=null){save();const A=act,o=names({k:key,m:d.bind});take(key,d.bind);A.b.push([key,d.bind]);return fin(d.bind,`${label(key,d.bind)} now does ${A.name}.`+(o?` ${o} no longer has it.`:''))}
+ if(d.to!=null||d.swap!=null){save();const m=d.to??d.swap,A=act,b=users(ctx,key,m),[K,M]=from,f=label(K,M),o=names({k:key,m});
+  const re=(q,k1,m1,k2,m2)=>q.b=q.b.map(y=>y[0]==k1&&y[1]==m1?[k2,m2]:y);b.forEach(q=>re(q,key,m,K,M));re(A,K,M,key,m);
+  return fin(m,`${A.name} is now on ${label(key,m)}. `+(o?`${o} is now on ${f}.`:`${f} is free.`))}
+ if(t.id=='stop'){act=from=null;said='';draw();list();return}
+ if(d.ctx){ctx=d.ctx;act=from=null;src=null;said='';draw();list()}
+ else if(d.mod){stuck=norm(stuck.includes(d.mod)?stuck.replace(d.mod,''):stuck+d.mod);if(key!=null)combo=mods();said='';draw()}
+ else if(d.key)pick(d.key,mods());else if(d.combo!=null){const u=users(ctx,key,d.combo),one=e.target.closest('[data-one]');if(u.length){pickAct(one?ACTS.find(a=>a.id==one.dataset.one):u[0],[key,d.combo]);pick(key,d.combo);jump()}else pick(key,d.combo)}
+ else if(d.act){const ch=e.target.closest('[data-chip]'),a=ACTS.find(a=>a.id==d.act);pickAct(a,ch&&a.b[+ch.dataset.chip]);draw();const s=$('res').scrollTop;list();$('res').scrollTop=s}
+ else if(d.src!=null){src=d.src||null;list();$('res').scrollTop=0}
+ else if(t.id=='nokey'||t.id=='all'){nokey=t.id=='nokey';list()}
+ else if(t.id=='undo'){const s=JSON.parse(undo.pop());ACTS.forEach((a,i)=>a.b=s[i]);act=from=null;said='Undone.';draw();list()}});
+const MK={Shift:'S',Control:'C',Alt:'A'},CODE={Escape:12,Space:13,Tab:2,Enter:3,Backspace:1,CapsLock:11,PageUp:14,PageDown:15,End:16,Home:17,Insert:18,Delete:19,Minus:99,Equal:100,BracketLeft:101,BracketRight:102,Semicolon:104,Quote:109,Comma:106,Period:107,Slash:108,Backquote:193,Backslash:105,IntlBackslash:103,ArrowLeft:110,ArrowRight:111,ArrowUp:112,ArrowDown:113,NumLock:68,NumpadMultiply:69,NumpadSubtract:70,NumpadDivide:71,NumpadDecimal:72,NumpadAdd:73,NumpadEnter:74};
+const code=c=>CODE[c]??(/^Key/.test(c)?32+c.charCodeAt(3)-65:/^Digit/.test(c)?22+ +c[5]:/^Numpad\d/.test(c)?58+ +c[6]:/^F\d/.test(c)?74+ +c.slice(1):null);
+addEventListener('keydown',e=>{if(document.activeElement.tagName=='INPUT'){if(e.key=='Escape')document.activeElement.blur();return}
+ if(e.key=='Escape'&&act){e.preventDefault();act=from=null;said='';draw();list();return}
+ if(MK[e.key]){e.preventDefault();if(!held.includes(MK[e.key])){held+=MK[e.key];draw()}return}
+ const f=document.activeElement;if((e.key=='Enter'||e.key==' ')&&f&&f.matches('[data-act],[data-combo]')){e.preventDefault();f.click();return}
+ if(['Tab','Enter',' ','F5','F12'].includes(e.key))return;
+ const k=code(e.code);if(k!=null&&KEYS[k]){e.preventDefault();pick(k,mods())}});
+addEventListener('keyup',e=>{if(MK[e.key]){e.preventDefault();held=held.replace(MK[e.key],'');draw()}});
+addEventListener('blur',()=>{if(held){held='';draw()}});
+$('sq').addEventListener('input',list);
+$('q').addEventListener('input',()=>{list();$('res').scrollTop=0});
+draw();list();
+</script></body></html>
