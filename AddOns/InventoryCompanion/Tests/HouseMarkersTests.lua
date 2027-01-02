@@ -198,7 +198,8 @@ local function CreateLibMapPins()
     end
     function library:CreatePin(_, marker, x, y)
         assert(not game.pins[marker], "A second pin for a marker")
-        game.pins[marker] = { x = x, y = y, GetPinTypeAndTag = function() return 77, marker end }
+        game.pins[marker] = { x = x, y = y, GetPinTypeAndTag = function() return 77, marker end,
+            GetControl = function() return game.pinControl end }
     end
     function library:RemoveCustomPin(_, marker) game.pins[marker] = nil end
     function library:FindCustomPin(_, marker) return game.pins[marker] end

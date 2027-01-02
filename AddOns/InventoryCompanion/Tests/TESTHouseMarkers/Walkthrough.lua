@@ -5,8 +5,13 @@
 --   RunUnitTests() returning passed, total, failures
 --   Optional: Log(...), AfterList(list),
 --   BeforeStep(step) may return the text to show in the place of the step's own, such as one that names an item,
---   CheckStep(step) may return why a step that the player passes has failed all the same. It must not raise an error
--- It gives the addon reviewtests, with Initialize() and ShowStepText(text), which changes the text of the step that is open
+--   CheckStep(step) may return why a step can't be passed. The window then says so, and the step stays open until it can
+--   be passed or the player presses Fail. It must not raise an error
+-- It gives the addon reviewtests, with Initialize(), ShowStepText(text), which changes the text of the step that is open, and
+-- KeepClearOf(controls), which moves the window when it covers one of them
+local PROBLEM_LENGTH = 280 -- What the window has room for, beside the words around it
+local EDGE = 20
+
 function TESTWalkthrough_Create(addon)
     local reviewtests = {}
     addon.reviewtests = reviewtests
@@ -16,6 +21,10 @@ function TESTWalkthrough_Create(addon)
 
     local function Log(...)
         if addon.Log then addon.Log(...) end
+    end
+
+    local function Shorten(text)
+        return #text > PROBLEM_LENGTH and text:sub(1, PROBLEM_LENGTH) .. "..." or text
     end
 
     local function BuildEntries()
@@ -47,11 +56,14 @@ function TESTWalkthrough_Create(addon)
         if result == nil or result.reviewId ~= reviewId or result.nextStepNumber ~= number then
             return false, "That is not the current step."
         end
-        if failure == nil and addon.CheckStep then
-            failure = addon.CheckStep(step)
-            -- The window goes straight on to the next step, so the chat is the only place to say it.
-            if failure then d("[" .. addon.Name .. "] Step " .. number .. " of " .. list.label .. " failed: " .. failure) end
+        local problem = addon.CheckStep and addon.CheckStep(step)
+        if failure == nil and problem then
+            Log("PASS REFUSED", guidedTestId, problem)
+            reviewtests.ShowStepText("This can't pass yet: " .. Shorten(problem)
+                .. "\nPut it right and press Pass again, or press Fail to go on.")
+            return true
         end
+        if problem then failure = (failure ~= "" and failure .. " | " or "") .. "The addon saw: " .. problem end
         if failure == nil then
             result.passed = result.passed + 1
         else
@@ -112,6 +124,42 @@ function TESTWalkthrough_Create(addon)
         if text then reviewtests.ShowStepText(text) end
     end
 
+    -- Above the game's own windows, each part by itself, as the tester gives the note a low tier of its own
+    local function RaiseAboveGameWindows(control)
+        control:SetDrawTier(DT_HIGH)
+        for index = 1, control:GetNumChildren() do RaiseAboveGameWindows(control:GetChild(index)) end
+    end
+
+    local function CountCovered(controls, left, top, width, height)
+        local count = 0
+        for _, control in ipairs(controls) do
+            local otherLeft, otherTop, otherRight, otherBottom = control:GetScreenRect()
+            if not control:IsHidden() and left < otherRight and otherLeft < left + width and top < otherBottom and otherTop < top + height then
+                count = count + 1
+            end
+        end
+        return count
+    end
+
+    -- Moves the step's window to the corner where it covers the fewest of these controls, if it covers any now. It stays while
+    -- the mouse is on it, so that no button moves away from under it.
+    function reviewtests.KeepClearOf(controls)
+        local window = TimsPrivateTestSuiteMinimized
+        if window:IsHidden() or MouseIsOver(window) then return end
+        local width, height = window:GetDimensions()
+        local fewest = CountCovered(controls, window:GetLeft(), window:GetTop(), width, height)
+        if fewest == 0 then return end
+        local right, bottom = GuiRoot:GetWidth() - width - EDGE, GuiRoot:GetHeight() - height - EDGE
+        local best
+        for _, corner in ipairs({ { EDGE, EDGE }, { EDGE, bottom }, { right, EDGE }, { right, bottom } }) do
+            local count = CountCovered(controls, corner[1], corner[2], width, height)
+            if count < fewest then best, fewest = corner, count end
+        end
+        if not best then return end
+        window:ClearAnchors()
+        window:SetAnchor(TOPLEFT, GuiRoot, TOPLEFT, best[1], best[2])
+    end
+
     -- The tester's small window has room for one line. Make room for a few sentences.
     local function EnlargeStepWindow()
         local window = TimsPrivateTestSuiteMinimized
@@ -123,6 +171,7 @@ function TESTWalkthrough_Create(addon)
         local note = window:GetNamedChild("FailureNoteBackdrop")
         note:ClearAnchors()
         note:SetAnchor(TOPLEFT, window, TOPLEFT, 12, 164)
+        RaiseAboveGameWindows(window)
     end
 
     -- Call it from the addon's own EVENT_ADD_ON_LOADED.

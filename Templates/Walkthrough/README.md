@@ -22,9 +22,12 @@ Pass, Fail and a note. They live in a small temporary addon, so nothing extra go
   about ten characters. A step has room for about 400 characters, and ends with the question that Pass or Fail answers.
 - R134 says how to word a step: one action, with the exact item or group named. Let the addon find one that fits in Tim's
   bags, bank and settings. `BeforeStep` returns the step's text with those names in it.
-- `CheckStep` returns what the addon itself sees wrong, which fails the step even when Tim presses Pass. The reason shows in
-  the chat, as the window goes straight on. `CheckStep` must not raise an error: Tim would see a line of code, and the step
-  couldn't be passed.
+- Everything Tim has to read stands in the test window itself: nothing in the chat or elsewhere on the screen.
+- `CheckStep` returns what the addon itself sees wrong. Pass then doesn't count: the window says why, and the step stays open
+  until Tim puts it right and passes it, or presses Fail. The reason is saved with a failed step. `CheckStep` must not raise an
+  error: Tim would see a line of code, and the step couldn't be passed.
+- The window stands above the game's own windows. `reviewtests.KeepClearOf(controls)` moves it when it covers one of them, such
+  as the bag, the item menu or a pin that the step is about. Call it while the step is open.
 - When something isn't ready yet, `BeforeStep` can return a text that says to wait. `reviewtests.ShowStepText(text)` then shows
   the real one.
 - Let `BeforeStep` set up what the step needs, such as the addon's settings, and `AfterList` put Tim's own back.

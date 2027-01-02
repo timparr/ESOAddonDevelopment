@@ -2,12 +2,52 @@
 -- the real house markers and the Test Project's real guided tests.
 local world = HouseMarkersWorld
 local Advance, Put = world.Advance, world.Put
-EVENT_ADD_ON_LOADED, EVENT_OPEN_BANK, EVENT_LUA_ERROR = "loaded", "bank opened", "lua error"
-TEXT_WRAP_MODE_WORD, TOPLEFT = 1, 1
+EVENT_ADD_ON_LOADED, EVENT_OPEN_BANK, EVENT_LUA_ERROR, EVENT_PLAYER_DEACTIVATED = "loaded", "bank opened", "lua error", "left"
+TEXT_WRAP_MODE_WORD, TOPLEFT, DT_HIGH = 1, 1, 2
+ITEMTYPE_FOOD, ITEMTYPE_DRINK, ITEM_FUNCTIONAL_QUALITY_ARCANE = 4, 12, 3
+MM_STATS_TO_CHAT, MM_POPUP_ITEM_DATA, MasterMerchant = "MM Price to Chat", "Popup Item Data", {}
+SETTING_TYPE_GRAPHICS, GRAPHICS_SETTING_VSYNC = 1, 2
 
 function GetTimeString() return "12:00:00" end
 function GetTimeStamp() return 1 end
-function d(text) world.GetGame().chat = text end
+function d(text) error("Written to the chat: " .. text) end -- All that Tim reads stands in the window.
+function GetString(id) return id end
+function ZO_PreHook(name, hook)
+    local original = _G[name]
+    _G[name] = function(...) if not hook(...) then return original(...) end end
+end
+function ZO_PostHook(owner, name, hook)
+    local original = owner[name]
+    owner[name] = function(...) original(...); hook(...) end
+end
+
+-- What is known about an item for the steps about the menu: { itemType, quality, level, isCrown, isLocked, isUnusable }
+local facts
+local function FactsAt(bagId, slot) return facts[GetItemLink(bagId, slot)] or {} end
+function GetItemType(bagId, slot) return FactsAt(bagId, slot).itemType or 0 end
+function GetItemFunctionalQuality(bagId, slot) return FactsAt(bagId, slot).quality or 1 end
+function IsItemUsable(bagId, slot) return not FactsAt(bagId, slot).isUnusable end
+function GetItemRequiredLevel(bagId, slot) return FactsAt(bagId, slot).level or 1 end
+function GetItemRequiredChampionPoints() return 0 end
+function GetUnitLevel() return 50 end
+function GetUnitEffectiveChampionPoints() return 160 end
+function IsItemFromCrownStore(bagId, slot) return FactsAt(bagId, slot).isCrown == true end
+function IsItemPlayerLocked(bagId, slot) return FactsAt(bagId, slot).isLocked == true end
+function GetNextVirtualBagSlotId(slot)
+    local nextSlot
+    for other in pairs(world.GetGame().bags[BAG_VIRTUAL] or {}) do
+        if (not slot or other > slot) and (not nextSlot or other < nextSlot) then nextSlot = other end
+    end
+    return nextSlot
+end
+function ZO_Inventory_GetBagAndIndex(slotControl) return slotControl.bagId, slotControl.slot end
+
+-- A camera 5 m behind the player, looking along z, for the steps about colours
+function GuiRender3DPositionToWorldPosition() return 10000, 1100, 9500 end
+function GetWorldDimensionsOfViewFrustumAtDepth(depth) return depth * 1.6, depth * 0.9 end
+function zo_clamp(value, low, high) return math.max(low, math.min(high, value)) end
+SCENE_MANAGER = SCENE_MANAGER or {}
+function SCENE_MANAGER:IsShowing() return true end
 function GetNumBagFreeSlots(bagId) return world.GetGame().fullBag == bagId and 0 or 5 end
 function DoesCurrentMapMatchMapForPlayerLocation() return not world.GetGame().isOtherMap end
 function ZO_WorldMap_IsWorldMapShowing() return world.GetGame().isMapOpen == true end
@@ -27,20 +67,59 @@ local function CreateControl()
         if name == "GetText" then return function(control) return control.text end end
         if name == "SetHandler" then return function(control, _, handler) control.handler = handler end end
         if name == "IsControlHidden" then return function() return true end end
+        if name == "IsHidden" then return function(control) return control.isHidden == true end end
+        if name == "GetNumChildren" then return function() return 0 end end
+        if name == "SetDimensions" then return function(control, width, height) control.width, control.height = width, height end end
+        if name == "GetDimensions" then return function(control) return control.width, control.height end end
+        if name == "GetWidth" then return function(control) return control.width end end
+        if name == "GetHeight" then return function(control) return control.height end end
+        if name == "GetLeft" then return function(control) return control.x end end
+        if name == "GetTop" then return function(control) return control.y end end
+        if name == "GetRight" then return function(control) return control.x + control.width end end
+        if name == "GetBottom" then return function(control) return control.y + control.height end end
+        if name == "GetScreenRect" then
+            return function(control) return control.x, control.y, control.x + control.width, control.y + control.height end
+        end
+        if name == "SetAnchor" then
+            return function(control, _, _, _, x, y) if control.x then control.x, control.y = x, y end end
+        end
+        if name == "SetDrawTier" then return function(control, tier) control.tier = tier end end
+        if name == "Get3DRenderSpaceOrigin" then return function() return 0, 0, 0 end end
+        if name == "Get3DRenderSpaceForward" then return function() return 0, 0, 1 end end
+        if name == "Get3DRenderSpaceRight" then return function() return 1, 0, 0 end end
+        if name == "Get3DRenderSpaceUp" then return function() return 0, 1, 0 end end
         return function() end
     end })
 end
 
-local addon, suite
+-- A control on the screen
+local function CreateWindow(x, y, width, height, isHidden)
+    local control = CreateControl()
+    control.x, control.y, control.width, control.height, control.isHidden = x, y, width, height, isHidden
+    return control
+end
+
+local addon, suite, isMouseOnWindow
+function MouseIsOver() return isMouseOnWindow end
 
 -- The player's own house with two chests, an assistant and the vault, and a review that has started
 local function Start()
     world.Start()
     local game = world.GetGame()
+    game.pinControl = CreateWindow(300, 100, 20, 20, true)
     world.Place(world.CHEST, 1000, 2000); world.Place(world.SECOND_CHEST, 3000, 4000)
     world.Place(world.BANKER, 5000, 3000); world.Place(world.VAULT, 7000, 7000)
-    TESTHouseMarkers_Diagnostics, TESTHouseMarkers_Log = nil, nil
-    TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized = CreateControl(), CreateControl()
+    TESTHouseMarkers_Diagnostics, TESTHouseMarkers_Log, TESTHouseMarkers_Speed = nil, nil, nil
+    TimsPrivateTestSuiteWindow, TimsPrivateTestSuiteMinimized = CreateControl(), CreateWindow(20, 30, 720, 125)
+    facts, isMouseOnWindow = {}, false
+    GuiRoot = CreateWindow(0, 0, 1920, 1080)
+    ZO_Menu, ZO_PlayerInventory = CreateWindow(0, 0, 200, 300, true), CreateWindow(1300, 100, 565, 800, true)
+    ZO_CraftBag, ZO_HouseBank = CreateWindow(1300, 100, 565, 800, true), CreateWindow(1300, 100, 565, 800, true)
+    ZO_Menu.items = {}
+    ZO_InventorySlot_ShowContextMenu = function() end
+    WINDOW_MANAGER = { CreateControl = CreateControl, CreateTopLevelWindow = CreateControl }
+    local root = CreateControl()
+    GetControl = function() return root end
     TimsPrivateTestSuite = { SetGuidedMode = function() end, ShowWindow = function() end, SetSelectedTestTarget = function() end, reviewId = "r" }
     assert(loadstring(GuidedTestsSource, "GuidedTests.lua"))()
     TimsPrivateTestSuite.InitializeGuidedTests()
@@ -52,7 +131,7 @@ local function Start()
     local context = { provider = addon.reviewtests, entries = suite.testEntries, suite = suite, report = { reviewId = "r", state = "in-progress" } }
     TimsPrivateTestSuite.GetActiveTestContext = function() return context end
     addon.reviewtests.SetRemote({ advanceTestEntry = function(id)
-        if id ~= "unitTests" then TimsPrivateTestSuite.GetGuidedTestState("house").advance("r", id) end
+        if id ~= "unitTests" then TimsPrivateTestSuite.GetGuidedTestState(id:match("^[^.]+")).advance("r", id) end
     end })
     addon.reviewtests.beginReviewProgress("r", 1)
     TimsPrivateTestSuite.SetReviewRoundActive(true)
@@ -65,21 +144,44 @@ local function Text() return TimsPrivateTestSuiteMinimized:GetNamedChild("Instru
 local function Says(part) assert(Text():find(part, 1, true), "Expected '" .. part .. "' in: " .. Text()); assert(#Text() <= 400, Text()) end
 local function Press(button) TimsPrivateTestSuiteMinimized:GetNamedChild(button).handler() end
 -- Goes to a step without doing the ones before it
-local function GoTo(number)
-    suite.guidedTestLists.house = { reviewId = "r", passed = number - 1, total = 4, failures = {}, nextStepNumber = number }
-    TimsPrivateTestSuite.StartGuidedTestList("house")
+local openList
+local function StartList(id)
+    openList = id
+    TimsPrivateTestSuite.StartGuidedTestList(id)
 end
-local function CheckPass() 
-    local result = suite.guidedTestLists.house
+local function GoTo(number, id)
+    id = id or "house"
+    local total
+    for _, list in ipairs(addon.Lists) do if list.id == id then total = #list.steps end end
+    suite.guidedTestLists[id] = { reviewId = "r", passed = number - 1, total = total, failures = {}, nextStepNumber = number }
+    StartList(id)
+end
+local function CheckPass()
+    local result = suite.guidedTestLists[openList]
     local passed = result.passed
     Press("Pass")
-    assert(result.passed == passed + 1, result.failures[#result.failures])
+    assert(result.passed == passed + 1, Text())
 end
+-- Pass doesn't count and the window says why. Fail then goes on, and saves the reason.
 local function CheckRefusal(reason)
-    local failures = suite.guidedTestLists.house.failures
-    local count = #failures
+    local result = suite.guidedTestLists[openList]
+    local passed, count = result.passed, #result.failures
     Press("Pass")
-    assert(#failures == count + 1 and failures[#failures]:find(reason, 1, true), "Expected '" .. reason .. "', got " .. tostring(failures[#failures]))
+    assert(result.passed == passed and #result.failures == count, "It went on")
+    Says("This can't pass yet: "); Says(reason); Says("press Fail to go on")
+    Press("Fail")
+    assert(#result.failures == count + 1 and result.failures[count + 1]:find(reason, 1, true), result.failures[count + 1])
+end
+-- A right-click on an item: the game's lines, InventoryCompanion's, and Master Merchant's in the next frame
+local function RightClick(bagId, slot, lines)
+    ZO_Menu.items, ZO_Menu.isHidden = {}, false
+    ZO_Menu.x, ZO_Menu.y = 1400, 200
+    for index, text in ipairs(lines or { "Use", "-", "Popup Item Data", "MM Price to Chat", "Add to Tracked Items", "Stow 1 (of 5)" }) do
+        ZO_Menu.items[index] = { item = text == "-" and { isDivider = true, nameLabel = {} } or { nameLabel = { GetText = function() return text end } } }
+    end
+    ZO_InventorySlot_ShowContextMenu({ bagId = bagId, slot = slot })
+    Advance(600)
+    ZO_Menu.isHidden = true
 end
 local function OpenBank(bagId)
     world.GetGame().openBag = bagId
@@ -98,8 +200,22 @@ end
 local tests = {}
 local function Add(name, run) tests[#tests + 1] = { name = "House markers walkthrough: " .. name, run = run } end
 
-Add("the automatic part passes, and leaves the settings as they were", function()
+Add("the button's tests run anywhere, and say what is wrong", function()
     local game = Start()
+    for _, houseId in ipairs({ 30, 0 }) do
+        game.houseId = houseId
+        world.Arrive()
+        Advance(1000)
+        local passed, total, failures = addon.RunUnitTests()
+        assert(passed == 2 and total == 2, table.concat(failures, "; "))
+    end
+    addon.House.CountMarkers = function() return 3 end
+    local _, _, failures = addon.RunUnitTests()
+    assert(#failures == 1 and failures[1]:find("There are 3 markers", 1, true), failures[1])
+end)
+
+Add("the checks of the house pass, and leave the settings as they were", function()
+    Start()
     local settings = InventoryCompanion.accountWide.houseMarkers
     for _, changed in ipairs({ false, true }) do
         if changed then
@@ -108,23 +224,20 @@ Add("the automatic part passes, and leaves the settings as they were", function(
             end
         end
         local before = ZO_ShallowTableCopy(settings)
-        local passed, total, failures = addon.RunUnitTests()
-        assert(passed == total and total == 6, table.concat(failures, "; "))
+        local failures = addon.RunHouseTests()
+        assert(#failures == 0, table.concat(failures, "; "))
         assert(LibTimsUtilities.ValuesEqual(settings, before))
         Advance(12000)
     end
-    game.houseId = 0
-    local passed, _, failures = addon.RunUnitTests()
-    assert(passed == 0 and failures[1]:find("Grand Gallery") and game.chat:find("Unit Tests"))
 end)
 
-Add("the automatic part notices what is wrong, and puts the settings back even then", function()
+Add("the checks of the house notice what is wrong, and puts the settings back even then", function()
     Start()
     local settings = InventoryCompanion.accountWide.houseMarkers
     local before = ZO_ShallowTableCopy(settings)
     local _, marker = FindChestSet()
     marker.text = "Wrong"
-    local _, _, failures = addon.RunUnitTests()
+    local failures = addon.RunHouseTests()
     assert(#failures > 0 and failures[1]:find("Storage Chest should be grey, Storage Chest, no number and is grey, Wrong", 1, true), failures[1])
     assert(LibTimsUtilities.ValuesEqual(settings, before))
     marker.text = "Storage Chest"
@@ -132,7 +245,7 @@ Add("the automatic part notices what is wrong, and puts the settings back even t
     local extra = ZO_ShallowTableCopy(marker)
     extra.x = 90000
     set.markers[extra] = true
-    _, _, failures = addon.RunUnitTests()
+    failures = addon.RunHouseTests()
     assert(failures[1]:find("There are 5 markers for 4 things", 1, true), failures[1])
     local ChangeSetting = InventoryCompanion.HouseMarkers.ChangeSetting
     for _, failsAlways in ipairs({ false, true }) do
@@ -142,20 +255,22 @@ Add("the automatic part notices what is wrong, and puts the settings back even t
             if failsAlways or value ~= before[key] then error("Broken") end
             ChangeSetting(key, value)
         end
-        _, _, failures = addon.RunUnitTests()
+        failures = addon.RunHouseTests()
         assert(table.concat(failures):find("Broken", 1, true) and LibTimsUtilities.ValuesEqual(settings, before))
     end
     InventoryCompanion.HouseMarkers.ChangeSetting = ChangeSetting
     InventoryCompanion.HouseMarkers.CountDeposits = function() Advance(20); return 0 end
-    _, _, failures = addon.RunUnitTests()
+    failures = addon.RunHouseTests()
     assert(table.concat(failures):find("One count took", 1, true))
 end)
 
-Add("all four steps can be passed in one house, in order", function()
+Add("all steps of the house can be passed in one house, in order", function()
     local game = Start()
     Put(BAG_HOUSE_BANK_TWO, 0, "Ore", 50); Put(BAG_BACKPACK, 0, "Ore", 5); Put(BAG_BACKPACK, 1, "Ore", 6)
     Advance(600)
-    TimsPrivateTestSuite.StartGuidedTestList("house")
+    StartList("house")
+    Says("Wait a moment. The house is being checked")
+    Advance(1100)
     Says("2 storage chests, 1 assistant, and the furnishing vault")
     CheckPass()
     Says("Open Maps. Its marker says 1 deposit")
@@ -168,6 +283,14 @@ Add("all four steps can be passed in one house, in order", function()
     Advance(600)
     Says("said 1 deposit, and Auto-Merge put in 1 different item. Is its marker grey now")
     CheckPass()
+    Says("Open Maps.")
+    OpenBank(BAG_HOUSE_BANK_TWO)
+    Advance(600)
+    Says("In Maps, right-click Ore. Watch whether")
+    RightClick(BAG_HOUSE_BANK_TWO, 0)
+    Says("In the menu of Ore, InventoryCompanion's lines are at the bottom")
+    CheckPass()
+    CloseBank()
     Says("put Storage Chest away")
     world.PutAway(1)
     Advance(1500)
@@ -180,7 +303,7 @@ Add("all four steps can be passed in one house, in order", function()
     game.isMapOpen = true
     Advance(600)
     CheckPass()
-    assert(suite.guidedTestLists.house.passed == 4)
+    assert(suite.guidedTestLists.house.passed == 5)
     assert(game.updates.TESTHouseMarkers == nil, "It goes on looking after the last step")
 end)
 
@@ -248,7 +371,7 @@ end)
 
 Add("a chest that an earlier run left put away is asked for first, also after a reload", function()
     Start()
-    GoTo(3)
+    GoTo(4)
     world.PutAway(1)
     Advance(1000)
     Says("Now place it back")
@@ -257,11 +380,10 @@ Add("a chest that an earlier run left put away is asked for first, also after a 
     for _, source in ipairs(WalkthroughSources) do
         if source:find("-- What Tim does by hand", 1, true) then assert(loadstring(source, "Steps.lua"))() end
     end
-    for number = 1, 4 do
+    for number = 1, 5 do
         GoTo(number); Says("Place Storage Chest back where it stood")
     end
-    assert(addon.RunUnitTests() == 0)
-    GoTo(3)
+    GoTo(4)
     world.Place(world.CHEST, 1000, 2000)
     Advance(1500)
     Says("In the housing editor, put ")
@@ -270,12 +392,12 @@ end)
 
 Add("the marker of a chest gets time to come back, and not for ever", function()
     Start()
-    GoTo(3)
+    GoTo(4)
     world.PutAway(1)
     Advance(1000)
     world.Place(world.CHEST, 1000, 2000)
     CheckRefusal("before the marker had time")
-    GoTo(3)
+    GoTo(4)
     Advance(1000)
     local name = Text():match("put (.+) away")
     world.PutAway(name == "Maps" and 2 or 5)
@@ -320,20 +442,20 @@ end)
 
 Add("moving a chest fails the step when it wasn't put away, its marker stayed, or it isn't back", function()
     Start()
-    GoTo(3); CheckRefusal("No chest was put away")
-    GoTo(3)
+    GoTo(4); CheckRefusal("No chest was put away")
+    GoTo(4)
     world.PutAway(1)
     CheckRefusal("The marker stayed")
     world.Place(world.CHEST, 1000, 2000)
     Advance(1000)
-    GoTo(3)
+    GoTo(4)
     Says("put Maps away")
     world.PutAway(2)
     Advance(1500)
     CheckRefusal("hasn't been placed again")
     world.Place(world.SECOND_CHEST, 3000, 4000)
     Advance(1000)
-    GoTo(3)
+    GoTo(4)
     Says("put Storage Chest away")
     world.PutAway(5)
     Advance(1000)
@@ -345,20 +467,178 @@ end)
 
 Add("the map fails the step without its own map, unopened or with a pin missing", function()
     local game = Start()
-    GoTo(4); CheckRefusal("wasn't opened")
-    GoTo(4)
+    GoTo(5); CheckRefusal("wasn't opened")
+    GoTo(5)
     game.isMapOpen = true
     local _, marker = FindChestSet()
     game.pins[marker] = nil
     CheckRefusal("1 of 2 chests had a pin")
     game.mapSize = 1000 / 0.0025
-    GoTo(4); Says("only has the map of the land around it")
+    GoTo(5); Says("only has the map of the land around it")
     CheckRefusal("no map of its own")
-    GoTo(4)
+    GoTo(5)
     game.isOtherMap, game.mapSize = true, 20000
     Advance(1000); Says("only has the map of the land around it")
     game.isOtherMap = false
     Advance(1000); Says("Open the map")
+end)
+
+Add("the house's first step waits for the markers, and says what its checks found", function()
+    local game = Start()
+    game.houseId = 0
+    StartList("house"); Says("Grand Gallery of Tamriel")
+    game.houseId = 30
+    Advance(600); Says("Wait a moment")
+    CheckRefusal("still being checked")
+    GoTo(1)
+    local RunHouseTests = addon.RunHouseTests
+    addon.RunHouseTests = function() return { "One count took 20 ms" } end
+    world.Arrive()
+    Advance(1500); Says("2 storage chests")
+    CheckRefusal("One count took 20 ms")
+    addon.RunHouseTests = RunHouseTests
+end)
+
+Add("the menu steps name an item that is there, and a stack before a single item", function()
+    Start()
+    Put(BAG_BACKPACK, 0, "Apple", 1); Put(BAG_BACKPACK, 1, "Ore", 5); Put(BAG_BACKPACK, 2, "Bread", 3, true); Put(BAG_BACKPACK, 3, "Iron", 2)
+    Put(BAG_VIRTUAL, 4000, "Silk", 900); Put(BAG_VIRTUAL, 70, "Ruby", 4)
+    facts.Bread = { itemType = ITEMTYPE_FOOD }
+    facts.Apple = { itemType = ITEMTYPE_FOOD }
+    StartList("menu"); Says("Open your backpack and right-click Iron. Watch")
+    RightClick(BAG_VIRTUAL, 70)
+    Says("right-click Iron. Watch")
+    RightClick(BAG_BACKPACK, 1)
+    Says("In the menu of Ore, InventoryCompanion's lines are at the bottom")
+    CheckPass()
+    Says("Open your craft bag and right-click Ruby. Watch")
+    RightClick(BAG_BACKPACK, 1)
+    CheckRefusal("No item was right-clicked in the craft bag")
+    GoTo(2, "menu")
+    RightClick(BAG_VIRTUAL, 70)
+    CheckPass()
+    Says("right-click Apple and choose Use. That uses up one of your 1")
+    RightClick(BAG_BACKPACK, 0)
+    CheckRefusal("Apple wasn't used")
+    GoTo(3, "menu")
+    RightClick(BAG_BACKPACK, 0)
+    Put(BAG_BACKPACK, 0, "Apple", 0)
+    Advance(600); Says("One Apple is gone.")
+    CheckPass()
+    assert(world.GetGame().updates.TESTHouseMarkers == nil)
+end)
+
+Add("a menu with lines in the wrong order, or without one of the two addons, can't pass", function()
+    Start()
+    Put(BAG_BACKPACK, 0, "Ore", 5)
+    for reason, lines in pairs({
+        ["'MM Price to Chat' comes below"] = { "Use", "Add to Tracked Items", "Stow 1 (of 5)", "Popup Item Data", "MM Price to Chat" },
+        ["'Junk' comes below"] = { "Popup Item Data", "Add to Tracked Items", "Junk", "Stow 1 (of 5)" },
+        ["InventoryCompanion has no lines"] = { "Use", "Popup Item Data" },
+        ["Master Merchant has no lines"] = { "Use", "Remove from Tracked Items" },
+    }) do
+        GoTo(1, "menu")
+        RightClick(BAG_BACKPACK, 0, lines)
+        RightClick(BAG_BACKPACK, 0) -- A good menu afterwards doesn't make up for it.
+        Says(reason)
+        CheckRefusal(reason)
+    end
+end)
+
+Add("nothing to try passes with its reason, and only plain food is picked", function()
+    Start()
+    for number, reason in ipairs({ "Your backpack is empty.", "Your craft bag is empty.", "no plain food or drink" }) do
+        GoTo(number, "menu"); Says(reason); Says("Press Pass to go on"); CheckPass()
+    end
+    GoTo(3); Says("Your storage chests are empty."); CheckPass()
+    local food = { Gold = { quality = 5 }, Crown = { isCrown = true }, Locked = { isLocked = true }, High = { level = 51 }, Never = { isUnusable = true },
+        Blue = { quality = 3 }, Few = { quality = 2 }, Many = { quality = 2 } }
+    local slot = 0
+    for name, fact in pairs(food) do
+        fact.itemType = ITEMTYPE_DRINK
+        facts[name], slot = fact, slot + 1
+        Put(BAG_BACKPACK, slot, name, name == "Many" and 9 or 8)
+    end
+    GoTo(3, "menu"); Says("right-click Many and choose Use. That uses up one of your 9")
+    for other = 1, slot do
+        if GetItemLink(BAG_BACKPACK, other) ~= "Gold" then Put(BAG_BACKPACK, other, "x", 0) end
+    end
+    GoTo(3, "menu"); Says("no plain food or drink")
+end)
+
+Add("using the food fails the step after an error, or without its menu", function()
+    Start()
+    facts.Apple = { itemType = ITEMTYPE_FOOD }
+    Put(BAG_BACKPACK, 0, "Apple", 5)
+    GoTo(3, "menu")
+    Put(BAG_BACKPACK, 0, "Apple", 4)
+    Advance(600)
+    CheckRefusal("without its right-click menu")
+    GoTo(3, "menu")
+    RightClick(BAG_BACKPACK, 0)
+    world.Fire(EVENT_LUA_ERROR, "Attempt to access a private function 'UseItem'\nstack traceback")
+    Advance(600); Says("private function 'UseItem'. Press Fail.")
+    CheckRefusal("private function")
+end)
+
+Add("the window makes room for what a step is about, and never under the mouse", function()
+    Start()
+    local window = TimsPrivateTestSuiteMinimized
+    assert(window.tier == DT_HIGH and window.width == 720 and window.height == 215)
+    Put(BAG_BACKPACK, 0, "Ore", 5)
+    GoTo(1, "menu")
+    ZO_PlayerInventory.isHidden = false
+    Advance(600)
+    assert(window.x == 20 and window.y == 30, "It moved without need")
+    window.x, window.y = 1200, 400
+    isMouseOnWindow = true
+    Advance(600); assert(window.x == 1200)
+    isMouseOnWindow = false
+    Advance(600); assert(window.x == 20 and window.y == 20, window.x .. ", " .. window.y)
+    -- On the map, the pins of the chests
+    local game = world.GetGame()
+    GoTo(5)
+    game.pinControl.isHidden = false
+    Advance(600); assert(window.x == 20 and window.y == 845, window.x .. ", " .. window.y)
+end)
+
+Add("the colours and the speed test run in the window, and clean up whenever a step closes", function()
+    local game = Start()
+    local function CountSets()
+        local count = 0
+        for _ in pairs(LibTimsUtilities.WorldMarkers.Internal.sets) do count = count + 1 end
+        return count
+    end
+    local before = CountSets()
+    StartList("colours")
+    for number = 1, 8 do
+        Says("Pair " .. number .. " of 8")
+        assert(CountSets() == before + 1)
+        Advance(600)
+        if number == 3 then Press("Fail") else CheckPass() end
+    end
+    assert(CountSets() == before and game.updates.TESTHouseMarkersDrawing == nil)
+    local cvars = { ["MinFrameTime.2"] = "0.01" }
+    local vsync = "1"
+    function GetCVar(name) return cvars[name] end
+    function SetCVar(name, value) cvars[name] = value end
+    function GetSetting() return vsync end
+    function SetSetting(_, _, value) vsync = value end
+    function ApplySettings() end
+    function GetUnitZone() return "Somewhere" end
+    for _, close in ipairs({ function() Press("Fail") end, function() GoTo(1, "menu") end,
+        function() TimsPrivateTestSuite.SetReviewRoundActive(false) end }) do
+        GoTo(1, "speed"); Says("The speed test starts by itself")
+        Advance(6000); Says("Getting ready")
+        assert(vsync == "0" and CountSets() == before + 1)
+        close()
+        assert(vsync == "1" and cvars["MinFrameTime.2"] == "0.01" and CountSets() == before and game.updates.TESTHouseMarkersDrawing == nil)
+    end
+    TimsPrivateTestSuite.SetReviewRoundActive(true)
+    GoTo(1, "speed")
+    Advance(90000); Says("Done, and your video settings are back")
+    CheckPass()
+    assert(CountSets() == before)
 end)
 
 function GetHouseMarkersWalkthroughTests() return tests end

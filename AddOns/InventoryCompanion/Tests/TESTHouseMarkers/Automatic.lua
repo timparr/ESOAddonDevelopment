@@ -1,4 +1,5 @@
--- The automatic part: markers against furniture, every setting changed and put back, and the time that counting takes
+-- The automatic part. The tester's button runs what can be seen anywhere. The first step in the house runs the rest: markers
+-- against furniture, every setting changed and put back, and the time that counting takes.
 local addon = TESTHouseMarkers
 local house = addon.House
 local IC = InventoryCompanion
@@ -65,7 +66,7 @@ local function WatchAssistants(secondsLeft)
     if secondsLeft > 0 then zo_callLater(function() WatchAssistants(secondsLeft - 1) end, 1000) end
 end
 
-local tests = {
+local houseTests = {
     { name = "A marker for each chest, assistant and the vault", run = CheckMarkers },
     { name = "Counting takes " .. MOST_MS .. " ms at most", run = function()
         local chests = house.FindChests()
@@ -86,7 +87,7 @@ local tests = {
         local chest, wanted = house.FindChests()[1], not IC.accountWide.houseMarkers.showMapPins
         WithSetting("showMapPins", wanted, function()
             CheckThat(OptionsOf(chest).showPins == wanted, "The chests' pins didn't change")
-            CheckThat(wanted or not house.HasPin(chest), "A pin stayed on the map")
+            CheckThat(wanted or not house.FindPin(chest), "A pin stayed on the map")
         end)
     end },
     { name = "Distances and sizes change at once", run = function()
@@ -103,18 +104,34 @@ local tests = {
     end },
 }
 
-function addon.RunUnitTests()
-    local problem = addon.FindMissing({ "enabled" })
-    if problem then
-        d("[" .. addon.Name .. "] " .. problem .. " Then press Unit Tests again.")
-        return 0, #tests, { problem }
-    end
-    LogEverything()
+local anywhereTests = {
+    { name = "The library draws markers, and Master Merchant adds its menu lines", run = function()
+        CheckThat(LibTimsUtilities.WorldMarkers ~= nil, "LibTimsUtilities has no world markers")
+        CheckThat(MasterMerchant ~= nil and GetString(MM_STATS_TO_CHAT) ~= "", "Master Merchant isn't running")
+    end },
+    { name = "Outside your own house no markers are drawn", run = function()
+        CheckThat(house.IsOwn() or house.CountMarkers() == 0, "There are " .. house.CountMarkers() .. " markers")
+    end },
+}
+
+local function RunAll(tests)
     local passed, failures = 0, {}
     for _, test in ipairs(tests) do
         local isPassed, failure = pcall(test.run)
         if isPassed then passed = passed + 1 else failures[#failures + 1] = test.name .. ": " .. tostring(failure) end
     end
-    WatchAssistants(WATCH_SECONDS)
     return passed, #tests, failures
+end
+
+function addon.RunUnitTests()
+    return RunAll(anywhereTests)
+end
+
+-- Needs the player's own house with a chest and the markers turned on. Returns what failed, as texts.
+function addon.RunHouseTests()
+    LogEverything()
+    local passed, total, failures = RunAll(houseTests)
+    addon.Log("HOUSE TESTS", passed, total, table.concat(failures, "; "))
+    WatchAssistants(WATCH_SECONDS)
+    return failures
 end

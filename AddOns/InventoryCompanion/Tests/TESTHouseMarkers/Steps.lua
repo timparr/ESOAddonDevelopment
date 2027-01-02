@@ -1,5 +1,7 @@
--- What Tim does by hand. Describe() gives the text for how things stand now, and is asked again twice a second while the step
--- is open; nil leaves the text as it is. Check() returns what is wrong. Nothing here changes a setting or moves an item.
+-- What Tim does by hand, in the house, and how every step runs. A step has a part: Describe() gives the text for how things stand
+-- now, and is asked again twice a second while the step is open; nil leaves the text as it is. Check() returns what is wrong.
+-- Optional: Begin() and End() when the step opens and closes, Watch() before each Describe(), and GetSubjects() with controls
+-- that the window may not cover. Nothing here moves an item, and only the checks at the start change settings, and put them back.
 local addon = TESTHouseMarkers
 local house = addon.House
 local IC = InventoryCompanion
@@ -7,6 +9,7 @@ local IC = InventoryCompanion
 local LOOK_MS = 500
 local MERGE_MS = 1500 -- Auto-Merge has started by then, and its work tells when it has ended.
 local MARKER_MS = 2000 -- More than a marker needs to follow a change
+local ARRIVAL_MS = 5000 -- By then the markers of a house are there, or something is wrong.
 local SETTINGS = { enabled = "Enable House Markers", showNames = "Show Names", showDepositNumbers = "Show Deposit Numbers",
     showMapPins = "Show Map Pins" }
 
@@ -48,12 +51,29 @@ local function FindChestInBag(bagId)
     end
 end
 
--- Step 1: looking
+-- Step 1: looking, after the automatic checks of the house
 local look = {}
+local readySince, failures
+
+function look.Begin()
+    readySince, failures = nil, nil
+end
+
+function look.Watch()
+    if failures then return end
+    if addon.FindMissing({ "enabled" }) then
+        readySince = nil
+        return
+    end
+    readySince = readySince or GetGameTimeMilliseconds()
+    local waited = GetGameTimeMilliseconds() - readySince
+    if waited >= ARRIVAL_MS or waited >= LOOK_MS and #house.FindProblems() == 0 then failures = addon.RunHouseTests() end
+end
 
 function look.Describe()
     local missing = addon.FindMissing({ "enabled", "showNames" })
     if missing then return missing end
+    if not failures then return "Wait a moment. The house is being checked, and the markers may blink." end
     local counts = { chest = 0, assistant = 0, vault = 0 }
     for _, thing in ipairs(house.FindThings()) do counts[thing.kind] = counts[thing.kind] + 1 end
     return "Walk past your " .. Plural(counts.chest, "storage chest", "storage chests")
@@ -63,11 +83,18 @@ function look.Describe()
         .. " Does each have a marker just above it, with the right name?"
 end
 
-function look.Check()
+local function FindWrongMarkers()
     local missing = addon.FindMissing({ "enabled", "showNames" })
     if missing then return missing end
     local problems = house.FindProblems()
     if #problems > 0 then return table.concat(problems, "; ") end
+end
+
+function look.Check()
+    local problem = FindWrongMarkers()
+    if problem then return problem end
+    if not failures then return "The house is still being checked" end
+    if #failures > 0 then return table.concat(failures, "; ") end
 end
 
 -- Step 2: a chest with deposits is opened
@@ -255,7 +282,7 @@ function move.Check()
     if not moving.hasMarker and GetGameTimeMilliseconds() - moving.placedAt < MARKER_MS then
         return "Pass was pressed before the marker had time to come back"
     end
-    return look.Check()
+    return FindWrongMarkers()
 end
 
 -- Step 4: the pins
@@ -280,7 +307,7 @@ function map.Watch()
     if not ZO_WorldMap_IsWorldMapShowing() then return end
     pinCount, chestCount = 0, #chests
     for _, chest in ipairs(chests) do
-        if house.HasPin(chest) then pinCount = pinCount + 1 end
+        if house.FindPin(chest) then pinCount = pinCount + 1 end
     end
 end
 
@@ -303,20 +330,42 @@ function map.Check()
     if pinCount ~= chestCount then return pinCount .. " of " .. chestCount .. " chests had a pin" end
 end
 
+function map.GetSubjects()
+    local pins = {}
+    for _, chest in ipairs(house.FindChests()) do
+        local pin = house.FindPin(chest)
+        if pin then pins[#pins + 1] = pin:GetControl() end
+    end
+    return pins
+end
+
+-- What can be done anywhere comes first, the house last.
 addon.Lists = {
+    { id = "colours", label = "Colours", steps = addon.WorldMarkerSteps },
+    { id = "speed", label = "Speed", steps = addon.SpeedSteps },
+    { id = "menu", label = "Menu", steps = {
+        { text = "Right-click an item in the backpack.", part = addon.Menu.backpack },
+        { text = "Right-click an item in the craft bag.", part = addon.Menu.craftBag },
+        { text = "Eat or drink something from its menu.", part = addon.Menu.use },
+    } },
     { id = "house", label = "House", steps = {
         { text = "Look at the markers.", part = look },
         { text = "Open a chest that has deposits.", part = open },
+        { text = "Right-click an item in an open chest.", part = addon.Menu.chest },
         { text = "Put a chest away and place it again.", part = move },
         { text = "Look at the pins on the map.", part = map },
     } },
 }
+
 
 local shownText
 
 local function Look()
     local part = addon.openStep.part
     if part.Watch then part.Watch() end
+    local subjects = part.GetSubjects and part.GetSubjects() or {}
+    for _, control in ipairs({ ZO_Menu, ZO_PlayerInventory, ZO_CraftBag, ZO_HouseBank }) do subjects[#subjects + 1] = control end
+    addon.reviewtests.KeepClearOf(subjects)
     return part.Describe()
 end
 
@@ -328,12 +377,16 @@ local function OnUpdate()
     end
 end
 
-local function StopLooking()
+-- Also when the review ends or begins anew, as Main.lua sees to
+function addon.CloseStep()
     EVENT_MANAGER:UnregisterForUpdate(addon.Name)
+    local step = addon.openStep
+    addon.openStep = nil
+    if step and step.part.End then step.part.End() end
 end
 
 function addon.BeforeStep(step)
-    StopLooking()
+    addon.CloseStep()
     addon.openStep = step
     if step.part.Begin then step.part.Begin() end
     shownText = Look()
@@ -346,7 +399,4 @@ function addon.CheckStep(step)
     return step.part.Check()
 end
 
-function addon.AfterList()
-    StopLooking()
-    addon.openStep = nil
-end
+addon.AfterList = addon.CloseStep

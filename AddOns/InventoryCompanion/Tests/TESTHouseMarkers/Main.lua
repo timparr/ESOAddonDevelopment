@@ -20,11 +20,16 @@ local function OnAddOnLoaded(_, name)
     end
     TESTWalkthrough_Create(addon)
     addon.reviewtests.Initialize()
+    addon.Menu.StartListening()
+    if TimsPrivateTestSuite then ZO_PostHook(TimsPrivateTestSuite, "SetReviewRoundActive", addon.CloseStep) end
     Listen(EVENT_PLAYER_ACTIVATED, function() addon.Log("ARRIVED", "house " .. GetCurrentZoneHouseId(), "own " .. tostring(addon.House.IsOwn())) end)
     Listen(EVENT_OPEN_BANK, function(_, bagId) addon.OnBankOpened(bagId) end)
     Listen(EVENT_HOUSING_FURNITURE_PLACED, function(_, _, collectibleId) addon.Log("PLACED", collectibleId) end)
     Listen(EVENT_HOUSING_FURNITURE_REMOVED, function(_, _, collectibleId) addon.Log("PUT AWAY", collectibleId) end)
-    Listen(EVENT_LUA_ERROR, function(_, text) addon.Log("LUA ERROR", text) end)
+    Listen(EVENT_LUA_ERROR, function(_, text)
+        addon.Log("LUA ERROR", text)
+        addon.Menu.OnLuaError(text)
+    end)
 end
 
 Listen(EVENT_ADD_ON_LOADED, OnAddOnLoaded)

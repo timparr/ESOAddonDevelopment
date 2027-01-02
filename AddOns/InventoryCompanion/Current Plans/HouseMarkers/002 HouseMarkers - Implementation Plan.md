@@ -296,13 +296,13 @@ InventoryCompanion_SavedVariables.Default["@account"]["$AccountWide"] = {
 
 | Spec criterion | Implementation task | Test / command | Expected result | Actual result |
 |---|---|---|---|---|
-| AC1 | 3, 7 | Offline, in-game step 1 | A marker for each in an owned house, none elsewhere | not run yet |
-| AC2 | 1, 3, 7 | Offline, in-game step 2 | The number is what moves, then grey | not run yet |
-| AC3 | 3, 7 | Offline, in-game step 3 | The marker follows without a reload | not run yet |
+| AC1 | 3, 7 | Offline, in-game House step 1 | A marker for each in an owned house, none elsewhere | not run yet |
+| AC2 | 1, 3, 7 | Offline, in-game House step 2 | The number is what moves, then grey | not run yet |
+| AC3 | 3, 7 | Offline, in-game House step 4 | The marker follows without a reload | not run yet |
 | AC4 | 2, 3, 4 | Offline, and the automatic part in the game | Each setting works at once and survives a reload | not run yet |
 | AC5 | 3 | Offline | Nothing registered or drawn, and Auto-Merge's tests pass | not run yet |
 | AC6 | 3 | Offline | Only the arrival | not run yet |
-| AC7 | 3, 7 | Offline, in-game step 4 | A pin for each chest on the house's own map, none on a zone's | not run yet |
+| AC7 | 3, 7 | Offline, in-game House step 5 | A pin for each chest on the house's own map, none on a zone's | not run yet |
 
 Offline, with `GIT_ALTERNATE_OBJECT_DIRECTORIES=C:/git/InventoryCompanion-structure/.git/objects`:
 
@@ -345,3 +345,19 @@ on 2 January 2027, and found them good. That ends the final review. The mends:
 - The changelog's line on grammar codes now names the message in which they showed.
 
 After the mends, 686 offline tests pass, and `Check-Loading.py` still names exactly the expected 12 names.
+
+### One guided test for the whole round (version 2.0.0)
+
+`TESTHouseMarkers` now holds everything that Tim does in the game, also for timparr/Issues#277, #279 and #280. Its lists, in order: Colours (8 steps) and Speed (1), which the session for
+timparr/Issues#277 wrote in `WorldMarkers.lua`, Menu (3), and House (5).
+
+- Everything there is to read stands in the test window, and nothing in the chat. When the addon sees that a step can't pass, the window says why and the step stays open. That is in the template
+  `Templates/Walkthrough` too.
+- The window stands above the game's own windows, and moves to another corner when it covers a bag, the item menu or a chest's pin.
+- The button for the automatic tests runs two that work anywhere. The ones that need the house run by themselves in the first House step.
+- The chest's menu step is in the House list, as storage chests only open there.
+- A step with nothing to try, such as an empty craft bag, says so and asks for Pass. The log then has SKIPPED with the reason.
+- It depends on Master Merchant, so that ticking TEST House markers loads it, with everything that it needs.
+- `Check-Loading.py` now names 14 names: the 12 above, and `ZO_Menu` and `ZO_Menu_ExitItem` of timparr/Issues#280.
+
+701 offline tests pass. The window's place and layer, and the real menu with Master Merchant, aren't proven outside the game.

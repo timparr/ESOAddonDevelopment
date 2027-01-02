@@ -1,5 +1,5 @@
 -- What stands in the house and what is drawn there, read without InventoryCompanion's own search, and whether the two agree
-TESTHouseMarkers = { Name = "TESTHouseMarkers", Version = "1.0.0" }
+TESTHouseMarkers = { Name = "TESTHouseMarkers", Version = "2.0.0" }
 local addon = TESTHouseMarkers
 local house = {}
 addon.House = house
@@ -143,7 +143,7 @@ function house.HasOwnMap(chest)
     return zo_sqrt((otherX - mapX) ^ 2 + (otherY - mapY) ^ 2) >= OWN_MAP_SHARE
 end
 
-function house.HasPin(chest)
+function house.FindPin(chest)
     local marker = house.FindMarker(chest)
-    return marker ~= nil and LibMapPins:FindCustomPin(PIN_TYPE, marker) ~= nil
+    return marker and LibMapPins:FindCustomPin(PIN_TYPE, marker)
 end
