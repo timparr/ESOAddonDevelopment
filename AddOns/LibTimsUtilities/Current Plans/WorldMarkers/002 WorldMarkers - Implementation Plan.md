@@ -289,5 +289,5 @@ Offline: `python AddOns/LibTimsUtilities/Tests/Run-LibraryTests.py --addon-root 
 - `Pins` has `Update(marker)`, also after a removal, and `RefreshAll()`. A changed text needs no new pin, as the text is read when the pin is pointed at.
 - A position that the game can't place on a map gives the same answer for two places 10 m apart. That counts as not on the map.
 - Offline, 21 new tests pass, 86 in all. Eight deliberate mistakes in the code were each noticed by at least one.
-- To add for dots: a drawing beside `drawings[Looks.Place]` in `WorldMarkers.lua` with the same seven functions, and `Looks.Dot`. A dot refuses text. The README
+- To add for dots: a drawing beside `drawings[Looks.Place]` in `WorldMarkers.lua` with the same eight functions, and `Looks.Dot`. A dot refuses text. The README
   then says so.
