@@ -184,3 +184,5 @@ The offline tests can't show how the window looks in the game, or that the game 
 - A hidden action that alone holds a combination is named there, without buttons. So is a fixed key.
 - **Subtask 10:** tested with the game's own `keybindings_manager.lua` and `keybindings.lua` running in the offline tests. Bind and Unbind in the game's box go through `CallSecureProtected`, as the test in the game proved that way.
   The game's line "x of 100 keys saved" is hidden, as the limit no longer holds. While the screen waits for a key to find, `KeybindMapper_KeyCatcher` lies over it.
+- **Subtask 11, written but not yet run in the game:** `Tests/Tests.lua` in the addon is on the Debug Key, and has to wait until Votan's is off. `Tests/Look.lua` is the one look, runs by itself at the first load with Votan's on, and goes before the release.
+  G5 (what Reset fires) isn't in it, as a Reset would change keys. The manifest still has the name that the game ignores.

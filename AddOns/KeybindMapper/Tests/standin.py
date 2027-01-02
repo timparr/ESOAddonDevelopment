@@ -55,7 +55,6 @@ def load(root):
     def load_addon():
         for source in sources[:-1]:
             source()
-        lua.execute("for _, name in ipairs({ 'Tests' }) do KeybindMapper[name] = KeybindMapper[name] or { Initialize = function() end } end")
         sources[-1]()
 
 
