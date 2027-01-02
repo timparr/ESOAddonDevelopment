@@ -115,7 +115,7 @@ None.
 | D4 | Follow assistants once a second, as in the try-out, or more often | Every 200 ms, the library's own rhythm, and only while an assistant is placed. It is one call for each, and the marker moves only when the position has changed. Once a second would let the marker lag by more than a metre. |
 | D5 | One list of assistants for InventoryCompanion and Keybind Mapper | Each addon has its own copy, and a small offline check in this repo compares the two. See "The list of assistants" below. The check is for the coordinator to decide. |
 | D6 | A flat setting for each, or one table | One table, `houseMarkers`, as `ttcIntegration` is. |
-| D7 | The section in Settings as a header with nine controls, or folded in | Folded in (a submenu), like the panels and integrations, straight after Auto-Merge Chest Stacks. |
+| D7 | The section in Settings as a header with nine controls, or folded in | Folded in (a submenu), like the panels and integrations, as the last item under the heading Account-wide Settings. Not after Auto-Merge Chest Stacks: on the page that one comes under Profile Settings, because the profile's controls are put in above it. |
 
 ### The list of assistants
 
@@ -257,7 +257,7 @@ InventoryCompanion_SavedVariables.Default["@account"]["$AccountWide"] = {
 ### Task 4: the settings page
 
 - Depends on: task 3. Spec coverage: AC4.
-- `Core/Settings.lua`: `GetHouseMarkerControls()`, a submenu "House Markers" straight after Auto-Merge Chest Stacks. Nine controls in the order of the spec's table, which also gives the names, steps and defaults. Each
+- `Core/Settings.lua`: `GetHouseMarkerControls()`, a submenu "House Markers" after Item Transfer Delay, so that it is under Account-wide Settings. The two fixed places at which the profile's controls are put in move down by one. Nine controls in the order of the spec's table, which also gives the names, steps and defaults. Each
   reads `this.accountWide.houseMarkers` and writes through `ChangeSetting`. The sliders take their range from `checks.houseMarkerRanges`, and have `decimals = 0`.
 - All but the first are greyed out while the feature is off. Show Map Pins also is without LibMapPins (`WorldMarkers.ArePinsPossible()`), and its tooltip then says: "This needs the addon LibMapPins, which isn't installed or is turned off."
 - The tooltip of Start Fading At says that there is no fading when it isn't less than Visible Up To. Visible Up To and the sizes say what they measure.
