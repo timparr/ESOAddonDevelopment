@@ -1,6 +1,6 @@
 # World markers: implementation plan
 
-Status: planned. Checked by a fresh session on 2 January 2027, and its findings are in. Waiting for the coordinator's approval
+Status: planned. Checked by a fresh session on 2 January 2027, and its findings are in. Approved by the coordinator on 2 January 2027
 Issue: timparr/Issues#277
 Spec: [001 WorldMarkers - Specification](<001 WorldMarkers - Specification.md>)
 Owner: @Tim-P
@@ -175,11 +175,12 @@ None. Settings belong to the addon that uses the library.
   camera. The order changes each round, and the totals are compared. Each round is saved as well, to show the noise.
 - Then four pairs to look at, with a grey marker in front and a gold one with priority behind it: dot and dot, diamond and diamond, diamond behind a dot,
   and dot behind a diamond. Gold has to be in front in all four.
-- No drawing code is written before the answer. If the pairs fail, the coordinator hears it.
+- How dots are drawn is written only after the answer. Everything else doesn't depend on it, and is built beside it. If the pairs fail, the coordinator
+  hears it.
 
 ### Task 1: sets and markers
 
-- Depends on: task 0b. Spec coverage: AC1 to AC5, AC7, AC9.
+- Depends on: task 0b, for the drawing of dots only. Spec coverage: AC1 to AC5, AC7, AC9.
 - **The two ways of drawing,** under one root window:
   - A dot is one texture with `Create3DRenderSpace()`, `Set3DLocalDimensions(0.2, 0.2)`, `Set3DRenderSpaceUsesDepthBuffer(false)` so that
     walls don't hide it, and the game's round picture `EsoUI/Art/Miscellaneous/Gamepad/pip_active.dds`. It is placed with

@@ -103,8 +103,8 @@ be given priority, and is then drawn in front of those without it, whichever set
 | AC8 | Pins have the right colour and text with LibMapPins. Without it there are no pins and no error. | Offline, and one look in-game |
 | AC9 | Markers hide in menus and at a bank, and show in the housing editor. | In-game |
 
-AC6 comes first in the build. It was measured before any code was written, as the feasibility notes say. If it fails later, the way of drawing has to change before anything is
-built on it. If a limit on the number of dots turns out to be the answer, that goes back to Tim.
+AC6 comes first in the build. One sample has passed, as the feasibility notes say, and a repeat is due. If that fails, the way of drawing dots has to
+change before anything is built on it. If a limit on the number of dots turns out to be the answer, that goes back to Tim.
 
 ## Options and product decisions
 
