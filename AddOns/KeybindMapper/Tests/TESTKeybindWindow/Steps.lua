@@ -1,6 +1,6 @@
 -- The steps that Tim does by hand, with Votan's Keybinder on, so that no key can change. A step has a part: Check() returns what is
 -- wrong. opensWindow: Keybind Mapper's window opens by itself when the step begins.
-TESTKeybindWindow = { Name = "TESTKeybindWindow", Version = "1.0.0" }
+TESTKeybindWindow = { Name = "TESTKeybindWindow", Version = "1.0.1" }
 local addon = TESTKeybindWindow
 local mapper = KeybindMapper
 
@@ -99,8 +99,19 @@ function addon.OnLuaError(text)
     if text:find("KeybindMapper", 1, true) or text:find(addon.Name, 1, true) then seen.luaError = text end
 end
 
--- Watches what the window gets, without changing it.
+-- "Move over" would change no key now, but it would fill Keybind Mapper's saved data, which sets the keys at the next load without Votan's.
+local function BlockMoveOver()
+    function mapper.Editor.MoveOver()
+        addon.Log("MOVE OVER BLOCKED")
+        if current then
+            addon.reviewtests.ShowStepText("Moving over is switched off in this test, and nothing was moved. Please go on with the step:\n" .. current.text)
+        end
+    end
+end
+
+-- Watches what the window gets, without changing it, and keeps the test from moving any keys.
 function addon.StartListening()
+    BlockMoveOver()
     local onKeyDown, setHeld = mapper.Window.OnKeyDown, mapper.Editor.SetHeld
     function mapper.Window.OnKeyDown(key)
         local isTyping = WINDOW_MANAGER:GetFocusControl() ~= nil

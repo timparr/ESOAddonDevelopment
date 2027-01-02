@@ -46,6 +46,7 @@ local function Start(isVotansOn)
 end
 local function Text() return TimsPrivateTestSuiteMinimized:GetNamedChild("Instructions"):GetText() end
 local function Press(button) TimsPrivateTestSuiteMinimized:GetNamedChild(button).run(); Game.Advance(500) end
+local function Saved() return KeybindMapper_SavedVariables.Default["@Example"]["$AccountWide"] end
 local function Key(key) KeybindMapper.Window.OnKeyDown(key) end
 local function Refused(words)
     Press("Pass")
@@ -68,6 +69,19 @@ Test("every step of the guided test passes when it is done, and not before", fun
     local result = suite.guidedTestLists.window
     Equal(result.passed, 6); Equal(#result.failures, 0); Equal(Game.writes, 0)
     Equal(TESTKeybindWindow_Log.lines[#TESTKeybindWindow_Log.lines]:find("KEYS CHANGED | $") ~= nil, true, "no key has changed")
+end)
+
+Test("the move from Votan's does nothing during the guided test", function()
+    Start(true)
+    VOTANS_KEYBINDER.account.Keybindings.MOVE_FORWARD = { { keyCode = KEY_K, mod1 = 0, mod2 = 0, mod3 = 0, mod4 = 0 } }
+    local function Move()
+        KeybindMapper.Window.Refresh(); Game.Click("Move over from Votan's"); Equal(next(Saved().shared), nil)
+        Equal(Saved().movedAt, nil); Equal(Saved().started, nil); Equal(KeybindMapper.Editor.GetSummary(), nil); Equal(Game.writes, 0)
+    end
+    KeybindMapper.Window.Toggle(); Move(); KeybindMapper.Window.Toggle()
+    TimsPrivateTestSuite.StartGuidedTestList("window"); Game.Advance(500); Move()
+    Equal(Text():find("switched off in this test", 1, true) ~= nil, true); Press("Pass"); Equal(TESTKeybindWindow_Diagnostics.releaseSuite.guidedTestLists.window.passed, 1)
+    Game.Reload(); KeybindMapper.Window.Toggle(); Game.Click("Move over from Votan's"); Equal(Saved().movedAt ~= nil, true, "without the test it moves")
 end)
 
 Test("a failed step keeps the note, and an error of ours stops Pass", function()

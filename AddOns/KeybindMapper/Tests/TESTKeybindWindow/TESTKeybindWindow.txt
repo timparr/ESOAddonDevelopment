@@ -2,8 +2,8 @@
 ## Title: TEST Keybind window
 ## Description: Temporary guided test of Keybind Mapper's window. It changes no key. Delete it afterwards.
 ## Author: @Tim-P
-## Version: 1.0.0
-## AddOnVersion: 10000
+## Version: 1.0.1
+## AddOnVersion: 10001
 ## DependsOn: KeybindMapper
 ## OptionalDependsOn: TimsPrivateTestSuite VotansKeybinder
 ## SavedVariables: TESTKeybindWindow_Diagnostics TESTKeybindWindow_Log
