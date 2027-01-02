@@ -48,6 +48,7 @@ local function CreateContextMenuEnvironment(bagId, stackCount, bankOpen, guildBa
     local itemLink = "|H1:item:1001|h[Test Item]|h"
 
     InventoryCompanion = {
+        Name = "InventoryCompanion",
         GetActiveTrackedItems = function() return {} end,
         CanUseGuildBankPartialDeposits = function() return false end,
         CanUseGuildBankPartialWithdrawals = function() return false end,
@@ -67,9 +68,26 @@ local function CreateContextMenuEnvironment(bagId, stackCount, bankOpen, guildBa
         CATEGORY_LATE = 6,
         RegisterContextMenu = function(self, callback, category)
             assert(self == LibCustomMenu and category == 6, "Entries must come after the game's own")
+            assert(not menuCallback, "Entries must be registered once")
             menuCallback = callback
         end,
     }
+    EVENT_PLAYER_ACTIVATED = 589824
+    local activated, later
+    EVENT_MANAGER = {
+        RegisterForEvent = function(_, _, event, callback)
+            assert(event == EVENT_PLAYER_ACTIVATED)
+            activated = callback
+        end,
+        UnregisterForEvent = function(_, _, event)
+            assert(event == EVENT_PLAYER_ACTIVATED)
+            activated = nil
+        end,
+    }
+    zo_callLater = function(callback, delay)
+        assert(delay > 100, "PersonalAssistant registers up to 100 ms after it has loaded")
+        later = callback
+    end
     ZO_Inventory_GetBagAndIndex = function() return bagId, 27 end
     GetItemId = function() return 1001 end
     GetItemLink = function() return itemLink end
@@ -104,6 +122,11 @@ local function CreateContextMenuEnvironment(bagId, stackCount, bankOpen, guildBa
 
     assert(loadstring(ContextMenusSource, "Core\\ContextMenus.lua"))()
     InventoryCompanion.InitContextMenus()
+    assert(not menuCallback, "Registered while other addons may still load")
+    activated()
+    assert(not activated, "Would register again after every loading screen")
+    assert(not menuCallback, "Registered before the addons that wait a moment")
+    later()
     assert(menuCallback, "Context-menu entries were not registered")
     menuCallback({})
 

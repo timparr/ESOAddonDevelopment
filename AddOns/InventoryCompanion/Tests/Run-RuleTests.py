@@ -702,6 +702,11 @@ changes_lua.execute(GAME)
 changes_lua.execute(GAME_CALLBACKS)
 changes_lua.execute("""
 LibCustomMenu = { RegisterContextMenu = function(_, callback) ItemMenu = callback end }
+local register = EVENT_MANAGER.RegisterForEvent
+EVENT_MANAGER.RegisterForEvent = function(manager, name, event, callback)
+    if name == "InventoryCompanion_ItemMenu" then PlayerActivatedForItemMenu = callback end
+    return register(manager, name, event, callback)
+end
 LibAddonMenu2 = { RegisterAddonPanel = function() return {} end, RegisterOptionControls = function() end }
 """)
 for relative in addon.files:
@@ -730,6 +735,10 @@ function BeforeStart()
     end
     start(EVENT_ADD_ON_LOADED, this.Name)
     assert(this.state.isLoaded)
+    local callLater = zo_callLater
+    zo_callLater = function(callback) callback() end
+    PlayerActivatedForItemMenu()
+    zo_callLater = callLater
 end
 """)
 changes_lua.execute((tests_root / "ChangesTests.lua").read_text(encoding="utf-8-sig"), name="Tests\\ChangesTests.lua")
