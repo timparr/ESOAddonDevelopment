@@ -104,7 +104,7 @@ be given priority, and is then drawn in front of those without it, whichever set
 | AC8 | Pins have the right colour and text with LibMapPins. Without it there are no pins and no error. | Offline, and one look in-game |
 | AC9 | Markers hide in menus and at a bank, and show in the housing editor. | In-game |
 
-AC6 comes first in the build. One sample has passed, as the feasibility notes say, and a repeat is due. If that fails, the way of drawing dots has to
+AC6 comes first in the build. It hasn't been measured yet with dots that face the camera, as the feasibility notes say. If it fails, the way of drawing dots has to
 change before anything is built on it. If a limit on the number of dots turns out to be the answer, that goes back to Tim.
 
 ## Options and product decisions
@@ -126,7 +126,7 @@ functions, text at a readable size, fading, growth measured from the camera, and
 Measured in the game on 2 January 2027, as the share of the frame rate without markers:
 
 - 600 dots drawn in the way above: 36%, which fails AC6. Turning each one to the camera is what costs.
-- 600 dots as 3D textures, each with its own render space: 97%, in one sample of 4 seconds. So dots are to be drawn that way, once repeats confirm it.
+- 600 dots as 3D textures, each with its own render space: not known yet. The dots measured so far weren't turned to the camera.
 - 30 place markers with text, drawn in the way above: 100%. So place markers stay as they were.
 
 Not tried: 600 dots while the camera turns, priority between the two ways of drawing, and pins on a map of a house.

@@ -25,13 +25,15 @@ markers, which was about 110 to 120 frames a second. The noise is several percen
 | 300 and 150 of them, turned | 65% and 88% |
 | 30 place markers with two lines of text, as controls in the world, turned | 100% |
 
-So turning controls in the world is what costs, and it costs the game, not the script. 3D textures don't seem to have that cost. Each figure
-is one sample of 4 seconds, and 3D textures that were never turned gave 90%, so AC6 stays open until task 0b has repeated it. That also
-measures 3D textures while the camera turns.
+So turning controls in the world is what costs, and it costs the game, not the script.
+
+**The figures for 3D textures don't count.** In all runs, also the later ones (89.4% and 93.5% standing still, 95.0% turning), the dots were turned with
+`Set3DRenderSpaceForward` alone. A picture is spanned by its right and up, so it almost certainly kept facing one fixed way. Tim saw that the dots weren't
+turned to the camera. AC6 and the choice of 3D textures (D0) stay open until dots that do face the camera have been measured.
 
 ## Subtasks
 
-- [x] 0. 600 dots measured in the game, in two runs. The first way of drawing failed. 3D textures are likely to pass.
+- [x] 0. 600 dots measured in the game, in two runs. The first way of drawing failed. 3D textures weren't turned to the camera, so their figures don't count.
 - [ ] 0b. 3D textures measured again with repeats, also while the camera turns, and priority between the two ways of drawing looked at. Tested
       by: the temporary addon. Author tries it: yes, about 2 minutes.
 - [ ] 1. Sets and markers, drawn in the world. **Built but for the drawing of dots, which waits for 0b.** Tested by: offline tests. Author tries it: in task 4.
@@ -170,15 +172,18 @@ None. Settings belong to the addon that uses the library.
 - `C:/git/World marker speed test/TESTMarkerSpeed`, outside the repos.
 - The results are under "What the measurements showed". The second run also had the other ways.
 
-### Task 0b: the two open questions of drawing
+### Task 0b: the open questions of drawing
 
-- Version 3 of the same temporary addon. Everything is made first, then 10 seconds of warming up, and 1 second of settling before each part.
-- 600 3D textures, turned on every frame: three rounds of 5 seconds without and 5 with them, standing still, and three more while the player turns the
-  camera. The order changes each round, and the totals are compared. Each round is saved as well, to show the noise.
-- Then four pairs to look at, with a grey marker in front and a gold one with priority behind it: dot and dot, diamond and diamond, diamond behind a dot,
-  and dot behind a diamond. Gold has to be in front in all four.
-- How dots are drawn is written only after the answer. Everything else doesn't depend on it, and is built beside it. If the pairs fail, the coordinator
-  hears it.
+Three steps in the guided test TEST House markers, in `AddOns/InventoryCompanion/Tests/TESTHouseMarkers/WorldMarkers.lua`:
+
+- One dot, to walk round. It is turned with the camera's whole orientation (`Get3DRenderSpaceOrientation` and `Set3DRenderSpaceOrientation`), or with forward,
+  right and up if the game says that the first way fails. The addon compares the dot's right and up with the camera's, and logs what forward alone does.
+- Four screenshots, for Claude to judge, one for each mix of dots and diamonds. Each shows gold behind and in front of grey, made first and made last, in four
+  ways: with the draw level, changed from grey to gold while shown, in a second window, and in a second window with a higher draw tier. Two diamonds are made by the
+  library in the way that InventoryCompanion does it. Known so far: with the draw level, a gold diamond behind a grey one was covered, and one in front wasn't.
+- The speed, only if all 600 dots face the camera: standing still, and turning with all dots turned on every frame or a third of them on each.
+
+How dots are drawn is written only after the answer. If priority between place markers can't hold, it is Tim's choice whether it goes.
 
 ### Task 1: sets and markers
 
@@ -186,7 +191,8 @@ None. Settings belong to the addon that uses the library.
 - **The two ways of drawing,** under one root window:
   - A dot is one texture with `Create3DRenderSpace()`, `Set3DLocalDimensions(0.2, 0.2)`, `Set3DRenderSpaceUsesDepthBuffer(false)` so that
     walls don't hide it, and the game's round picture `EsoUI/Art/Miscellaneous/Gamepad/pip_active.dds`. It is placed with
-    `Set3DRenderSpaceOrigin` and turned with `Set3DRenderSpaceForward`.
+    `Set3DRenderSpaceOrigin` and turned with the camera's whole orientation, only when the camera has turned (task 0b). The library's own unit test in
+    the game compares its right and up with the camera's, and the offline stand-in keeps forward, right and up apart and has a slanted camera.
   - A place marker is a control with `SetSpace(SPACE_WORLD)`, a diamond and two labels in it. It is placed with `SetTransformOffset`, turned with
     `SetTransformRotation` and grows with `SetTransformScale`.
 - `WorldMarkers.lua`:
@@ -201,8 +207,7 @@ None. Settings belong to the addon that uses the library.
   - `OnFrame()`: returns at once while the root window is hidden. Otherwise `CheckDistances` when due. Then it reads the camera,
     turns the visible dots if the camera has turned, turns the place markers that need it (D11), and sets the growth of the visible place
     markers whose distance to the camera has changed. A marker that has just become visible is always turned and sized first.
-- Priority: a draw level of 10 instead of 1, on the control and its parts. One root window holds all sets, so it counts across sets.
-  Whether it also counts between a 3D texture and a control in the world is the second question of task 0b.
+- Priority: a draw level of 10 instead of 1, on the control and its parts. Between two place markers that isn't enough, as seen in the game. Task 0b tells what is.
 - The root window has the draw layer `DL_BACKGROUND`, so that markers stay behind the rest of the screen, and the fixed name `LibTimsUtilities_WorldMarkersRoot`.
 - Hiding in menus: the root window's fragment is in the scenes `HUD_SCENE`, `HUD_UI_SCENE`, `HOUSING_EDITOR_HUD_SCENE` and
   `HOUSING_EDITOR_HUD_UI_SCENE`.
@@ -277,7 +282,7 @@ None. Settings belong to the addon that uses the library.
 | AC3 | 1 | Offline | Never smaller | Passes |
 | AC4 | 1 | Offline | Other markers unchanged | Passes |
 | AC5 | 1 | Offline | The other set unchanged | Passes |
-| AC6 | 0b, 3, 4 | In-game, before the build and with the finished library | At least 90% | One sample before the build: 97%. Repeats not run yet |
+| AC6 | 0b, 3, 4 | In-game, before the build and with the finished library | At least 90% | Not measured yet with dots that face the camera |
 | AC7 | 1, 2 | Offline | Nothing registered | Passes |
 | AC8 | 2, 4 | Offline with and without LibMapPins, in-game step 5 | Right colour and text, no error | Offline: passes. In-game: not run yet |
 | AC9 | 1, 4 | In-game step 4 | Hidden in menus and at a bank, shown in the editor | Offline, for the scenes: passes. In-game: not run yet |
