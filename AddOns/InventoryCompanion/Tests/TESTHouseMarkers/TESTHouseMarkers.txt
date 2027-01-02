@@ -2,8 +2,8 @@
 ## Title: TEST House markers
 ## Description: Temporary guided test of InventoryCompanion's house markers. Delete it afterwards.
 ## Author: @Tim-P
-## Version: 2.0.1
-## AddOnVersion: 20001
+## Version: 2.1.0
+## AddOnVersion: 20100
 ## DependsOn: InventoryCompanion LibMapPins-1.0 LibCustomMenu MasterMerchant
 ## OptionalDependsOn: TimsPrivateTestSuite
 ## SavedVariables: TESTHouseMarkers_Diagnostics TESTHouseMarkers_Log TESTHouseMarkers_Speed
@@ -13,5 +13,6 @@ House.lua
 WorldMarkers.lua
 Menu.lua
 Automatic.lua
+Assistants.lua
 Steps.lua
 Main.lua

@@ -53,7 +53,10 @@ function DoesCurrentMapMatchMapForPlayerLocation() return not world.GetGame().is
 function ZO_WorldMap_IsWorldMapShowing() return world.GetGame().isMapOpen == true end
 function HousingEditorGetNumPathNodesForFurniture() return 2 end
 function HousingEditorGetFurniturePathState() return 1 end
-function HousingEditorGetFurnitureWorldPosition() return 1, 2, 3 end
+function HousingEditorGetFurnitureWorldPosition(id)
+    local thing = world.GetGame().furniture[ReadId(id)]
+    return thing.walkedTo or thing.x, 1000, thing.z
+end
 
 local function CreateControl()
     return setmetatable({ children = {} }, { __index = function(_, name)
@@ -657,6 +660,38 @@ Add("the colours and the speed test run in the window, and clean up whenever a s
     Advance(90000); Says("Done, and your video settings are back")
     CheckPass()
     assert(CountSets() == before)
+end)
+
+Add("assistants are written down when they are placed, renamed and walking, and not otherwise", function()
+    local game = Start()
+    local function Count(text)
+        local count = 0
+        for _, line in ipairs(TESTHouseMarkers_Log.lines) do if line:find(text, 1, true) then count = count + 1 end end
+        return count
+    end
+    Advance(5000)
+    assert(Count(" ASSISTANT |") == 1 and Count(" ASSISTANT AT |") == 1, "Once for one that stands still")
+    assert(Count("nickname '' | game's name Tythis Andromo, the Banker | role Banker | label Banker") == 1)
+    local number = world.Place(301, 6000, 6000)
+    Advance(3000)
+    assert(Count(" ASSISTANT | 301 | nickname 'Nuz' |") > 0 and Count("| label Nuz |") == 1, "One that is placed later")
+    -- The position moves and the bounds stay
+    game.furniture[number].walkedTo = 6500
+    Advance(3000)
+    assert(Count("position 6500 1000 6000 | bounds 6000 1145 6000 | marker 6000 1145 6000") == 1)
+    -- Both move, and the marker follows
+    game.furniture[number].walkedTo, game.furniture[number].x = nil, 7000
+    Advance(3000)
+    assert(Count("position 7000 1000 6000 | bounds 7000 1145 6000 | marker 7000 1145 6000") == 1)
+    for step = 1, 150 do
+        game.furniture[number].x = 7000 + step * 20
+        Advance(1000)
+    end
+    assert(Count(" ASSISTANT AT | 301 |") == 100, "No end to the lines")
+    game.houseId = 0
+    Advance(1100)
+    assert(game.updates.TESTHouseMarkersAssistants == nil)
+    world.Arrive()
 end)
 
 function GetHouseMarkersWalkthroughTests() return tests end

@@ -5,7 +5,6 @@ local house = addon.House
 local IC = InventoryCompanion
 
 local COUNTS, MOST_MS = 10, 10
-local WATCH_SECONDS = 10
 -- Each setting with two values, of which one differs from the player's, and the library's option that it becomes
 local NUMBERS = {
     { key = "visibleUpTo", option = "visibleUpTo", values = { 50, 45 } },
@@ -48,22 +47,6 @@ local function LogEverything()
         addon.Log("THING", thing.kind, thing.collectibleId, "nickname '" .. GetCollectibleNickname(thing.collectibleId) .. "'",
             "game's name " .. GetCollectibleName(thing.collectibleId), marker and house.DescribeMarker(marker) or "NO MARKER")
     end
-end
-
--- Whether the bounds follow an assistant that walks. Looks once a second for a while.
-local function WatchAssistants(secondsLeft)
-    local hasAssistant = false
-    for _, thing in ipairs(house.FindThings()) do
-        if thing.kind == "assistant" then
-            hasAssistant = true
-            addon.Log("ASSISTANT", house.NameOf(thing), "path nodes " .. HousingEditorGetNumPathNodesForFurniture(thing.furnitureId),
-                "path state " .. HousingEditorGetFurniturePathState(thing.furnitureId),
-                "bounds", HousingEditorGetFurnitureWorldBounds(thing.furnitureId))
-            addon.Log("ASSISTANT POSITION", HousingEditorGetFurnitureWorldPosition(thing.furnitureId))
-        end
-    end
-    if not hasAssistant then return addon.Log("ASSISTANT", "none placed here") end
-    if secondsLeft > 0 then zo_callLater(function() WatchAssistants(secondsLeft - 1) end, 1000) end
 end
 
 local houseTests = {
@@ -132,6 +115,5 @@ function addon.RunHouseTests()
     LogEverything()
     local passed, total, failures = RunAll(houseTests)
     addon.Log("HOUSE TESTS", passed, total, table.concat(failures, "; "))
-    WatchAssistants(WATCH_SECONDS)
     return failures
 end
