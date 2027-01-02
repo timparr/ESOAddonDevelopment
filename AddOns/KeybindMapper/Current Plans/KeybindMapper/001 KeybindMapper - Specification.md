@@ -74,11 +74,18 @@ is not in it.
 7. **Clear** shows on every binding until one is picked, and then only on that one.
 8. **Undo** and **Cancel** are at the bottom, beside a line that says what to do next or what just changed. That line names an action
    that lost its key.
-9. **The action finder** has a search over name and heading, a list of areas (the game, each addon's heading, collectibles) with a
+9. **The action finder** has a search over name, heading and internal name, a list of areas (the game, each addon's heading, collectibles) with a
    filter of its own, and "Without a key" or "All".
 10. **Pressing a real key** or mouse button over the board selects it, and doesn't do its action. In a search box it types. The left button and the wheel work the window, so they are
     selected by a click on the board. Esc cancels first, then closes. Esc itself is selected by a click.
 11. **Controller keys** show as boxes on their action and count towards its four. They are never removed without being named.
+
+12. **A name never stands alone.** Authors pick names for a list with headings, so three addons may each have a "Debug Key". Wherever an action shows outside such a list, its heading goes with it:
+    - on the right of the board, in small text under the name: "Debug Key", and under it "QuestBlocker";
+    - in the bottom line, the clash note, tooltips and chat, in brackets: "Shift + D now does Debug Key (QuestBlocker)";
+    - in the game's own binding box, where it says that a key is already bound, if the game allows it (untried).
+
+    An action without a heading shows the addon's internal name for it instead, such as LOOTLOG_LINKTRADE. Every search looks at the heading and the internal name as well.
 
 ### 2. Agreed after the mock-up
 
@@ -102,7 +109,7 @@ is not in it.
 3. **A menu on the left** lists Everything, The game, and each addon, with a count beside each. Clicking one filters the list to it. If it has several sections, they open underneath,
    and a click on one filters to that. The groups come from the headings that addons choose, as the game doesn't say which addon an action belongs to. A heading of the form
    "Name - Section" becomes a section of Name. At the end come "Addons under a game heading" and "No heading".
-4. **A search box** above it narrows the menu, its counts and the list together. All words typed must match, in the action, the group or the section.
+4. **A search box** above it narrows the menu, its counts and the list together. All words typed must match, in the action, the group, the section or the internal name.
 5. **Three filters** beside it, which work together with the search and the menu: **Find by key** (press a key, and the list shows what is on it, with any modifiers),
    **Without a key**, and **Only this character** (what isn't shared). Find by key and Without a key switch each other off.
 6. **The list** keeps the game's four key columns, made narrower, and its headings. Each row has a share tick, and the tick at the top is for all rows shown.
@@ -206,7 +213,8 @@ possible. Most of this can be checked outside the game against stand-ins for the
 | AC12 | In a fight the buttons are off with the reason, and a load during a fight puts the keys back after it. | Offline; a look in any fight |
 | AC13 | Replace, Swap and Clear leave an action of another set on the same key alone. Controller keys are kept. | Offline |
 | AC14 | Reset to defaults, changes made while ours was off, and an addon that was off for a while do what section 4 says, and lose no shared key on another character. | Offline |
-| AC15 | The clash note names both actions, and is absent when there is no clash. | Offline |
+| AC15 | Two actions with the same name from different addons can be told apart on the board, in the bottom line, in tooltips and in chat. One without a heading shows its internal name. | Offline; a look in the game |
+| AC16 | The clash note names both actions, and is absent when there is no clash. | Offline |
 
 ## Options and product decisions
 
@@ -225,7 +233,8 @@ Decided by Tim, 1/1/27, unless it says otherwise.
 | D9 | The build tests nothing that needs a companion to die. | Tim tries that in real play. |
 | D10 | The menu, the search and the filters on the game's own screen, as in the mock-up (2/1/27). | Tim wanted "a better 'filter' system than Votan", with the addons and the game in a menu on the left. |
 | D11 | Assistants are named by name and job (2/1/27). | Tim: "better would be [name] [banker/deconstructor/fence..]". |
-| D12 | Everything in sections 1 to 7 that differs from the mock-up or was added after the review (2/1/27): "your 15 look fine". | The review of the first version found gaps. |
+| D12 | An action's heading always shows with its name (2/1/27). | Tim: others "may assume that players are looking at a categorised list - I'm going to have a lot of 'debug key' entries". |
+| D13 | Everything in sections 1 to 7 that differs from the mock-up or was added after the review (2/1/27): "your 15 look fine". | The review of the first version found gaps. |
 
 Claude's, told to Tim, who raised nothing: shared from the start; a hold cancels a tap that waits for a companion; layouts told apart by key names; the credit to tralce.
 
