@@ -1,5 +1,5 @@
 -- What stands in the house and what is drawn there, read without InventoryCompanion's own search, and whether the two agree
-TESTHouseMarkers = { Name = "TESTHouseMarkers", Version = "2.2.0" }
+TESTHouseMarkers = { Name = "TESTHouseMarkers", Version = "2.2.1" }
 local addon = TESTHouseMarkers
 local house = {}
 addon.House = house

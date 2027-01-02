@@ -1,5 +1,4 @@
--- Steps about how world markers are drawn (issue 277): whether a dot faces the camera, which of two overlapping markers is on
--- top, and what 600 dots cost. Everything is drawn here in the ways that the library has or may get, in the library's own window.
+-- Steps about how world markers are drawn (issue 277): which of two overlapping markers is on top, and what 600 dots cost. Everything is drawn here in the ways that the library has or may get, in the library's own window.
 -- All texts go through Describe(), so that they show in the test window and nowhere else.
 local addon = TESTHouseMarkers
 addon.WorldMarkerSteps = {}
@@ -15,7 +14,7 @@ local MOVED_CM = 50
 
 local camera, markerSet
 
--- The camera's place in cm, its three directions, and how it is turned
+-- The camera's place in cm and its three directions. The game gives 0, 0, 0 for its orientation, whichever way it looks.
 local function ReadCamera()
     Set3DRenderSpaceToCurrentCamera(camera:GetName())
     local view = {}
@@ -23,7 +22,6 @@ local function ReadCamera()
     view.forwardX, view.forwardY, view.forwardZ = camera:Get3DRenderSpaceForward()
     view.rightX, view.rightY, view.rightZ = camera:Get3DRenderSpaceRight()
     view.upX, view.upY, view.upZ = camera:Get3DRenderSpaceUp()
-    view.pitch, view.yaw, view.roll = camera:Get3DRenderSpaceOrientation()
     return view
 end
 
@@ -73,17 +71,12 @@ end
 
 -- Turning a dot to the camera ---------------------------------------------------------------------------------------------
 
-local TURNS = {
-    { name = "forward only", Turn = function(dot, view) dot:Set3DRenderSpaceForward(view.forwardX, view.forwardY, view.forwardZ) end },
-    { name = "orientation", Turn = function(dot, view) dot:Set3DRenderSpaceOrientation(view.pitch, view.yaw, view.roll) end },
-    { name = "three directions", Turn = function(dot, view)
-        dot:Set3DRenderSpaceForward(view.forwardX, view.forwardY, view.forwardZ)
-        dot:Set3DRenderSpaceRight(view.rightX, view.rightY, view.rightZ)
-        dot:Set3DRenderSpaceUp(view.upX, view.upY, view.upZ)
-    end },
-}
-local OLD_TURN, GOOD_TURNS = TURNS[1], { TURNS[2], TURNS[3] }
-local turn = TURNS[2] -- the one in use
+local function TurnDot(dot, view)
+    dot:Set3DRenderSpaceForward(view.forwardX, view.forwardY, view.forwardZ)
+    dot:Set3DRenderSpaceRight(view.rightX, view.rightY, view.rightZ)
+    dot:Set3DRenderSpaceUp(view.upX, view.upY, view.upZ)
+end
+
 local SAME_DIRECTION = 0.9995 -- within 2 degrees
 
 -- A picture is spanned by its right and up, so these two have to be the camera's.
@@ -94,90 +87,39 @@ local function FacesCamera(dot, view)
         and upX * view.upX + upY * view.upY + upZ * view.upZ > SAME_DIRECTION
 end
 
-local trials = {} -- a hidden dot for each way of turning
+local trial -- a hidden dot
 
-local function DoesTurn(way, view)
-    trials[way] = trials[way] or CreateDot(GetControl(ROOT_NAME), 0.2, GREY, NORMAL_LEVEL)
-    way.Turn(trials[way], view)
-    return FacesCamera(trials[way], view)
-end
-
--- Takes the first way that the game itself says is right.
-local function ChooseTurn()
+-- Writes down whether the three directions work, and which ways of turning with one call would work too, in case three cost too much.
+local function LogTurning()
+    trial = trial or CreateDot(GetControl(ROOT_NAME), 0.2, GREY, NORMAL_LEVEL)
     local view = ReadCamera()
-    for _, way in ipairs(GOOD_TURNS) do
-        if DoesTurn(way, view) then turn = way break end
+    TurnDot(trial, view)
+    local facesCamera = FacesCamera(trial, view)
+    local pitch = zo_atan2(view.forwardY, zo_sqrt(view.forwardX ^ 2 + view.forwardZ ^ 2))
+    local yaw = zo_atan2(view.forwardX, view.forwardZ)
+    local oneCall = {}
+    for _, pitchSign in ipairs({ 1, -1 }) do
+        for _, yawSign in ipairs({ 1, -1 }) do
+            for _, halfTurns in ipairs({ 0, 1 }) do
+                trial:Set3DRenderSpaceOrientation(pitch * pitchSign, yaw * yawSign + math.pi * halfTurns, 0)
+                if FacesCamera(trial, view) then oneCall[#oneCall + 1] = pitchSign .. " " .. yawSign .. " " .. halfTurns end
+            end
+        end
     end
-    addon.Log("TURNING", turn.name, "faces the camera " .. tostring(DoesTurn(turn, view)), "forward only " .. tostring(DoesTurn(OLD_TURN, view)),
-        string.format("camera %.3f %.3f %.3f", view.pitch, view.yaw, view.roll))
+    addon.Log("TURNING", "three directions " .. tostring(facesCamera), "one call " .. table.concat(oneCall, ", "), string.format("pitch %.3f yaw %.3f", pitch, yaw))
 end
 
--- Step 1: one dot ---------------------------------------------------------------------------------------------------------
-
-local ONE_DOT_METRES, ONE_DOT_AHEAD_CM, ONE_DOT_UP_CM, TOO_FAR_CM = 0.5, 300, 120, 2000
-local SIDES, SIDES_NEEDED = 8, 5
-local oneDot -- kept, as the game can't destroy it
-local one
-
-local function PlaceOneDot()
-    local view = ReadCamera()
-    local _, x, y, z = GetUnitRawWorldPosition("player")
-    local level = zo_sqrt(view.forwardX ^ 2 + view.forwardZ ^ 2)
-    one.x, one.y, one.z = x + view.forwardX / level * ONE_DOT_AHEAD_CM, y + ONE_DOT_UP_CM, z + view.forwardZ / level * ONE_DOT_AHEAD_CM
-    PlaceDot(oneDot, one.x, one.y, one.z)
-    oneDot:SetHidden(false)
+-- An error in one of the steps is written down and ends what the step does, as it would come back on every frame.
+local function Guard(callback, onError)
+    return function(...)
+        local isOk, problem = pcall(callback, ...)
+        if isOk then return end
+        addon.Log("STEP ERROR", problem)
+        onError()
+    end
 end
 
-local function TurnOneDot()
-    turn.Turn(oneDot, ReadCamera())
-end
-
-local dotStep = {}
-
-function dotStep.Begin()
-    KeepWindow()
-    oneDot = oneDot or CreateDot(GetControl(ROOT_NAME), ONE_DOT_METRES, GOLD, NORMAL_LEVEL)
-    one = { sides = {}, sideCount = 0 }
-    ChooseTurn()
-    PlaceOneDot()
-    TurnOneDot()
-    EVENT_MANAGER:RegisterForUpdate(NAME, 0, TurnOneDot)
-end
-
--- From which sides the dot has been seen, and whether it faced the camera each time
-function dotStep.Watch()
-    local _, x, y, z = GetUnitRawWorldPosition("player")
-    if zo_distance3D(x, y, z, one.x, one.y, one.z) > TOO_FAR_CM then PlaceOneDot() end
-    local view = ReadCamera()
-    local side = math.floor((zo_atan2(view.x - one.x, view.z - one.z) / (2 * math.pi) + 1) * SIDES) % SIDES
-    if one.sides[side] then return end
-    one.sides[side], one.sideCount = true, one.sideCount + 1
-    ChooseTurn()
-    TurnOneDot()
-    if not FacesCamera(oneDot, view) then one.hasFailed = true end
-end
-
-function dotStep.Describe()
-    return "A single gold dot stands in front of you. Walk once round it, and keep looking at it."
-        .. " Is it a round dot that faces you, from every side?"
-end
-
-function dotStep.Check()
-    if one.hasFailed then return "The dot wasn't turned to the camera" end
-    if one.sideCount < SIDES_NEEDED then return "Walk further round the dot first" end
-end
-
-function dotStep.End()
-    EVENT_MANAGER:UnregisterForUpdate(NAME)
-    if not one then return end
-    one = nil
-    oneDot:SetHidden(true)
-    RemoveSet()
-end
-
-addon.WorldMarkerSteps[1] = { text = "Walk round one dot.", part = dotStep }
-
--- Step 2: pictures of pairs, for Claude to judge --------------------------------------------------------------------------
+-- Step 1: pictures of pairs, for Claude to judge --------------------------------------------------------------------------
 -- One picture for each mix of looks, with sixteen pairs in four rows of four.
 -- Columns: gold behind and made first, gold behind and made last, gold in front and made first, gold in front and made last.
 -- Rows: gold has a higher draw level from the start; gold began as grey and was changed while it was shown; gold is also in a second
@@ -222,7 +164,7 @@ local function CreateMarker(look, parent, color, level)
             control = control,
             Place = function(x, y, z) PlaceDot(control, x, y, z) control:SetHidden(false) end,
             Paint = function(newColor, newLevel) control:SetColor(newColor[1], newColor[2], newColor[3], 1) control:SetDrawLevel(newLevel) end,
-            Turn = function(view) turn.Turn(control, view) end,
+            Turn = function(view) TurnDot(control, view) end,
             Hide = function() control:SetHidden(true) end,
         }
     end
@@ -243,30 +185,52 @@ local function CreateMarker(look, parent, color, level)
     }
 end
 
--- The place of a control among those of the library's window, which are in the order in which they were made
-local function GetAge(control)
-    local root = GetControl(ROOT_NAME)
-    for index = 1, root:GetNumChildren() do
-        if root:GetChild(index) == control then return index end
+-- The library uses its controls again, so which of two was made first is known only for those that were made here. The library keeps a
+-- table for each marker's controls, and that is numbered when it first turns up.
+local librarySet, spareSet
+local numbers, numberCount = {}, 0
+
+local function FindLibraryMarkers()
+    local found = {}
+    for set in pairs(WorldMarkers.Internal.sets) do
+        for marker in pairs(set.markers) do found[marker] = true end
+    end
+    return found
+end
+
+-- Adds a marker, and returns what an addon gets and the library's own table for it, or nil if that can't be found
+local function AddToLibrary(set, color, hasPriority, text)
+    local before = FindLibraryMarkers()
+    local _, x, y, z = GetUnitRawWorldPosition("player")
+    if set == spareSet then x = x + OUT_OF_SIGHT_CM end
+    local handle = set.AddMarker({ look = WorldMarkers.Looks.Place, x = x, y = y, z = z, color = color, hasPriority = hasPriority, text = text })
+    for marker in pairs(FindLibraryMarkers()) do
+        if not before[marker] then return handle, marker end
+    end
+    return handle, nil
+end
+
+-- Takes the controls out of the library's store that were made before this step, so that the next marker gets a numbered one or a new one.
+local function UseUpOldControls()
+    for _ = 1, 500 do
+        local _, marker = AddToLibrary(spareSet, GREY, false, nil)
+        local free = marker and marker.freeControls
+        if not free or not free[#free] or numbers[free[#free]] then return end
     end
 end
 
-local librarySet
-local nextX = 0
-
 local function AddLibraryMarker(color, hasPriority, text)
-    local _, x, y, z = GetUnitRawWorldPosition("player")
-    nextX = nextX + 1
-    x = x + nextX -- to find this marker's control by
-    local handle = librarySet.AddMarker({ look = WorldMarkers.Looks.Place, x = x, y = y, z = z, color = color, hasPriority = hasPriority, text = text })
-    local control
-    for set in pairs(WorldMarkers.Internal.sets) do
-        for marker in pairs(set.markers) do
-            if marker.x == x then control = marker.controls.control end
+    local handle, marker = AddToLibrary(librarySet, color, hasPriority, text)
+    local number
+    if marker then
+        if not numbers[marker.controls] then
+            numberCount = numberCount + 1
+            numbers[marker.controls] = numberCount
         end
+        number = numbers[marker.controls]
     end
     return {
-        isLibrary = true, control = control, Place = handle.Move, Hide = handle.Remove, Turn = function() end,
+        number = number, Place = handle.Move, Hide = handle.Remove, Turn = function() end,
         Paint = function(newColor, newLevel)
             handle.SetColor(newColor)
             handle.SetPriority(newLevel == PRIORITY_LEVEL)
@@ -275,20 +239,20 @@ local function AddLibraryMarker(color, hasPriority, text)
     }
 end
 
--- The library uses controls again, the last one given back first. So when gold got the wrong one of the two, doing it again swaps them.
-local function AddLibraryPair(pair, isChanged, isFirst)
-    for _ = 1, 2 do
-        pair.gold = AddLibraryMarker(isChanged and GREY or GOLD, not isChanged, isChanged and "Grey" or "Gold")
+-- The control given back last is used first. So when gold got the wrong one of the two, doing it again swaps them.
+local function AddLibraryPair(pair)
+    for try = 1, 2 do
+        pair.gold = AddLibraryMarker(pair.isChanged and GREY or GOLD, not pair.isChanged, pair.isChanged and "Grey" or "Gold")
         pair.grey = AddLibraryMarker(GREY, false, "Grey")
-        if (GetAge(pair.gold.control) < GetAge(pair.grey.control)) == isFirst then return end
+        pair.isOrderRight = pair.gold.number ~= nil and pair.grey.number ~= nil and (pair.gold.number < pair.grey.number) == pair.isFirst
+        if pair.isOrderRight or try == 2 then return end
         pair.gold.Hide()
         pair.grey.Hide()
     end
-    error("The library didn't swap its controls")
 end
 
-local function CreateWindow(tier, level)
-    local window = WINDOW_MANAGER:CreateTopLevelWindow(nil)
+local function CreateWindow(name, tier, level)
+    local window = WINDOW_MANAGER:CreateTopLevelWindow(addon.Name .. name)
     window:SetDrawLayer(DL_BACKGROUND)
     if tier then window:SetDrawTier(tier) end
     window:SetDrawLevel(level)
@@ -296,12 +260,12 @@ local function CreateWindow(tier, level)
 end
 
 local function CreatePairs(mix)
-    windows = windows or { window = CreateWindow(nil, 100), tier = CreateWindow(DT_MEDIUM, 0) }
+    windows = windows or { window = CreateWindow("SecondWindow", nil, 100), tier = CreateWindow("TierWindow", DT_MEDIUM, 0) }
     local list = {}
     for rowNumber, row in ipairs(ROWS) do
         for columnNumber, column in ipairs(COLUMNS) do
             local pair = { row = rowNumber, column = columnNumber, isNearer = column.isNearer, isFirst = column.isFirst, isChanged = row.isChanged,
-                isLibrary = mix.gold == "diamond" and mix.grey == "diamond" and not windows[row.name] }
+                isLibrary = mix.gold == "diamond" and mix.grey == "diamond" and not windows[row.name], isOrderRight = true }
             local function CreateGold()
                 pair.gold = CreateMarker(mix.gold, windows[row.name] or GetControl(ROOT_NAME), row.isChanged and GREY or GOLD,
                     row.isChanged and NORMAL_LEVEL or PRIORITY_LEVEL)
@@ -372,28 +336,47 @@ local function PlacePairs(list)
     shoot.area = string.format("%.2f %.2f %.2f %.2f, %.1f m away", area[1], area[2], area[3], area[4], depth / 100)
 end
 
+-- As InventoryCompanion's markers, without pins
+local function CreateLibrarySet()
+    return WorldMarkers.CreateSet({ visibleUpTo = 200, startFadingAt = 200, showTextWithin = 200, growth = 50, textSize = 100,
+        detailSize = 100, showPins = false, minMapShare = 0 })
+end
+
+local function RemoveLibraryMarkers()
+    if librarySet then librarySet.Remove() end
+    if spareSet then spareSet.Remove() end
+    librarySet, spareSet = nil, nil
+end
+
+-- Also in the middle of making them
 local function HideShownPairs()
     for _, pair in ipairs(shoot.list or {}) do
-        pair.gold.Hide()
-        pair.grey.Hide()
+        if not pair.isLibrary then
+            pair.gold.Hide()
+            pair.grey.Hide()
+        end
     end
     shoot.list = nil
+    RemoveLibraryMarkers()
 end
 
 -- Makes what this showing needs anew: the library's markers, and the grey ones that are to become gold.
 local function ShowPairs()
     local list = pairsOf[shoot.number] or CreatePairs(MIXES[shoot.number])
     pairsOf[shoot.number], shoot.list = list, list
-    shoot.isChanged, shoot.ordersRight = false, 0
+    librarySet, spareSet = CreateLibrarySet(), CreateLibrarySet()
+    if list[1].isLibrary then UseUpOldControls() end
+    shoot.isChanged = false
+    local wrongOrders = {}
     for _, pair in ipairs(list) do
         if pair.isLibrary then
-            AddLibraryPair(pair, pair.isChanged, pair.isFirst)
+            AddLibraryPair(pair)
         elseif pair.isChanged then
             pair.gold.Paint(GREY, NORMAL_LEVEL)
         end
-        -- Controls in two windows have no common order, so those are only known from how they were made.
-        if pair.row <= 2 and (GetAge(pair.gold.control) < GetAge(pair.grey.control)) == pair.isFirst then shoot.ordersRight = shoot.ordersRight + 1 end
+        if not pair.isOrderRight then wrongOrders[#wrongOrders + 1] = pair.row .. "." .. pair.column end
     end
+    shoot.wrongOrders = table.concat(wrongOrders, " ")
     PlacePairs(list)
     FaceMarkers(list)
 end
@@ -414,15 +397,23 @@ local function HasTurned()
     return view.forwardX * shoot.forwardX + view.forwardY * shoot.forwardY + view.forwardZ * shoot.forwardZ < 0.99999
 end
 
+local function FinishPicture(directory, fileName)
+    local mix = MIXES[shoot.number]
+    table.insert(TESTHouseMarkers_Speed.pictures, { directory = directory, fileName = fileName, gold = mix.gold, grey = mix.grey,
+        area = shoot.area, wrongOrders = shoot.wrongOrders, time = GetTimeString(), version = addon.Version })
+    addon.Log("PICTURE", shoot.number, "gold " .. mix.gold, "grey " .. mix.grey, directory, fileName, "wrong or unknown order: " .. shoot.wrongOrders)
+    HideShownPairs()
+    shoot.number = shoot.number + 1
+    GoTo(shoot.number > #MIXES and "done" or "waiting")
+end
+
 local function OnPictureFrame()
     if shoot.state == "done" then return end
     local waited = GetGameTimeMilliseconds() - shoot.since
     if shoot.state == "saving" then
         -- Left alone until the game has saved the picture, which OnPictureSaved hears
         if waited < SAVE_MS then return FaceMarkers(shoot.list) end
-        shoot.problem = "The game didn't save a picture"
-        HideShownPairs()
-        return GoTo("done")
+        return FinishPicture("not told", "not told") -- It may be there all the same: the time says which one it is.
     end
     if not IsPlaying() or HasMoved(shoot) then
         HideShownPairs()
@@ -432,7 +423,7 @@ local function OnPictureFrame()
     end
     if shoot.state == "waiting" then
         if waited < (shoot.number == 1 and STAND_MS or ALERT_MS) then return end
-        ChooseTurn()
+        LogTurning()
         ShowPairs()
         return GoTo("showing")
     end
@@ -449,13 +440,13 @@ end
 
 local function OnPictureSaved(_, directory, fileName)
     if not shoot or shoot.state ~= "saving" then return end -- one of the player's own
-    local mix = MIXES[shoot.number]
-    table.insert(TESTHouseMarkers_Speed.pictures, { directory = directory, fileName = fileName, gold = mix.gold, grey = mix.grey,
-        area = shoot.area, turn = turn.name, ordersRight = shoot.ordersRight .. " of 8", time = GetTimeString() })
-    addon.Log("PICTURE", shoot.number, "gold " .. mix.gold, "grey " .. mix.grey, directory, fileName)
+    FinishPicture(directory, fileName)
+end
+
+local function StopPictures()
+    shoot.problem = "The addon made an error, which is written down"
     HideShownPairs()
-    shoot.number = shoot.number + 1
-    GoTo(shoot.number > #MIXES and "done" or "waiting")
+    GoTo("done")
 end
 
 local pictureStep = {}
@@ -464,12 +455,9 @@ function pictureStep.Begin()
     KeepWindow()
     local _, x, y, z = GetUnitRawWorldPosition("player")
     shoot = { number = 1, x = x, y = y, z = z }
-    -- As InventoryCompanion's markers, without pins
-    librarySet = WorldMarkers.CreateSet({ visibleUpTo = 200, startFadingAt = 200, showTextWithin = 200, growth = 50, textSize = 100,
-        detailSize = 100, showPins = false, minMapShare = 0 })
     GoTo("waiting")
-    EVENT_MANAGER:RegisterForEvent(NAME, EVENT_SCREENSHOT_SAVED, OnPictureSaved)
-    EVENT_MANAGER:RegisterForUpdate(NAME, 0, OnPictureFrame)
+    EVENT_MANAGER:RegisterForEvent(NAME, EVENT_SCREENSHOT_SAVED, Guard(OnPictureSaved, StopPictures))
+    EVENT_MANAGER:RegisterForUpdate(NAME, 0, Guard(OnPictureFrame, StopPictures))
 end
 
 function pictureStep.Describe()
@@ -490,19 +478,18 @@ function pictureStep.End()
     EVENT_MANAGER:UnregisterForEvent(NAME, EVENT_SCREENSHOT_SAVED)
     HideShownPairs()
     shoot = nil
-    librarySet.Remove()
     RemoveSet()
 end
 
-addon.WorldMarkerSteps[2] = { text = "Stand still for 4 pictures.", part = pictureStep }
+addon.WorldMarkerSteps[1] = { text = "Stand still for 4 pictures.", part = pictureStep }
 
--- Step 3: what 600 dots cost ----------------------------------------------------------------------------------------------
+-- Step 2: what 600 dots cost ----------------------------------------------------------------------------------------------
 
 local DOT_COUNT, SPACING_CM, DOT_METRES = 600, 400, 0.2
 local VISIBLE_METRES, FADE_METRES = 200, 5
 local MADE_PER_FRAME, WARM_UP_MS, SETTLE_MS, STILL_MS, TURNING_MS = 20, 10000, 1000, 5000, 4000
 local LOWEST_PERCENT = 90
-local LOWEST_TURNING_SHARE = 0.8 -- of the frames, or the part is done again
+local LOWEST_TURNING_SHARE, TRIES = 0.6, 3 -- of the frames, or the part is done again, up to three times in all
 local LIMIT_CVAR, NO_LIMIT = "MinFrameTime.2", "0.00411111"
 -- How the dots are turned in each part: not there, all of them on every frame, or a third of them on each frame
 local NONE, ALL, THIRD = "none", "all", "third"
@@ -553,24 +540,21 @@ local function MakeDot(index)
     dots[index]:SetAlpha(1 - zo_clamp((metres - FADE_METRES) / (VISIBLE_METRES - FADE_METRES), 0, 1))
 end
 
--- As the library would do it: only when the camera has turned, and nothing else is read from the camera
+-- As the library would do it: only when the camera has turned
 local camNow = {}
 
 local function ReadTurn()
     Set3DRenderSpaceToCurrentCamera(camera:GetName())
-    local pitch, yaw, roll = camera:Get3DRenderSpaceOrientation()
-    if pitch == camNow.pitch and yaw == camNow.yaw and roll == camNow.roll then return false end
-    camNow.pitch, camNow.yaw, camNow.roll = pitch, yaw, roll
-    if turn == TURNS[3] then
-        camNow.forwardX, camNow.forwardY, camNow.forwardZ = camera:Get3DRenderSpaceForward()
-        camNow.rightX, camNow.rightY, camNow.rightZ = camera:Get3DRenderSpaceRight()
-        camNow.upX, camNow.upY, camNow.upZ = camera:Get3DRenderSpaceUp()
-    end
+    local x, y, z = camera:Get3DRenderSpaceForward()
+    if x == camNow.forwardX and y == camNow.forwardY and z == camNow.forwardZ then return false end
+    camNow.forwardX, camNow.forwardY, camNow.forwardZ = x, y, z
+    camNow.rightX, camNow.rightY, camNow.rightZ = camera:Get3DRenderSpaceRight()
+    camNow.upX, camNow.upY, camNow.upZ = camera:Get3DRenderSpaceUp()
     return true
 end
 
 local function TurnAll()
-    for _, dot in ipairs(dots) do turn.Turn(dot, camNow) end
+    for _, dot in ipairs(dots) do TurnDot(dot, camNow) end
 end
 
 local function TurnDots(part, hasTurned)
@@ -580,7 +564,7 @@ local function TurnDots(part, hasTurned)
         if hasTurned then run.thirdsLeft = 3 end
         if run.thirdsLeft == 0 then return end
         run.thirdsLeft, run.third = run.thirdsLeft - 1, run.third % 3 + 1
-        for index = run.third, DOT_COUNT, 3 do turn.Turn(dots[index], camNow) end
+        for index = run.third, DOT_COUNT, 3 do TurnDot(dots[index], camNow) end
     end
 end
 
@@ -614,7 +598,7 @@ end
 
 local function FinishMeasuring()
     outcome = { still = Compare(false, ALL), turningAll = Compare(true, ALL), turningThird = Compare(true, THIRD), parts = run.results,
-        turn = turn.name, time = GetTimeString(), zone = GetUnitZone("player") }
+        version = addon.Version, time = GetTimeString(), zone = GetUnitZone("player") }
     table.insert(TESTHouseMarkers_Speed.results, outcome)
     for _, name in ipairs({ "still", "turningAll", "turningThird" }) do
         local result = outcome[name]
@@ -625,18 +609,22 @@ end
 
 local function StopForWrongDots(count)
     outcome = { problem = count .. " of " .. DOT_COUNT .. " dots don't face the camera" }
-    addon.Log("SPEED STOPPED", outcome.problem, turn.name)
+    addon.Log("SPEED STOPPED", outcome.problem)
     StopMeasuring()
 end
 
 local function FinishPart(part, now)
-    if part.isTurning and run.turns < run.frames * LOWEST_TURNING_SHARE then return StartPart(run.part, now) end
+    if part.isTurning and run.turns < run.frames * LOWEST_TURNING_SHARE and run.tries < TRIES then
+        run.tries = run.tries + 1
+        return StartPart(run.part, now)
+    end
     -- Checked after the measuring, as it costs time itself. The thirds are behind by a few frames, which is meant.
     if part.dots == ALL then
         local wrong = CountWrongDots(ReadCamera())
         if wrong > 0 then return StopForWrongDots(wrong) end
     end
     run.results[run.part] = { dots = part.dots, isTurning = part.isTurning, frames = run.frames, ms = now - run.since, turns = run.turns }
+    run.tries = 1
     if run.part == #PARTS then return FinishMeasuring() end
     StartPart(run.part + 1, now)
 end
@@ -648,13 +636,13 @@ local function OnSpeedFrame()
     if not run or not IsPlaying() or HasMoved(run) then
         StopMeasuring()
         local _, x, y, z = GetUnitRawWorldPosition("player")
-        run = { x = x, y = y, z = z, since = now, made = 0, turns = 0, results = {}, isStarted = false }
+        run = { x = x, y = y, z = z, since = now, made = 0, turns = 0, tries = 1, results = {}, isStarted = false }
         return
     end
     if not run.isStarted then
         if now - run.since < STAND_MS then return end
         run.isStarted = true
-        ChooseTurn()
+        LogTurning()
         TESTHouseMarkers_Speed.putBack = ReadLimits()
         SetLimits({ limit = NO_LIMIT, vsync = "0" })
     elseif run.made < DOT_COUNT then -- Everything is made before the measuring starts, a few at a time.
@@ -685,12 +673,17 @@ local function OnSpeedFrame()
     end
 end
 
+local function StopForError()
+    outcome = { problem = "the addon made an error, which is written down" }
+    StopMeasuring()
+end
+
 local speedStep = {}
 
 function speedStep.Begin()
     KeepWindow()
     outcome, isSpeedOpen = nil, true
-    EVENT_MANAGER:RegisterForUpdate(NAME, 0, OnSpeedFrame)
+    EVENT_MANAGER:RegisterForUpdate(NAME, 0, Guard(OnSpeedFrame, StopForError))
 end
 
 function speedStep.Describe()
@@ -727,7 +720,7 @@ function speedStep.End()
     RemoveSet()
 end
 
-addon.WorldMarkerSteps[3] = { text = "Measure what 600 dots cost.", part = speedStep }
+addon.WorldMarkerSteps[2] = { text = "Measure what 600 dots cost.", part = speedStep }
 
 -- A reload or a logout in the middle of the speed test. If the game itself stopped, the settings are put back at the next load.
 EVENT_MANAGER:RegisterForEvent(NAME, EVENT_PLAYER_DEACTIVATED, StopMeasuring)

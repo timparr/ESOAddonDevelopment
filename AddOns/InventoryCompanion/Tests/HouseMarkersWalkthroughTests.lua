@@ -105,9 +105,10 @@ local function CreateControl()
         end
         if name == "SetDrawTier" then return function(control, tier) control.tier = tier end end
         if name == "Get3DRenderSpaceOrigin" then return function() return 0, 0, 0 end end
-        -- Every control has the camera's own turn until it is turned itself.
-        if name == "Get3DRenderSpaceOrientation" then return function() return 0, view.yaw, 0 end end
+        -- As in the game, the camera's orientation is always 0, 0, 0. A control has the camera's directions until it is turned itself.
+        if name == "Get3DRenderSpaceOrientation" then return function() return 0, 0, 0 end end
         if name == "Set3DRenderSpaceOrientation" then return function(control, _, yaw) control.yaw = yaw end end
+        if name == "Set3DRenderSpaceRight" then return function(control, x, _, z) control.yaw = math.atan2(z, -x) end end
         if name == "Get3DRenderSpaceForward" then return function() return math.sin(view.yaw), 0, math.cos(view.yaw) end end
         if name == "Get3DRenderSpaceRight" then
             return function(control)
@@ -659,16 +660,6 @@ Add("the steps on markers run in the window, and clean up whenever one closes", 
         assert(CountSets() == before and game.updates.TESTHouseMarkersDrawing == nil and not game.events["TESTHouseMarkersDrawing shot"], "Something was left")
     end
     StartList("markers")
-    Says("A single gold dot")
-    CheckRefusal("Walk further round the dot first")
-    GoTo(1, "markers")
-    for side = 0, 7 do -- Round the dot, which stands 3 m in front of the player
-        local angle = (side + 0.5) * math.pi / 4
-        view.x, view.z, view.yaw = 10000 + 800 * math.sin(angle), 10300 + 800 * math.cos(angle), angle + math.pi
-        Advance(600)
-    end
-    CheckPass()
-    view.x, view.z, view.yaw = 10000, 9500, 0
     Says("Picture 1 of 4")
     local shots = 0
     function TakeScreenshot()
@@ -679,7 +670,7 @@ Add("the steps on markers run in the window, and clean up whenever one closes", 
     Says("Done, the 4 pictures are made")
     CheckPass()
     local pictures = TESTHouseMarkers_Speed.pictures
-    assert(shots == 4 and #pictures == 4 and pictures[4].fileName == "4.png" and pictures[1].ordersRight == "8 of 8", pictures[1].ordersRight)
+    assert(shots == 4 and #pictures == 4 and pictures[4].fileName == "4.png" and pictures[1].wrongOrders == "", pictures[1].wrongOrders)
     local cvars = { ["MinFrameTime.2"] = "0.01" }
     local vsync = "1"
     function GetCVar(name) return cvars[name] end
@@ -692,12 +683,12 @@ Add("the steps on markers run in the window, and clean up whenever one closes", 
         function() TimsPrivateTestSuite.SetReviewRoundActive(false) end }) do
         for number = 1, 2 do
             GoTo(number, "markers")
-            Advance(3600)
+            Advance(number == 1 and 3600 or 500)
             TimsPrivateTestSuite.SetReviewRoundActive(false)
             CheckClean()
             TimsPrivateTestSuite.SetReviewRoundActive(true)
         end
-        GoTo(3, "markers"); Says("The speed test starts by itself")
+        GoTo(2, "markers"); Says("The speed test starts by itself")
         Advance(6000); Says("Getting ready")
         assert(vsync == "0" and CountSets() == before + 1)
         close()

@@ -2,8 +2,8 @@
 ## Title: TEST House markers
 ## Description: Temporary guided test of InventoryCompanion's house markers. Delete it afterwards.
 ## Author: @Tim-P
-## Version: 2.2.0
-## AddOnVersion: 20200
+## Version: 2.2.1
+## AddOnVersion: 20201
 ## DependsOn: InventoryCompanion LibMapPins-1.0 LibCustomMenu MasterMerchant
 ## OptionalDependsOn: TimsPrivateTestSuite
 ## SavedVariables: TESTHouseMarkers_Diagnostics TESTHouseMarkers_Log TESTHouseMarkers_Speed
