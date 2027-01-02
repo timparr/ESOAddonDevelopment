@@ -68,7 +68,22 @@ local function CreateControl()
         if name == "SetHandler" then return function(control, _, handler) control.handler = handler end end
         if name == "IsControlHidden" then return function() return true end end
         if name == "IsHidden" then return function(control) return control.isHidden == true end end
-        if name == "GetNumChildren" then return function() return 0 end end
+        -- As in the game: one more child than GetChild gives, for a part that addons may not have
+        if name == "GetNumChildren" then
+            return function(control)
+                local count = 1
+                for _ in pairs(control.children) do count = count + 1 end
+                return count
+            end
+        end
+        if name == "GetChild" then
+            return function(control, index)
+                local names = {}
+                for child in pairs(control.children) do names[#names + 1] = child end
+                table.sort(names)
+                return control.children[names[index - 1]]
+            end
+        end
         if name == "SetDimensions" then return function(control, width, height) control.width, control.height = width, height end end
         if name == "GetDimensions" then return function(control) return control.width, control.height end end
         if name == "GetWidth" then return function(control) return control.width end end
@@ -584,6 +599,9 @@ end)
 Add("the window makes room for what a step is about, and never under the mouse", function()
     Start()
     local window = TimsPrivateTestSuiteMinimized
+    for _, name in ipairs({ "Instructions", "FailureNote", "FailureNoteBackdrop", "Pass", "Fail" }) do
+        assert(window:GetNamedChild(name).tier == DT_HIGH, name .. " stays behind the game's windows")
+    end
     assert(window.tier == DT_HIGH and window.width == 720 and window.height == 215)
     Put(BAG_BACKPACK, 0, "Ore", 5)
     GoTo(1, "menu")

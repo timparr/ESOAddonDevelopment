@@ -346,7 +346,7 @@ on 2 January 2027, and found them good. That ends the final review. The mends:
 
 After the mends, 686 offline tests pass, and `Check-Loading.py` still names exactly the expected 12 names.
 
-### One guided test for the whole round (version 2.0.0)
+### One guided test for the whole round (version 2.0.1)
 
 `TESTHouseMarkers` now holds everything that Tim does in the game, also for timparr/Issues#277, #279 and #280. Its lists, in order: Colours (8 steps) and Speed (1), which the session for
 timparr/Issues#277 wrote in `WorldMarkers.lua`, Menu (3), and House (5).

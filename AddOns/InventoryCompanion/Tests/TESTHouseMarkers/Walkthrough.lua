@@ -124,10 +124,14 @@ function TESTWalkthrough_Create(addon)
         if text then reviewtests.ShowStepText(text) end
     end
 
-    -- Above the game's own windows, each part by itself, as the tester gives the note a low tier of its own
+    -- Above the game's own windows, each part by itself, as the tester gives the note a low tier of its own. GetChild gives
+    -- nothing for a child that addons may not have, though GetNumChildren counts it.
     local function RaiseAboveGameWindows(control)
         control:SetDrawTier(DT_HIGH)
-        for index = 1, control:GetNumChildren() do RaiseAboveGameWindows(control:GetChild(index)) end
+        for index = 1, control:GetNumChildren() do
+            local child = control:GetChild(index)
+            if child then RaiseAboveGameWindows(child) end
+        end
     end
 
     local function CountCovered(controls, left, top, width, height)
