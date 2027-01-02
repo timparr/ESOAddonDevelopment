@@ -3,6 +3,7 @@
 local world = HouseMarkersWorld
 local Advance, Put = world.Advance, world.Put
 EVENT_ADD_ON_LOADED, EVENT_OPEN_BANK, EVENT_LUA_ERROR, EVENT_PLAYER_DEACTIVATED = "loaded", "bank opened", "lua error", "left"
+EVENT_SCREENSHOT_SAVED, DT_MEDIUM = "shot", 1
 TEXT_WRAP_MODE_WORD, TOPLEFT, DT_HIGH = 1, 1, 2
 ITEMTYPE_FOOD, ITEMTYPE_DRINK, ITEM_FUNCTIONAL_QUALITY_ARCANE = 4, 12, 3
 MM_STATS_TO_CHAT, MM_POPUP_ITEM_DATA, MasterMerchant = "MM Price to Chat", "Popup Item Data", {}
@@ -42,8 +43,9 @@ function GetNextVirtualBagSlotId(slot)
 end
 function ZO_Inventory_GetBagAndIndex(slotControl) return slotControl.bagId, slotControl.slot end
 
--- A camera 5 m behind the player, looking along z, for the steps about colours
-function GuiRender3DPositionToWorldPosition() return 10000, 1100, 9500 end
+-- The camera for the steps on markers, 5 m behind the player and looking along z
+local view
+function GuiRender3DPositionToWorldPosition() return view.x, 1100, view.z end
 function GetWorldDimensionsOfViewFrustumAtDepth(depth) return depth * 1.6, depth * 0.9 end
 function zo_clamp(value, low, high) return math.max(low, math.min(high, value)) end
 SCENE_MANAGER = SCENE_MANAGER or {}
@@ -83,7 +85,7 @@ local function CreateControl()
             return function(control, index)
                 local names = {}
                 for child in pairs(control.children) do names[#names + 1] = child end
-                table.sort(names)
+                table.sort(names, function(one, other) return tostring(one) < tostring(other) end)
                 return control.children[names[index - 1]]
             end
         end
@@ -103,9 +105,18 @@ local function CreateControl()
         end
         if name == "SetDrawTier" then return function(control, tier) control.tier = tier end end
         if name == "Get3DRenderSpaceOrigin" then return function() return 0, 0, 0 end end
-        if name == "Get3DRenderSpaceForward" then return function() return 0, 0, 1 end end
-        if name == "Get3DRenderSpaceRight" then return function() return 1, 0, 0 end end
+        -- Every control has the camera's own turn until it is turned itself.
+        if name == "Get3DRenderSpaceOrientation" then return function() return 0, view.yaw, 0 end end
+        if name == "Set3DRenderSpaceOrientation" then return function(control, _, yaw) control.yaw = yaw end end
+        if name == "Get3DRenderSpaceForward" then return function() return math.sin(view.yaw), 0, math.cos(view.yaw) end end
+        if name == "Get3DRenderSpaceRight" then
+            return function(control)
+                local yaw = rawget(control, "yaw") or view.yaw
+                return -math.cos(yaw), 0, math.sin(yaw)
+            end
+        end
         if name == "Get3DRenderSpaceUp" then return function() return 0, 1, 0 end end
+        if name == "GetName" then return function() return "a control" end end
         return function() end
     end })
 end
@@ -122,6 +133,22 @@ function MouseIsOver() return isMouseOnWindow end
 
 -- The player's own house with two chests, an assistant and the vault, and a review that has started
 local function Start()
+    local named = {}
+    view = { x = 10000, z = 9500, yaw = 0 }
+    WINDOW_MANAGER = {
+        CreateTopLevelWindow = function(_, name)
+            local window = CreateControl()
+            if name then named[name] = window end
+            return window
+        end,
+        CreateControl = function(_, _, parent)
+            local control = CreateControl()
+            local children = parent.children
+            if children then children[string.format("%05d", parent:GetNumChildren())] = control end -- In the order of making
+            return control
+        end,
+    }
+    GetControl = function(name) return named[name] end
     world.Start()
     local game = world.GetGame()
     game.pinControl = CreateWindow(300, 100, 20, 20, true)
@@ -135,9 +162,6 @@ local function Start()
     ZO_CraftBag, ZO_HouseBank = CreateWindow(1300, 100, 565, 800, true), CreateWindow(1300, 100, 565, 800, true)
     ZO_Menu.items = {}
     ZO_InventorySlot_ShowContextMenu = function() end
-    WINDOW_MANAGER = { CreateControl = CreateControl, CreateTopLevelWindow = CreateControl }
-    local root = CreateControl()
-    GetControl = function() return root end
     TimsPrivateTestSuite = { SetGuidedMode = function() end, ShowWindow = function() end, SetSelectedTestTarget = function() end, reviewId = "r" }
     assert(loadstring(GuidedTestsSource, "GuidedTests.lua"))()
     TimsPrivateTestSuite.InitializeGuidedTests()
@@ -623,7 +647,7 @@ Add("the window makes room for what a step is about, and never under the mouse",
     Advance(600); assert(window.x == 20 and window.y == 845, window.x .. ", " .. window.y)
 end)
 
-Add("the colours and the speed test run in the window, and clean up whenever a step closes", function()
+Add("the steps on markers run in the window, and clean up whenever one closes", function()
     local game = Start()
     local function CountSets()
         local count = 0
@@ -631,14 +655,31 @@ Add("the colours and the speed test run in the window, and clean up whenever a s
         return count
     end
     local before = CountSets()
-    StartList("colours")
-    for number = 1, 8 do
-        Says("Pair " .. number .. " of 8")
-        assert(CountSets() == before + 1)
-        Advance(600)
-        if number == 3 then Press("Fail") else CheckPass() end
+    local function CheckClean()
+        assert(CountSets() == before and game.updates.TESTHouseMarkersDrawing == nil and not game.events["TESTHouseMarkersDrawing shot"], "Something was left")
     end
-    assert(CountSets() == before and game.updates.TESTHouseMarkersDrawing == nil)
+    StartList("markers")
+    Says("A single gold dot")
+    CheckRefusal("Walk further round the dot first")
+    GoTo(1, "markers")
+    for side = 0, 7 do -- Round the dot, which stands 3 m in front of the player
+        local angle = (side + 0.5) * math.pi / 4
+        view.x, view.z, view.yaw = 10000 + 800 * math.sin(angle), 10300 + 800 * math.cos(angle), angle + math.pi
+        Advance(600)
+    end
+    CheckPass()
+    view.x, view.z, view.yaw = 10000, 9500, 0
+    Says("Picture 1 of 4")
+    local shots = 0
+    function TakeScreenshot()
+        shots = shots + 1
+        zo_callLater(function() world.Fire(EVENT_SCREENSHOT_SAVED, "Screenshots", shots .. ".png") end, 300)
+    end
+    Advance(30000)
+    Says("Done, the 4 pictures are made")
+    CheckPass()
+    local pictures = TESTHouseMarkers_Speed.pictures
+    assert(shots == 4 and #pictures == 4 and pictures[4].fileName == "4.png" and pictures[1].ordersRight == "8 of 8", pictures[1].ordersRight)
     local cvars = { ["MinFrameTime.2"] = "0.01" }
     local vsync = "1"
     function GetCVar(name) return cvars[name] end
@@ -649,17 +690,21 @@ Add("the colours and the speed test run in the window, and clean up whenever a s
     function GetUnitZone() return "Somewhere" end
     for _, close in ipairs({ function() Press("Fail") end, function() GoTo(1, "menu") end,
         function() TimsPrivateTestSuite.SetReviewRoundActive(false) end }) do
-        GoTo(1, "speed"); Says("The speed test starts by itself")
+        for number = 1, 2 do
+            GoTo(number, "markers")
+            Advance(3600)
+            TimsPrivateTestSuite.SetReviewRoundActive(false)
+            CheckClean()
+            TimsPrivateTestSuite.SetReviewRoundActive(true)
+        end
+        GoTo(3, "markers"); Says("The speed test starts by itself")
         Advance(6000); Says("Getting ready")
         assert(vsync == "0" and CountSets() == before + 1)
         close()
-        assert(vsync == "1" and cvars["MinFrameTime.2"] == "0.01" and CountSets() == before and game.updates.TESTHouseMarkersDrawing == nil)
+        assert(vsync == "1" and cvars["MinFrameTime.2"] == "0.01")
+        CheckClean()
+        TimsPrivateTestSuite.SetReviewRoundActive(true)
     end
-    TimsPrivateTestSuite.SetReviewRoundActive(true)
-    GoTo(1, "speed")
-    Advance(90000); Says("Done, and your video settings are back")
-    CheckPass()
-    assert(CountSets() == before)
 end)
 
 Add("assistants are written down when they are placed, renamed and walking, and not otherwise", function()

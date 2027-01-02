@@ -341,8 +341,7 @@ end
 
 -- What can be done anywhere comes first, the house last.
 addon.Lists = {
-    { id = "colours", label = "Colours", steps = addon.WorldMarkerSteps },
-    { id = "speed", label = "Speed", steps = addon.SpeedSteps },
+    { id = "markers", label = "Markers", steps = addon.WorldMarkerSteps },
     { id = "menu", label = "Menu", steps = {
         { text = "Right-click an item in the backpack.", part = addon.Menu.backpack },
         { text = "Right-click an item in the craft bag.", part = addon.Menu.craftBag },

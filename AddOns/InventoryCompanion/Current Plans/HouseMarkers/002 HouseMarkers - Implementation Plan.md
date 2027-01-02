@@ -346,7 +346,7 @@ on 2 January 2027, and found them good. That ends the final review. The mends:
 
 After the mends, 686 offline tests pass, and `Check-Loading.py` still names exactly the expected 12 names.
 
-### One guided test for the whole round (version 2.0.1, then 2.1.0)
+### One guided test for the whole round (version 2.0.1, later 2.1.0 and 2.2.0)
 
 `TESTHouseMarkers` now holds everything that Tim does in the game, also for timparr/Issues#277, #279 and #280. Its lists, in order: Colours (8 steps) and Speed (1), which the session for
 timparr/Issues#277 wrote in `WorldMarkers.lua`, Menu (3), and House (5).
@@ -357,6 +357,7 @@ timparr/Issues#277 wrote in `WorldMarkers.lua`, Menu (3), and House (5).
 - The button for the automatic tests runs two that work anywhere. The ones that need the house run by themselves in the first House step.
 - The chest's menu step is in the House list, as storage chests only open there.
 - A step with nothing to try, such as an empty craft bag, says so and asks for Pass. The log then has SKIPPED with the reason.
+- From 2.2.0 on, the lists Colours and Speed are one list, Markers: one dot, four pictures of pairs, and the speed.
 - From 2.1.0 on, the log has the names, label, bounds, position and marker of every assistant, whenever one is placed, renamed or walks (`Assistants.lua`).
 - It depends on Master Merchant, so that ticking TEST House markers loads it, with everything that it needs.
 - `Check-Loading.py` now names 14 names: the 12 above, and `ZO_Menu` and `ZO_Menu_ExitItem` of timparr/Issues#280.
