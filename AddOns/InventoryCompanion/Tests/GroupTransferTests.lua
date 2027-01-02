@@ -646,6 +646,63 @@ function GetGroupTransferTests()
             end,
         },
         {
+            name = "Chest merge skips stolen items and moves only what the chest's stacks have room for",
+            run = function()
+                local function Merge(backpack, chestStacks, chestSize)
+                    local e = CreateOverlapEnvironment()
+                    e.bags[BAG_BACKPACK], e.bags[BAG_HOUSE_BANK_ONE] = {}, {}
+                    for slot, stack in ipairs(backpack) do
+                        e.put(BAG_BACKPACK, slot, stack.count, stack.link)
+                        e.bags[BAG_BACKPACK][slot].maxCount = 200
+                        e.bags[BAG_BACKPACK][slot].stolen = stack.stolen
+                    end
+                    for slot, stack in ipairs(chestStacks) do
+                        e.put(BAG_HOUSE_BANK_ONE, slot, stack.count, stack.link)
+                        e.bags[BAG_HOUSE_BANK_ONE][slot].maxCount = 200
+                    end
+                    -- The check gives the same answer with the chest closed, and changes nothing.
+                    e.bankOpen, e.bank = false, nil
+                    local planned = 0
+                    for _, entry in ipairs(e.addon.ChestMerging.BuildChestMergePlan(BAG_HOUSE_BANK_ONE)) do
+                        for _, target in ipairs(entry.targets) do planned = planned + target.transferAmount end
+                    end
+                    assert(#e.calls == 0 and #e.callbacks == 0 and not e.addon.IsSharedTransferWorkRunning())
+                    for slot, stack in ipairs(backpack) do
+                        assert(e.bags[BAG_BACKPACK][slot].count == stack.count)
+                    end
+                    for slot, stack in ipairs(chestStacks) do
+                        assert(e.bags[BAG_HOUSE_BANK_ONE][slot].count == stack.count)
+                    end
+                    e.bankOpen, e.bank = true, BAG_HOUSE_BANK_ONE
+                    e.start.chest()
+                    e.drain()
+                    local moved = {}
+                    for _, call in ipairs(e.calls) do
+                        if call[1] == "PickupInventoryItem" then moved[call[3]] = (moved[call[3]] or 0) + call[4] end
+                    end
+                    local total = 0
+                    for _, amount in pairs(moved) do total = total + amount end
+                    assert(total == planned, "The run moves something else than the check says")
+                    assert(#e.warnings == 0)
+                    return moved, e
+                end
+
+                local moved, e = Merge({ { count = 5, link = "a", stolen = true }, { count = 6, link = "a" }, { count = 7, link = "b" } },
+                    { { count = 10, link = "a" }, { count = 10, link = "b" } })
+                assert(moved[1] == nil and moved[2] == 6 and moved[3] == 7, "A stolen stack moves, or stops the others")
+                assert(e.bags[BAG_BACKPACK][1].count == 5)
+
+                moved = Merge({ { count = 50, link = "a" }, { count = 50, link = "a" } }, { { count = 150, link = "a" } })
+                assert(moved[1] == 50 and moved[2] == nil, "Two stacks: more moves than there is room for")
+                moved = Merge({ { count = 30, link = "a" }, { count = 30, link = "a" }, { count = 30, link = "a" } },
+                    { { count = 180, link = "a" }, { count = 180, link = "a" } })
+                assert(moved[1] == 30 and moved[2] == 10 and moved[3] == nil, "Three stacks: wrong amounts")
+
+                moved, e = Merge({ { count = 50, link = "a" } }, { { count = 200, link = "a" } })
+                assert(next(moved) == nil and e.autoOpens == nil, "A full chest stack still starts a merge")
+            end,
+        },
+        {
             name = "Chest merge final source check reports partial and failed moves",
             run = function()
                 for _, mode in ipairs({ "full", "partial", "unknown" }) do
