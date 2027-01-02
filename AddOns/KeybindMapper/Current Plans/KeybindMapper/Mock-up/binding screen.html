@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Binding screen mock-up</title><style>
+:root{--line:#4d4a3f;--gold:#c9bd93;--txt:#e9e6da;--dim:#a19d8f}
+*{box-sizing:border-box}body{color-scheme:dark;margin:0;background:#22262a;color:var(--txt);font:16px "Univers 57 Condensed","Arial Narrow","Segoe UI",sans-serif;overflow:auto}
+#note{padding:8px 16px;color:var(--dim);width:1665px}
+#win{width:1665px;height:790px;margin:0 16px 16px;background:#11120f;border:1px solid var(--line);display:grid;grid-template:54px 1fr 50px/290px 1fr}
+button{font:inherit;color:var(--txt);background:#25251f;border:1px solid var(--line);border-radius:3px;padding:4px 12px;cursor:pointer}button:hover{border-color:var(--gold)}button.on{background:var(--gold);color:#15140f;border-color:var(--gold)}
+:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#bar{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line)}
+#q{font:inherit;width:400px;padding:5px 9px;background:#000;color:var(--txt);border:1px solid var(--line);border-radius:3px}#n{color:var(--dim);margin-left:auto}
+#menu{overflow-y:scroll;border-right:1px solid var(--line);padding:6px}
+#menu button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;padding:4px 8px;text-align:left}#menu button:hover{background:#1e1e19}#menu button.on{background:#33301f;color:var(--gold)}#menu .sub{padding-left:26px;color:#cfcaba}#menu small{color:var(--dim)}
+#menu span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list{overflow-y:scroll;padding:0 8px 8px 14px}
+.row,#head{display:grid;grid-template-columns:30px 330px repeat(4,1fr);gap:6px;align-items:center;min-height:35px}
+#head{position:sticky;top:0;background:#11120f;color:var(--dim);z-index:2;height:34px;border-bottom:1px solid var(--line)}#head span:nth-child(n+3){text-align:center}
+.h{position:sticky;top:34px;background:#11120f;color:var(--gold);font-size:19px;padding:8px 0 4px;z-index:1}.h small{color:var(--dim);font-size:14px;margin-left:10px}
+.row:hover{background:#1a1a16}.row .k{width:100%;height:29px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .e{color:#6f6c61}.row .hit{border-color:var(--gold);color:var(--gold)}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t{width:20px;height:20px;padding:0;line-height:17px;text-align:center;background:#000}.t.own{color:#e0a85a;border-color:#e0a85a}
+#foot{grid-column:1/3;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px}#msg{flex:1;color:var(--dim)}.free{color:var(--dim);padding:20px 4px}
+</style></head><body>
+<div id="note">MOCK-UP of the game's own binding screen with Keybind Mapper. The keys and the addons in it are examples. Nothing here changes the game.</div>
+<div id="win"><div id="bar"><input id="q" aria-label="Search" placeholder="Search, such as: deposit"><button id="bykey">Find by key</button><button id="nokey">Without a key</button><button id="only">Only this character</button><span id="n"></span></div>
+<div id="menu"></div><div id="list"></div>
+<div id="foot"><button data-say="The game's own button: it asks first, then puts back the game's keys.">Load Keyboard Defaults</button><button data-say="The game's own button, for the controller.">Load Gamepad Defaults</button><span id="msg"></span><button data-say="Opens the window with the keyboard.">Open Keybind Mapper</button></div></div>
+<script src="data.js"></script><script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SIT={normal:'',menus:'in menus',popups:'in pop-up boxes',housing:'in the housing editor',siege:'on siege weapons',bg:'in battlegrounds',other:'elsewhere'};
+const MN={C:'Ctrl',A:'Alt',S:'Shift'};Object.assign(KEYS,{103:'\\',105:'#',109:"'",193:'`'});
+const label=([k,m])=>[...'CAS'].filter(c=>m.includes(c)).map(c=>MN[c]).concat(KEYS[k]).join(' + ');
+// What the real addon can see: the heading that each addon chose, and which actions are the game's own
+const gameHeads=new Set(ACTS.filter(a=>a.src=='The game').map(a=>a.cat));
+// Of the collectibles, only those with a key show on this screen
+for(let i=ACTS.length;i--;)if(ACTS[i].src=='Collectibles'&&!ACTS[i].b.length)ACTS.splice(i,1);
+ACTS.forEach((a,i)=>{a.i=i;const g=a.src=='The game';
+ if(g){a.top='The game';a.sec=a.cat&&a.ctx=='normal'?a.cat:{menus:'Menus',popups:'Pop-up boxes',housing:'Housing editor',siege:'Siege',bg:'Battlegrounds'}[a.ctx]||'Other'}
+ else if(!a.cat){a.top='No heading';a.sec=''}
+ else if(gameHeads.has(a.cat)){a.top='Addons under a game heading';a.sec=a.cat}
+ else{const p=a.cat.split(' - ');a.top=p[0];a.sec=p.slice(1).join(' - ')}
+ a.s=!a.b.length?'yes':i%97==5?'own':i%61==7?'no':'yes'});
+let grp='',sec=null,nokey=false,only=false,key=null,listening=false;
+const words=()=>$('q').value.toLowerCase().split(/\s+/).filter(Boolean);
+function pool(){const w=words();return ACTS.filter(a=>{const t=(a.name+' '+a.top+' '+a.sec).toLowerCase();return w.every(x=>t.includes(x))&&(!nokey||!a.b.length)&&(!only||a.s!='yes')&&(key==null||a.b.some(b=>b[0]==key))})}
+const rank=t=>t=='The game'?0:t=='No heading'?3:t.startsWith('Addons under')?2:1;
+function draw(keep){const p=pool(),by={};p.forEach(a=>{(by[a.top]??={})[a.sec]=(by[a.top][a.sec]||0)+1});if(grp&&!by[grp])by[grp]={};
+ const tops=Object.keys(by).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b)),sum=o=>Object.values(o).reduce((x,y)=>x+y,0);
+ let h=`<button data-top="" class="${grp?'':'on'}"><span>Everything</span><small>${p.length}</small></button>`;
+ tops.forEach(t=>{const s=Object.keys(by[t]);h+=`<button data-top="${esc(t)}" class="${grp==t&&sec==null?'on':''}" title="${esc(t)}"><span>${esc(t)}</span><small>${sum(by[t])}</small></button>`;
+  if(grp==t&&(s.length>1||sec!=null))s.forEach(x=>h+=`<button data-top="${esc(t)}" data-sec="${esc(x)}" class="sub ${sec==x?'on':''}"><span>${esc(x||'General')}</span><small>${by[t][x]}</small></button>`)});
+ const ms=$('menu').scrollTop;$('menu').innerHTML=h;$('menu').scrollTop=ms;
+ const show=p.filter(a=>(!grp||a.top==grp)&&(sec==null||a.sec==sec)).sort((a,b)=>rank(a.top)-rank(b.top)||a.top.localeCompare(b.top)||a.i-b.i),all=show.length&&show.every(a=>a.s=='yes');
+ let o='',last=null;show.forEach(a=>{const k=a.top+'|'+a.sec+'|'+a.ctx;if(k!=last){last=k;o+=`<div class="h">${esc(a.top+(a.sec?' - '+a.sec:''))}<small>${a.src=='The game'&&a.sec!='Other'&&a.ctx!='normal'?'':SIT[a.ctx]}</small></div>`}
+  o+=`<div class="row"><button class="t ${a.s}" data-t="${a.i}" title="${{yes:'Shared with all your characters',own:'This character has its own keys for this',no:'Only on this character'}[a.s]}">${{yes:'✓',own:'–',no:''}[a.s]}</button><span class="nm" title="${esc(a.name)}">${esc(a.name)}</span>`+
+  [0,1,2,3].map(i=>{const b=a.b[i];return`<button class="k ${b?(b[0]==key?'hit':''):'e'}" data-say="${esc(a.name)}: the game's own box opens, and you press the new key. Shift, Ctrl and Alt work in it.">${b?esc(label(b)):'Not bound'}</button>`}).join('')+'</div>'});
+ const ls=$('list').scrollTop;$('list').innerHTML=`<div id="head"><button class="t" id="tall" title="${all?'Untick':'Tick'} every row shown">${all?'✓':''}</button><span>Share with all characters</span><span>Primary</span><span>Secondary</span><span>Tertiary</span><span>Quaternary</span></div>`+(o||'<div class="free">Nothing matches. Clear the search or a filter, or click Everything.</div>');$('list').scrollTop=keep?ls:0;
+ $('n').textContent=show.length+' actions';$('nokey').className=nokey?'on':'';$('only').className=only?'on':'';$('bykey').className=listening||key!=null?'on':'';
+ $('bykey').textContent=listening?'Press a key ...':key!=null?'On '+KEYS[key]+' (click to clear)':'Find by key'}
+const say=t=>$('msg').textContent=t;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;say('');
+ if(d.say)return say(d.say);
+ if(d.t!=null){const a=ACTS[d.t];a.s=a.s=='yes'?'own':'yes';say(a.s=='yes'?a.name+': this character\'s keys are now the shared ones.':a.name+': changes here now stay on this character. The others keep the shared keys.');return draw(1)}
+ if(b.id=='tall'){const r=[...document.querySelectorAll('[data-t]')].map(x=>ACTS[x.dataset.t]),on=r.every(a=>a.s=='yes');r.forEach(a=>a.s=on?'own':'yes');say(r.length+' actions '+(on?'unticked.':'ticked.'));return draw(1)}
+ if(d.top!=null){grp=d.top;sec=d.sec??null;listening=false;return draw()}
+ if(b.id=='nokey'){nokey=!nokey;if(nokey)key=null}
+ if(b.id=='only')only=!only;
+ if(b.id=='bykey'){if(key!=null)key=null;else{listening=!listening;if(listening)nokey=false;b.blur()}}
+ draw()});
+const CODE={Escape:12,Space:13,Tab:2,Enter:3,Backspace:1,CapsLock:11,PageUp:14,PageDown:15,End:16,Home:17,Insert:18,Delete:19,Minus:99,Equal:100,BracketLeft:101,BracketRight:102,Semicolon:104,Quote:109,Comma:106,Period:107,Slash:108,Backquote:193,Backslash:105,IntlBackslash:103,ArrowLeft:110,ArrowRight:111,ArrowUp:112,ArrowDown:113,NumLock:68,NumpadMultiply:69,NumpadSubtract:70,NumpadDivide:71,NumpadDecimal:72,NumpadAdd:73,NumpadEnter:74};
+const code=c=>CODE[c]??(/^Key/.test(c)?32+c.charCodeAt(3)-65:/^Digit/.test(c)?22+ +c[5]:/^Numpad\d/.test(c)?58+ +c[6]:/^F\d/.test(c)?74+ +c.slice(1):null);
+addEventListener('keydown',e=>{if(!listening)return;e.preventDefault();if(e.key=='Escape'){listening=false;return draw(1)}const k=code(e.code);if(k!=null){key=k;listening=false;grp='';sec=null;draw()}});
+addEventListener('mousedown',e=>{if(listening&&(e.button==1||e.button>2)){e.preventDefault();key={1:116,3:117,4:118}[e.button];listening=false;grp='';sec=null;draw()}});
+$('q').addEventListener('input',()=>draw());
+draw();
+</script></body></html>

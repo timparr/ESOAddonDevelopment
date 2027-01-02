@@ -1,10 +1,10 @@
 # Keybind Mapper: feature spec
 
-Status: planned on 1/1/27 and 2/1/27. Nothing is built. Not ready to build: the layout of section 3 is still being settled
+Status: planned on 1/1/27 and 2/1/27. Nothing is built. Reviewed, and accepted by Tim on 2/1/27
 Issue: timparr/Issues#5 (KEY001), in a private repo
 Owner: Tim, with Claude
 Updated: 2/1/27
-Mock-up: [Mock-up/index.html](Mock-up/index.html) (open it in a browser; its bindings and addons are examples)
+Mock-ups, to open in a browser (their keys and addons are examples): [our window](Mock-up/index.html) and [the game's own binding screen](<Mock-up/binding screen.html>)
 Implementation plan: `002 KeybindMapper - Implementation Plan.md`, written as the first step of the build
 
 ## Overview / proposed changelog text
@@ -15,7 +15,7 @@ For when your addons have used up your keyboard. *(Draft wording. Tim has not co
   free, used on its own, used only with Shift, Ctrl or Alt, or both. Click a key to see what all eight combinations do.
 - **Put any action on any combination.** Pick an action, click a key, and press Bind, Replace, Move here, Add or Swap.
   Undo takes back what you did.
-- **Shift, Ctrl and Alt also work on the game's own binding screen.** It gets a search box as well, and a tick to share
+- **Shift, Ctrl and Alt also work on the game's own binding screen.** It gets a menu of your addons, a search and filters as well, and a tick to share
   an action's keys with your other characters.
 - **No more limit of 100.** The game saves only 100 changed keys. Keybind Mapper keeps its own copy of all of them, and
   puts back what the game dropped.
@@ -98,12 +98,18 @@ is not in it.
 ### 3. The game's own binding screen
 
 1. Its binding box accepts Shift, Ctrl and Alt, from every load. There is no setting for it.
-2. It gets a search box, which filters the list, and a share tick on each action.
-3. It gets a button that ticks or unticks all.
-4. Its Bind button works past the limit of 100.
-5. A change made there shows in our window and goes into our copy, and the other way round.
-6. Keys that the game keeps fixed are still refused.
-7. All this is for the keyboard screen. The controller's screen stays as it is.
+2. **The mock-up "binding screen"** shows how it looks and works. Tim accepted it: "looks very good".
+3. **A menu on the left** lists Everything, The game, and each addon, with a count beside each. Clicking one filters the list to it. If it has several sections, they open underneath,
+   and a click on one filters to that. The groups come from the headings that addons choose, as the game doesn't say which addon an action belongs to. A heading of the form
+   "Name - Section" becomes a section of Name. At the end come "Addons under a game heading" and "No heading".
+4. **A search box** above it narrows the menu, its counts and the list together. All words typed must match, in the action, the group or the section.
+5. **Three filters** beside it, which work together with the search and the menu: **Find by key** (press a key, and the list shows what is on it, with any modifiers),
+   **Without a key**, and **Only this character** (what isn't shared). Find by key and Without a key switch each other off.
+6. **The list** keeps the game's four key columns, made narrower, and its headings. Each row has a share tick, and the tick at the top is for all rows shown.
+7. Its Bind button works past the limit of 100.
+8. A change made there shows in our window and goes into our copy, and the other way round.
+9. Keys that the game keeps fixed are still refused.
+10. All this is for the keyboard screen. The controller's screen stays as it is.
 
 ### 4. Our copy, and sharing between characters
 
@@ -151,7 +157,9 @@ is not in it.
 1. The finder's area lists everything that the account has unlocked and can use or wear, by kind: assistants, companions, emotes (the game's built-in ones too), mementos,
    tools, pets, costumes, hats, hair, markings, jewellery, skins, polymorphs and personalities. Left out are mounts, houses, and whatever starts a quest or uses something up: fragments, DLCs, chapters,
    account services and upgrades, furniture, outfit styles and tribute patrons. Companions that this character doesn't have are left out too.
-2. Any of them can get a key, up to 100 at once for the account. Past that, the window says so. On the game's own screen only those with a key show, by name.
+2. Any of them can get a key, up to 100 at once for the account. Past that, the window says so. On the game's own screen only those with a key show.
+   **Names** are the game's own. An assistant shows as the name with the job after it, without the game's title: "Ezabi (banker)", and likewise merchant, fence, armory and
+   deconstructor, in the game's language where the game has the word. An assistant whose job the addon doesn't know, such as a new one, shows the game's full name.
 3. If one is on cooldown, chat says how long is left.
 4. **Assistants.** A **tap** on an assistant's key brings them, or swaps them for the one who is out. It acts when the key is let go. If they are
    out already, a tap does nothing. A **hold** on any assistant's key sends away whoever is out, as soon as the time is up, and never brings anyone. If nobody is out, chat says so. The
@@ -188,7 +196,7 @@ possible. Most of this can be checked outside the game against stand-ins for the
 | AC2 | Bind, Replace, Move here, Add, Swap, Clear and Undo each end with the right keys on every action concerned. | Offline and in-game autotest |
 | AC3 | With Votan's off and more than 100 changed keys, the game's list is short at load and all keys are there once ours has put them back. | In-game autotest over a reload, which writes down both lists |
 | AC4 | A game key moved off its default on one character has moved on another that was still at the default, and on a new one. Unticking there, changing it, and ticking again each do what the table in section 4 says. | Offline for every case; the first in the game on two characters |
-| AC5 | The game's own screen accepts Shift with a key, filters, and its ticks work. Its Bind works past 100, the change shows in our window and survives a reload, and a fixed key is still refused. | In the game |
+| AC5 | The game's own screen accepts Shift with a key, and its ticks work. The menu, the search and the three filters together show the right rows and counts. Its Bind works past 100, the change shows in our window and survives a reload, and a fixed key is still refused. | In the game |
 | AC6 | With Votan's on, nothing of ours changes a key, and the game's own screen gets only our button. Moving over gives the same keys after Votan's and TimCollectibles are off, on that character and on a second one. | Offline, then once in the game on Tim's own keys |
 | AC7 | UK, US and German boards are picked and labelled rightly. Rename, Wrong key?, Other keys and hidden parts are kept after a reload. | Offline for all layouts; UK in the game |
 | AC8 | A collectible can be given a key without a reload, works, and keeps it after one. The 101st is refused with a message. | In the game; the limit offline |
@@ -215,7 +223,9 @@ Decided by Tim, 1/1/27, unless it says otherwise.
 | D7 | A hold after a tap is queued. | Tim: "you have to wait until the guy arrives, then do the hold thing, its annoying as hell". |
 | D8 | No single tap that does it all for a dead companion (2/1/27, in place of the opposite on 1/1/27). | Tim: "the 1 press idea of summon, wait, unsummon is getting close to macros isn't it? [...] we should stick with the tap to summon, hold to unsummon". |
 | D9 | The build tests nothing that needs a companion to die. | Tim tries that in real play. |
-| D10 | Everything in sections 1 to 7 that differs from the mock-up or was added after the review (2/1/27): "your 15 look fine". | The review of the first version found gaps. |
+| D10 | The menu, the search and the filters on the game's own screen, as in the mock-up (2/1/27). | Tim wanted "a better 'filter' system than Votan", with the addons and the game in a menu on the left. |
+| D11 | Assistants are named by name and job (2/1/27). | Tim: "better would be [name] [banker/deconstructor/fence..]". |
+| D12 | Everything in sections 1 to 7 that differs from the mock-up or was added after the review (2/1/27): "your 15 look fine". | The review of the first version found gaps. |
 
 Claude's, told to Tim, who raised nothing: shared from the start; a hold cancels a tap that waits for a companion; layouts told apart by key names; the credit to tralce.
 
@@ -247,6 +257,9 @@ Claude's, told to Tim, who raised nothing: shared from the start; a hold cancels
 
 **The game doesn't say which addon an action belongs to.** It gives only the headings that addons choose. In Tim's addons about 85% of the actions have a heading that names the addon. The mock-up took the
 names from files, which an addon can't read.
+
+**The game has no function that gives an assistant's job.** Its text may say it (`GetCollectibleDescription`), so the addon needs a short list by collectible number. Check it against the game's text in the build. The jobs
+of Siluruz and Cammio were not found.
 
 **From the game's code, 12.1.6, untested:** `BindKeyToAction` and `UnbindKeyFromAction` are protected, so they go through `CallSecureProtected`. The limit counts keys that differ
 from the game's defaults, and a default key that was taken off counts too.
